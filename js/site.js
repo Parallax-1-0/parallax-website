@@ -3,7 +3,7 @@
 
   // Address the contact form sends to. The form has no backend: submitting
   // opens the visitor's email app with the message pre-filled to this address.
-  const CONTACT_EMAIL = 'anshul@parallaxfundai.com';
+  const CONTACT_EMAIL = 'info@parallaxfundai.com';
 
   /* ---- Colour theme ----
      The script in <head> has already set data-theme. A choice made with the
