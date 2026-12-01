@@ -115,10 +115,6 @@ em {
 
 .wrap { width: 100%; max-width: 1240px; margin: 0 auto; }
 
-/* Artwork drawn for one theme only (the two versions of the logo). */
-[data-theme="light"] .on-dark,
-:root:not([data-theme="light"]) .on-light { display: none; }
-
 /* ---------- Background ---------- */
 .bg {
   position: fixed; inset: 0; z-index: 0;
