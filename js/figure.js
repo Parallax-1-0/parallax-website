@@ -1,77 +1,66 @@
 /*
- * Animated backdrop: expanding reasoning graphs, live price series, and
- * calculations that type themselves out. Everything here is generated
- * at random for decoration — none of it is real market or fund data.
+ * The front page's one illustration: a price series, a branching graph and
+ * short calculations that type themselves out. It is drawn in the page's own
+ * greys, with the accent kept for a single data point (the latest price).
+ * Everything here is generated at random — none of it is real market or
+ * fund data.
  *
- * Nothing overlaps: the chart owns a fixed horizontal band, and every
- * graph and formula reserves a rectangle that no other figure may enter.
- *
- * A canvas marked data-side="right" keeps its figures to the right half on
- * wide screens, leaving the left to the page's words, with only a small
- * graph and a formula there while the page is at the top.
+ * Nothing overlaps: the chart owns the top band, and every graph and formula
+ * reserves a rectangle below it that no other figure may enter.
  */
 (() => {
   'use strict';
 
-  const canvas = document.getElementById('bg');
+  const canvas = document.getElementById('figure');
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext('2d');
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const intensity = Math.max(0.1, Math.min(1, parseFloat(canvas.dataset.intensity || '1')));
-  const sided = canvas.dataset.side === 'right';
 
-  const MONO = 'ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace';
+  const MONO = '"Geist Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace';
   const LABEL_FONT = '10px ' + MONO;
-  // Logo palette as r,g,b triplets, one set per colour theme. On white the
-  // figures use the darker violets, drawn a little stronger (`boost`).
-  const PALETTES = {
-    dark: { ink: '245,242,248', lav: '211,196,250', violet: '154,123,232', up: '211,196,250', down: '107,79,194', boost: 1 },
-    light: { ink: '20,16,31', lav: '107,79,194', violet: '124,92,214', up: '154,123,232', down: '63,37,133', boost: 1.45 },
+
+  // Colours come from the page's tokens (as r,g,b triplets), so the drawing
+  // follows the theme.
+  let INK = '23,21,28';
+  let MUTED = '95,92,105';
+  let ACCENT = '108,79,214';
+  const triplet = (value, fallback) => {
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value.trim());
+    return m ? [1, 2, 3].map((i) => parseInt(m[i], 16)).join(',') : fallback;
   };
-  let INK, LAV, VIOLET, UP, DOWN, BOOST;
   const usePalette = () => {
-    const p = document.documentElement.getAttribute('data-theme') === 'light' ? PALETTES.light : PALETTES.dark;
-    INK = p.ink; LAV = p.lav; VIOLET = p.violet; UP = p.up; DOWN = p.down; BOOST = p.boost;
+    const css = getComputedStyle(document.documentElement);
+    INK = triplet(css.getPropertyValue('--ink'), INK);
+    MUTED = triplet(css.getPropertyValue('--muted'), MUTED);
+    ACCENT = triplet(css.getPropertyValue('--accent'), ACCENT);
   };
   usePalette();
 
-  const PAD = 18;          // minimum gap kept between any two figures
-  const POINTER_PX = 24;   // how far the scene leans toward the pointer
+  const PAD = 16;          // minimum gap kept between any two figures
+  const POINTER_PX = 10;   // how far the nearest layer leans toward the pointer
 
   let W = 0;
   let H = 0;
   let now = 0;           // animation clock in seconds (pauses with the tab)
-  let compact = false;   // phone-sized viewport: draw less
-  const view = { px: 0, py: 0, tx: 0, ty: 0, scroll: 0, scrollTarget: 0 };
+  let compact = false;   // narrow canvas: draw less
+  const view = { px: 0, py: 0, tx: 0, ty: 0 };
 
-  // The scene is a little taller than the viewport and slides up as the page
-  // scrolls. `chart` and `lane` are the regions figures live in. In the split
-  // layout figures start at `left`, and `leftNote` / `leftLane` are the two
-  // small areas beside the words (above and below them) that may hold one.
-  const layout = {
-    w: 0, h: 0, shift: 0, scrollMax: 0, top: 0, bottom: 0,
-    split: false, left: 14, chartX: 0, chart: null, lane: null, leftNote: null, leftLane: null,
-  };
-  const LEFT_ALPHA = 0.6;   // figures beside the words are drawn fainter
+  // `chart` and `lane` are the regions figures live in.
+  const layout = { w: 0, h: 0, chart: null, lane: null };
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
   const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-  const rgba = (c, a) => 'rgba(' + c + ',' + Math.min(1, a * BOOST).toFixed(3) + ')';
+  const rgba = (c, a) => 'rgba(' + c + ',' + clamp01(a).toFixed(3) + ')';
   const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 0.577;
   const signed = (v, d) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
 
-  // Parallax: nearer layers (larger z) lean further toward the pointer. The
-  // scroll shift is the same for every layer so figures never drift into
-  // each other; PAD absorbs the small pointer-driven differences.
+  // Parallax: nearer layers (larger z) lean further toward the pointer. PAD
+  // absorbs the small differences between layers.
   const offX = (z) => view.px * POINTER_PX * z;
-  // Pinned figures (the ones beside the words) do not take the scroll shift.
-  const offY = (z, pinned) => view.py * POINTER_PX * z -
-    (!pinned && layout.scrollMax > 0 ? clamp01(view.scroll / layout.scrollMax) * layout.shift : 0);
-  // ...and fade away as soon as the page starts to scroll.
-  const pinnedAlpha = () => LEFT_ALPHA * (1 - clamp01(view.scroll / (H * 0.3)));
+  const offY = (z) => view.py * POINTER_PX * z;
 
   /* ------------------------------------------------------------------ */
   /* Geometry                                                           */
@@ -119,33 +108,20 @@
   };
 
   /* ------------------------------------------------------------------ */
-  /* Grid                                                               */
-  /* ------------------------------------------------------------------ */
-  const GRID = 88;
-  function drawGrid() {
-    const ox = ((offX(0.2) % GRID) + GRID) % GRID;
-    const oy = ((offY(0.2) % GRID) + GRID) % GRID;
-    ctx.beginPath();
-    for (let x = ox; x < W; x += GRID) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
-    for (let y = oy; y < H; y += GRID) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); }
-    ctx.strokeStyle = rgba(LAV, 0.04);
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Price series (random walks)                                        */
+  /* Price series (a random walk)                                       */
   /* ------------------------------------------------------------------ */
   const CHART_Z = 0.5;
+  const BODY_W = 9;        // candle body width in px (odd, so it centres on its wick)
+  const MA_WINDOW = 9;
   // `revert` pulls the series back toward 100 so its range stays tight enough
   // for individual candles to be visible.
-  const nextPrice = (v, s) => Math.max(5, v * (1 + s.drift + s.vol * gauss()) + (s.revert || 0) * (100 - v));
-  const capacity = (s) =>
-    Math.max(8, Math.ceil(((W - layout.chartX) * (compact ? s.headCompact : s.head) + 40) / s.step));
+  const nextPrice = (v, s) => Math.max(5, v * (1 + s.vol * gauss()) + s.revert * (100 - v));
+  // The latest candle sits at `head` of the width; the rest is for its readouts.
+  const capacity = (s) => Math.max(6, Math.ceil((W * (compact ? s.headCompact : s.head)) / s.step) + 1);
 
   // The part of the chart's band the series is drawn in; the margins leave
   // room for its readouts so they stay inside the band too.
-  const plotArea = (band) => ({ top: band.y + 22, h: Math.max(20, band.h - 44), floor: band.y + band.h - 2 });
+  const plotArea = (band) => ({ top: band.y + 22, h: Math.max(20, band.h - 44) });
 
   // Follow the visible range smoothly, but never let a value fall outside it.
   function trackRange(s, lo, hi, dt) {
@@ -157,7 +133,7 @@
 
   function updateChart(s, dt) {
     s.tick += dt;
-    if (s.tick > 0.07) {
+    if (s.tick > 0.12) {
       s.tick = 0;
       const b = s.bars[s.bars.length - 1];
       b.c = nextPrice(b.c, s);
@@ -182,19 +158,47 @@
     trackRange(s, lo, hi, dt);
   }
 
-  // One chart: candles, their moving average as a filled line, and a live
-  // marker on the latest price with its readouts.
-  const MA_WINDOW = 9;
+  // One chart: grey candles (rising ones outlined, falling ones filled), their
+  // moving average as a line, and the latest price marked in the accent.
   function drawChart(s) {
     const n = s.bars.length;
     const full = n >= capacity(s);
-    const ox = offX(CHART_Z) + layout.chartX - 40;
+    const ox = offX(CHART_Z);
     const oy = offY(CHART_Z);
     const area = plotArea(layout.chart);
     const yOf = (v) => area.top + oy + area.h * (1 - (v - s.lo) / (s.hi - s.lo));
     const shift = full ? s.frac : 0;
     const xOf = (i) => (i - shift) * s.step + ox;
-    const bodyW = Math.max(3, s.step * 0.46);
+    const fadeW = s.step * 3;   // candles fade out over this distance as they leave on the left
+    const half = (BODY_W - 1) / 2;
+
+    ctx.lineWidth = 1;
+    for (let i = 0; i < n; i++) {
+      const b = s.bars[i];
+      const edge = clamp01(xOf(i) / fadeW);
+      if (edge <= 0) continue;
+      const xi = Math.round(xOf(i));
+      const top = Math.round(yOf(Math.max(b.o, b.c)));
+      const height = Math.max(1, Math.round(yOf(Math.min(b.o, b.c))) - top);
+      const color = rgba(MUTED, 0.62 * edge);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      if (b.c >= b.o && height > 2) {
+        // Rising: an outlined body, with the wick stopping at its edges.
+        ctx.moveTo(xi + 0.5, yOf(b.h));
+        ctx.lineTo(xi + 0.5, top);
+        ctx.moveTo(xi + 0.5, top + height);
+        ctx.lineTo(xi + 0.5, yOf(b.l));
+        ctx.stroke();
+        ctx.strokeRect(xi - half + 0.5, top + 0.5, BODY_W - 1, height - 1);
+      } else {
+        ctx.moveTo(xi + 0.5, yOf(b.h));
+        ctx.lineTo(xi + 0.5, yOf(b.l));
+        ctx.stroke();
+        ctx.fillRect(xi - half, top, BODY_W, height);
+      }
+    }
 
     // Moving average of the closes (over fewer bars at the very start).
     const ma = new Array(n);
@@ -204,104 +208,47 @@
       if (i >= MA_WINDOW) sum -= s.bars[i - MA_WINDOW].c;
       ma[i] = sum / Math.min(i + 1, MA_WINDOW);
     }
-    const tracePath = () => {
-      ctx.beginPath();
-      for (let i = 0; i < n; i++) {
-        if (i === 0) ctx.moveTo(xOf(i), yOf(ma[i])); else ctx.lineTo(xOf(i), yOf(ma[i]));
-      }
-    };
-
-    // Soft fill under the average.
-    const floor = area.floor + oy;
-    tracePath();
-    ctx.lineTo(xOf(n - 1), floor);
-    ctx.lineTo(xOf(0), floor);
-    ctx.closePath();
-    const g = ctx.createLinearGradient(0, area.top + oy, 0, floor);
-    g.addColorStop(0, rgba(VIOLET, s.alpha * 0.26));
-    g.addColorStop(1, rgba(VIOLET, 0));
-    ctx.fillStyle = g;
-    ctx.fill();
-
-    // Candles.
-    ctx.lineWidth = 1;
+    const stroke = ctx.createLinearGradient(0, 0, fadeW, 0);   // the same fade on the left
+    stroke.addColorStop(0, rgba(INK, 0));
+    stroke.addColorStop(1, rgba(INK, 0.5));
+    ctx.beginPath();
     for (let i = 0; i < n; i++) {
-      const b = s.bars[i];
-      const x = Math.round(xOf(i)) + 0.5;
-      const up = b.c >= b.o;
-      const color = up ? UP : DOWN;
-      const a = s.alpha * (up ? 0.85 : 1);
-      ctx.strokeStyle = rgba(color, a);
-      ctx.beginPath();
-      ctx.moveTo(x, yOf(b.h));
-      ctx.lineTo(x, yOf(b.l));
-      ctx.stroke();
-      const top = yOf(Math.max(b.o, b.c));
-      const height = Math.max(1, yOf(Math.min(b.o, b.c)) - top);
-      ctx.fillStyle = rgba(color, a);
-      ctx.fillRect(x - bodyW / 2, top, bodyW, height);
+      if (i === 0) ctx.moveTo(xOf(i), yOf(ma[i])); else ctx.lineTo(xOf(i), yOf(ma[i]));
     }
-
-    // The average, drawn over the candles.
-    tracePath();
-    ctx.strokeStyle = rgba(VIOLET, s.alpha * 1.25);
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.25;
     ctx.lineJoin = 'round';
     ctx.stroke();
 
-    // Last-price guide, live marker, and readouts.
+    // Latest price: a guide to the right edge, the marker, and the readouts.
     const live = s.bars[n - 1].c;
     const hx = xOf(n - 1);
     const hy = yOf(live);
 
     ctx.beginPath();
     ctx.setLineDash([2, 6]);
-    ctx.moveTo(hx + bodyW, hy + 0.5);
-    ctx.lineTo(W, hy + 0.5);
-    ctx.strokeStyle = rgba(VIOLET, s.alpha * 0.55);
+    ctx.moveTo(hx + BODY_W, Math.round(hy) + 0.5);
+    ctx.lineTo(W, Math.round(hy) + 0.5);
+    ctx.strokeStyle = rgba(MUTED, 0.45);
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.setLineDash([]);
 
-    const pulse = 0.5 + 0.5 * Math.sin(now * 3);
     ctx.beginPath();
-    ctx.arc(hx, hy, 7 + pulse * 5, 0, Math.PI * 2);
-    ctx.fillStyle = rgba(VIOLET, s.alpha * 0.2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(hx, hy, 2.6, 0, Math.PI * 2);
-    ctx.fillStyle = rgba(INK, Math.min(1, s.alpha * 1.9));
+    ctx.arc(hx, hy, 3, 0, Math.PI * 2);
+    ctx.fillStyle = rgba(ACCENT, 1);
     ctx.fill();
 
     const change = (live / s.bars[0].o - 1) * 100;
-    const tx = hx + bodyW + 10;
+    const tx = hx + BODY_W + 8;
     ctx.textBaseline = 'alphabetic';
     ctx.font = '11px ' + MONO;
-    ctx.fillStyle = rgba(INK, Math.min(1, s.alpha * 1.5));
+    ctx.fillStyle = rgba(ACCENT, 1);
     ctx.fillText(live.toFixed(2), tx, hy - 9);
-    ctx.fillStyle = rgba(LAV, s.alpha * 1.2);
+    ctx.fillStyle = rgba(MUTED, 0.9);
     ctx.fillText(signed(change, 2) + '%', tx, hy + 16);
     ctx.font = LABEL_FONT;
-    ctx.fillStyle = rgba(VIOLET, Math.min(1, s.alpha * 1.6));
-    ctx.fillText('MA(' + MA_WINDOW + ') ' + ma[n - 1].toFixed(2), tx, hy + 31);
-
-    // In the split layout the chart dissolves toward the words on its left.
-    if (layout.split) {
-      const x0 = layout.chartX - 20;
-      const x1 = layout.chartX + W * 0.15;
-      const fade = ctx.createLinearGradient(x0, 0, x1, 0);
-      fade.addColorStop(0, 'rgba(0,0,0,1)');
-      fade.addColorStop(0.35, 'rgba(0,0,0,0.82)');
-      fade.addColorStop(0.7, 'rgba(0,0,0,0.3)');
-      fade.addColorStop(1, 'rgba(0,0,0,0)');
-      const alpha = ctx.globalAlpha;
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillStyle = fade;
-      ctx.fillRect(0, layout.chart.y + oy - 30, x1, layout.chart.h + 60);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = alpha;
-    }
+    ctx.fillText('MA(' + MA_WINDOW + ') ' + ma[n - 1].toFixed(2), tx, hy + 30);
   }
 
   /* ------------------------------------------------------------------ */
@@ -326,12 +273,13 @@
     return true;
   }
 
-  const wantedClusters = () => (compact ? 2 : Math.max(2, Math.min(5, Math.floor(layout.lane.w / 420))));
+  const wantedClusters = () => (layout.lane.w >= 640 ? 2 : 1);
+  // A graph that has started to fade no longer counts, so its successor can
+  // begin as soon as there is room.
+  const liveClusters = () => clusters.reduce((k, c) => k + (c.state === 'fade' ? 0 : 1), 0);
 
-  const mainClusters = () => clusters.reduce((k, c) => k + (c.pinned ? 0 : 1), 0);
-
-  // Claim a free square in a lane and plant a root there.
-  function seedCluster(lane, largest, smallest, pinned) {
+  // Claim a free square in the lane and plant a root there.
+  function seedCluster(lane, largest, smallest) {
     const maxR = Math.min(largest, lane.h / 2, lane.w / 2);
     const minR = Math.min(smallest, maxR);
     if (maxR < 40) return false;
@@ -344,7 +292,6 @@
       if (!isFree(rect)) continue;
       const c = {
         z: rand(0.6, 1),
-        pinned,
         cx, cy, R, rect,
         nodes: [],
         edges: [],
@@ -353,16 +300,16 @@
         state: 'grow',
         t: 0,
         spawnIn: 0,
-        pulseIn: rand(0.4, 1.2),
+        pulseIn: rand(0.8, 1.8),
         misses: 0,
-        max: Math.round(R / (compact ? 6.5 : 7.5)),
+        max: Math.round(R / (compact ? 7.5 : 8.5)),
         gap: Math.max(22, R * 0.19),
-        hold: rand(3.5, 6.5),
+        hold: rand(5, 9),
         alpha: 1,
       };
       c.nodes.push({
         x: cx, y: cy, gen: 0, kids: 0, angle: 0,
-        born: now, parent: null, phase: rand(0, 6.28), r: 3.4, label: null, hit: -10,
+        born: now, parent: null, phase: rand(0, 6.28), r: 3.2, label: null,
       });
       clusters.push(c);
       return true;
@@ -418,17 +365,17 @@
       if (c.nodes.some((n) => (n.x - x) * (n.x - x) + (n.y - y) * (n.y - y) < c.gap * c.gap)) continue;
       if (c.labels.some((l) => pointInRect(x, y, l.rect, 8))) continue;
       if (edgeBlocked(c, p, x, y, null)) continue;
-      const dur = rand(0.35, 0.65);
+      const dur = rand(0.5, 0.9);
       const child = {
         x, y, gen: p.gen + 1, kids: 0, angle,
         born: now + dur, parent: p, phase: rand(0, 6.28),
-        r: Math.max(1.5, 2.9 - p.gen * 0.45),
-        label: null, hit: -10,
+        r: Math.max(1.5, 2.7 - p.gen * 0.4),
+        label: null,
       };
       p.kids++;
       c.nodes.push(child);
       c.edges.push({ a: p, b: child, born: now, dur, cross: false });
-      if (Math.random() < 0.34) placeLabel(c, child, pick(LABELS)());
+      if (Math.random() < 0.3) placeLabel(c, child, pick(LABELS)());
       c.misses = 0;
       return;
     }
@@ -446,7 +393,7 @@
       if ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) > reach * reach) continue;
       if (c.edges.some((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a))) continue;
       if (edgeBlocked(c, a, b.x, b.y, b)) continue;
-      c.edges.push({ a, b, born: now, dur: 0.7, cross: true });
+      c.edges.push({ a, b, born: now, dur: 0.9, cross: true });
       added++;
     }
   }
@@ -456,7 +403,7 @@
       c.spawnIn -= dt;
       if (c.spawnIn <= 0) {
         growCluster(c);
-        c.spawnIn = rand(0.1, 0.34);
+        c.spawnIn = rand(0.2, 0.5);
       }
       if (c.nodes.length >= c.max || c.misses > 10) {
         c.state = 'hold';
@@ -467,21 +414,20 @@
       c.t += dt;
       if (c.t > c.hold) c.state = 'fade';
     } else {
-      c.alpha -= dt / 1.6;
+      c.alpha -= dt / 2;
     }
 
-    // Signals travel outward from the root along finished edges.
+    // A signal travels outward from the root along finished edges.
     c.pulseIn -= dt;
     if (c.pulseIn <= 0) {
-      c.pulseIn = rand(0.35, 1.1);
+      c.pulseIn = rand(1, 2.2);
       const first = c.edges.filter((e) => e.a === c.nodes[0] && now - e.born >= e.dur);
       if (first.length) c.pulses.push({ edge: pick(first), t: 0 });
     }
     for (let i = c.pulses.length - 1; i >= 0; i--) {
       const p = c.pulses[i];
-      p.t += dt / 0.55;
+      p.t += dt / 0.7;
       if (p.t < 1) continue;
-      p.edge.b.hit = now;
       const onward = c.edges.filter((e) => e.a === p.edge.b && !e.cross && now - e.born >= e.dur);
       if (onward.length && Math.random() < 0.85) { p.edge = pick(onward); p.t = 0; } else c.pulses.splice(i, 1);
     }
@@ -489,11 +435,11 @@
 
   function drawCluster(c) {
     const ox = offX(c.z);
-    const oy = offY(c.z, c.pinned);
-    const depth = (0.45 + 0.55 * c.z) * Math.max(0, c.alpha) * (c.pinned ? pinnedAlpha() : 1);
-    if (depth <= 0.004) return;
-    const px = (n) => n.x + Math.sin(now * 0.5 + n.phase) * 2 + ox;
-    const py = (n) => n.y + Math.cos(now * 0.4 + n.phase) * 2 + oy;
+    const oy = offY(c.z);
+    const a = Math.max(0, c.alpha);
+    if (a <= 0.004) return;
+    const px = (n) => n.x + Math.sin(now * 0.4 + n.phase) * 1.5 + ox;
+    const py = (n) => n.y + Math.cos(now * 0.3 + n.phase) * 1.5 + oy;
 
     ctx.lineWidth = 1;
     for (let i = 0; i < c.edges.length; i++) {
@@ -501,36 +447,22 @@
       const p = easeOut(clamp01((now - e.born) / e.dur));
       const ax = px(e.a);
       const ay = py(e.a);
-      const bx = ax + (px(e.b) - ax) * p;
-      const by = ay + (py(e.b) - ay) * p;
       ctx.beginPath();
       if (e.cross) ctx.setLineDash([3, 5]);
       ctx.moveTo(ax, ay);
-      ctx.lineTo(bx, by);
-      ctx.strokeStyle = rgba(e.cross ? VIOLET : LAV, (e.cross ? 0.3 : 0.26) * depth);
+      ctx.lineTo(ax + (px(e.b) - ax) * p, ay + (py(e.b) - ay) * p);
+      ctx.strokeStyle = rgba(MUTED, (e.cross ? 0.4 : 0.45) * a);
       ctx.stroke();
       if (e.cross) ctx.setLineDash([]);
-      if (p < 1) {
-        ctx.beginPath();
-        ctx.arc(bx, by, 2, 0, Math.PI * 2);
-        ctx.fillStyle = rgba(INK, 0.9 * depth);
-        ctx.fill();
-      }
     }
 
     for (let i = 0; i < c.pulses.length; i++) {
       const p = c.pulses[i];
       const ax = px(p.edge.a);
       const ay = py(p.edge.a);
-      const x = ax + (px(p.edge.b) - ax) * p.t;
-      const y = ay + (py(p.edge.b) - ay) * p.t;
       ctx.beginPath();
-      ctx.arc(x, y, 6, 0, Math.PI * 2);
-      ctx.fillStyle = rgba(VIOLET, 0.22 * depth);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(x, y, 1.8, 0, Math.PI * 2);
-      ctx.fillStyle = rgba(INK, 0.95 * depth);
+      ctx.arc(ax + (px(p.edge.b) - ax) * p.t, ay + (py(p.edge.b) - ay) * p.t, 2, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(INK, 0.9 * a);
       ctx.fill();
     }
 
@@ -542,34 +474,13 @@
       if (age < 0) continue;
       const x = px(n);
       const y = py(n);
-      const grow = easeOut(clamp01(age / 0.3));
-
-      if (age < 0.9) {
-        ctx.beginPath();
-        ctx.arc(x, y, n.r + 12 * (age / 0.9), 0, Math.PI * 2);
-        ctx.strokeStyle = rgba(LAV, 0.5 * (1 - age / 0.9) * depth);
-        ctx.stroke();
-      }
-      const sinceHit = now - n.hit;
-      if (sinceHit < 0.5) {
-        ctx.beginPath();
-        ctx.arc(x, y, n.r + 6, 0, Math.PI * 2);
-        ctx.fillStyle = rgba(VIOLET, 0.35 * (1 - sinceHit / 0.5) * depth);
-        ctx.fill();
-      }
-      if (n.gen === 0) {
-        ctx.beginPath();
-        ctx.arc(x, y, 9, 0, Math.PI * 2);
-        ctx.fillStyle = rgba(VIOLET, 0.16 * depth);
-        ctx.fill();
-      }
       ctx.beginPath();
-      ctx.arc(x, y, n.r * grow, 0, Math.PI * 2);
-      ctx.fillStyle = rgba(n.gen === 0 ? INK : LAV, (n.gen === 0 ? 0.95 : 0.8) * depth);
+      ctx.arc(x, y, n.r * easeOut(clamp01(age / 0.3)), 0, Math.PI * 2);
+      ctx.fillStyle = n.gen === 0 ? rgba(INK, 0.9 * a) : rgba(MUTED, 0.85 * a);
       ctx.fill();
 
       if (n.label) {
-        ctx.fillStyle = rgba(LAV, 0.5 * depth * clamp01(age / 0.25));
+        ctx.fillStyle = rgba(MUTED, 0.9 * a * clamp01(age / 0.25));
         ctx.fillText(scramble(n.label.text, age / 0.7), x + n.label.dx, y + n.label.dy);
       }
     }
@@ -597,18 +508,16 @@
     ['FCF yield = ', () => rand(1.5, 8).toFixed(2) + '%'],
   ];
   const FLOAT_Z = 0.3;
-  const TYPE_CPS = 30;
-  const SETTLE = 0.7;
-  const REVISE_AT = 1.5;
-  const HOLD = 2.8;
-  const FADE = 1;
+  const TYPE_CPS = 24;
+  const SETTLE = 0.8;
+  const REVISE_AT = 1.8;
+  const HOLD = 3.4;
+  const FADE = 1.2;
 
-  const floatFont = () => (compact ? 10 : 12) + 'px ' + MONO;
-  let floaterIn = 0.4;
+  const floatFont = () => (compact ? 10 : 11) + 'px ' + MONO;
+  let floaterIn = 0.8;
 
-  // `zone` is one of the small areas beside the words; without it the formula
-  // goes anywhere free on the figures' side.
-  function spawnFloater(zone) {
+  function spawnFloater() {
     const f = pick(FORMULAS);
     const first = f[1]();
     let second = Math.random() < 0.5 ? f[1]() : null;
@@ -617,24 +526,20 @@
     // Reserve room for the whole line up front, including a revised value.
     ctx.font = floatFont();
     const w = Math.ceil(ctx.measureText(f[0] + first + (second ? ' → ' + second : '')).width) + 8;
-    const x0 = zone ? zone.x : layout.left;
-    const x1 = (zone ? zone.x + zone.w : W - 14) - w;
-    const y0 = zone ? zone.y + 12 : layout.top + 12;
-    const y1 = zone ? zone.y + zone.h : layout.bottom;
-    if (x1 < x0 || y1 < y0) return;
+    const lane = layout.lane;
+    const x1 = lane.x + lane.w - w;
+    const y0 = lane.y + 12;
+    const y1 = lane.y + lane.h - 4;
+    if (x1 < lane.x || y1 < y0) return;
 
-    // Graphs get first claim on the lane while one is still waiting to be placed.
-    const laneReserved = !zone && mainClusters() < wantedClusters();
     for (let i = 0; i < 10; i++) {
-      const x = rand(x0, x1);
+      const x = rand(lane.x, x1);
       const y = rand(y0, y1);
       const rect = { x, y: y - 12, w, h: 16 };
-      if (laneReserved && rectsHit(rect, layout.lane, 0)) continue;
       if (!isFree(rect)) continue;
       const typed = f[0].length / TYPE_CPS;
       floaters.push({
         rect, x, y,
-        pinned: !!zone,
         text: f[0], first, second,
         born: now,
         typed,
@@ -644,58 +549,50 @@
     }
   }
 
-  let noteIn = 1.6;
   function updateFloaters(dt) {
-    let main = 0;
-    let note = 0;
     for (let i = floaters.length - 1; i >= 0; i--) {
-      if (now - floaters[i].born > floaters[i].life) { floaters.splice(i, 1); continue; }
-      if (floaters[i].pinned) note++; else main++;
+      if (now - floaters[i].born > floaters[i].life) floaters.splice(i, 1);
     }
     floaterIn -= dt;
-    if (floaterIn <= 0) {
-      floaterIn = rand(0.4, 1);
-      if (main < (compact ? 5 : layout.split ? 6 : 9)) spawnFloater(null);
-    }
-    // One formula at a time beside the words.
-    if (layout.leftNote && note === 0) {
-      noteIn -= dt;
-      if (noteIn <= 0) { noteIn = rand(1.2, 2.6); spawnFloater(layout.leftNote); }
-    }
+    if (floaterIn > 0) return;
+    floaterIn = rand(1.2, 2.4);
+    // Graphs get first claim on the lane while one is still waiting to be placed.
+    if (liveClusters() >= wantedClusters() && floaters.length < (compact ? 2 : 3)) spawnFloater();
   }
 
   function drawFloaters() {
     const ox = offX(FLOAT_Z);
+    const oy = offY(FLOAT_Z);
     ctx.font = floatFont();
     ctx.textBaseline = 'alphabetic';
     for (let i = 0; i < floaters.length; i++) {
       const f = floaters[i];
       const age = now - f.born;
-      const a = clamp01((f.life - age) / FADE) * (f.pinned ? pinnedAlpha() : 1);
+      const a = clamp01((f.life - age) / FADE);
       if (a <= 0.004) continue;
       const x = f.x + ox;
-      const y = f.y + offY(FLOAT_Z, f.pinned);
+      const y = f.y + oy;
 
       const shown = f.text.slice(0, Math.floor(age * TYPE_CPS));
-      ctx.fillStyle = rgba(LAV, 0.42 * a);
+      ctx.fillStyle = rgba(MUTED, 0.9 * a);
       ctx.fillText(shown, x, y);
       let cursor = x + ctx.measureText(shown).width;
 
       const t1 = age - f.typed;
       if (t1 < 0) {
-        if (Math.floor(now * 2.5) % 2 === 0) ctx.fillRect(cursor + 1, y - 9, 5, 11);
+        if (Math.floor(now * 2.5) % 2 === 0) ctx.fillRect(cursor + 1, y - 9, 1, 11);
         continue;
       }
       const revising = f.second !== null && t1 > SETTLE + REVISE_AT;
       const firstText = scramble(f.first, t1 / SETTLE);
-      ctx.fillStyle = rgba(INK, (revising ? 0.38 : 0.78) * a);
+      ctx.fillStyle = revising ? rgba(MUTED, 0.6 * a) : rgba(INK, 0.9 * a);
       ctx.fillText(firstText, cursor, y);
       if (revising) {
         cursor += ctx.measureText(firstText).width;
-        ctx.fillStyle = rgba(VIOLET, 0.8 * a);
+        ctx.fillStyle = rgba(MUTED, 0.9 * a);
         ctx.fillText(' → ', cursor, y);
         cursor += ctx.measureText(' → ').width;
-        ctx.fillStyle = rgba(INK, 0.82 * a);
+        ctx.fillStyle = rgba(INK, 0.9 * a);
         ctx.fillText(scramble(f.second, (t1 - SETTLE - REVISE_AT) / SETTLE), cursor, y);
       }
     }
@@ -704,71 +601,39 @@
   /* ------------------------------------------------------------------ */
   /* Scene                                                              */
   /* ------------------------------------------------------------------ */
-  const chart = {
+  const newChart = () => ({
     bars: [{ o: 100, h: 100, l: 100, c: 100 }], frac: 0, tick: 0, lo: 98, hi: 102,
-    step: 20, interval: 0.8, head: 0.84, headCompact: 0.72,
-    drift: 0, vol: 0.006, revert: 0.02, alpha: 0.5,
-  };
+    step: 20, interval: 1.4, head: 0.76, headCompact: 0.68,
+    vol: 0.006, revert: 0.02,
+  });
+  let chart = newChart();
   let seedIn = 0;
-  let leftSeedIn = 1;
 
-  // Carve the scene into the regions each kind of figure may use.
+  // Carve the canvas into the chart's band and the lane below it.
   function computeLayout() {
-    const scrollMax = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    layout.scrollMax = scrollMax;
-    layout.shift = Math.min(H * 0.12, scrollMax * 0.08);
     layout.w = W;
-    layout.h = H + layout.shift;
-    const Hw = layout.h;
-    layout.top = Math.max(84, Hw * 0.1);     // keeps figures clear of the header
-    layout.bottom = Hw - 14;
-    layout.split = sided && W >= 900;
-    layout.left = layout.split ? Math.round(W * 0.56) : 14;
-    layout.chartX = layout.split ? Math.round(W * 0.5) : 0;
-    layout.chart = {
-      x: layout.chartX - (layout.split ? 20 : 80), y: Hw * 0.14,
-      w: W - layout.chartX + 160, h: Hw * 0.25,
-    };
-    const laneTop = Hw * 0.39 + PAD;
-    layout.lane = { x: layout.left, y: laneTop, w: W - 14 - layout.left, h: Hw * 0.94 - laneTop };
-
-    // Beside the words: a strip above them for a formula and one below for a
-    // small graph. The words sit around the middle of the viewport.
-    layout.leftNote = null;
-    layout.leftLane = null;
-    if (layout.split) {
-      const x = Math.max(Math.min(64, W * 0.05), (W - 1240) / 2);
-      const mid = H / 2;
-      const noteTop = Math.max(layout.top, 104);
-      const laneY = mid + 165;
-      if (mid - 135 - noteTop >= 24) layout.leftNote = { x, y: noteTop, w: W * 0.4 - x, h: mid - 135 - noteTop };
-      if (H - 66 - laneY >= 96) layout.leftLane = { x, y: laneY, w: W * 0.42 - x, h: H - 66 - laneY };
-    }
+    layout.h = H;
+    const band = Math.round(H * (H < 400 ? 0.42 : 0.38));
+    layout.chart = { x: 0, y: 0, w: W, h: band };
+    layout.lane = { x: 4, y: band + PAD, w: W - 8, h: H - band - PAD - 4 };
   }
 
   function update(dt) {
     view.px += (view.tx - view.px) * Math.min(1, dt * 3);
     view.py += (view.ty - view.py) * Math.min(1, dt * 3);
-    view.scroll += (view.scrollTarget - view.scroll) * Math.min(1, dt * 8);
 
     updateChart(chart, dt);
 
-    let pinned = 0;
     for (let i = clusters.length - 1; i >= 0; i--) {
       updateCluster(clusters[i], dt);
       if (clusters[i].alpha <= 0) clusters.splice(i, 1);
-      else if (clusters[i].pinned) pinned++;
     }
-    if (clusters.length - pinned < wantedClusters()) {
+    if (liveClusters() < wantedClusters()) {
       seedIn -= dt;
       if (seedIn <= 0) {
-        seedIn = seedCluster(layout.lane, compact ? 88 : 165, compact ? 56 : 90, false) ? rand(0.5, 1.4) : 0.4;
+        const largest = Math.min(compact ? 84 : 124, layout.lane.w * 0.27);
+        seedIn = seedCluster(layout.lane, largest, compact ? 52 : 72) ? rand(0.8, 1.6) : 0.5;
       }
-    }
-    // One small graph at a time beside the words.
-    if (layout.leftLane && pinned === 0) {
-      leftSeedIn -= dt;
-      if (leftSeedIn <= 0) leftSeedIn = seedCluster(layout.leftLane, 86, 52, true) ? rand(1, 2.2) : 0.6;
     }
 
     updateFloaters(dt);
@@ -776,36 +641,9 @@
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
-    ctx.globalAlpha = intensity;
-    drawChart(chart);   // first: its left edge is faded by erasing, which must not touch the rest
-    drawGrid();
+    drawChart(chart);
     for (let i = 0; i < clusters.length; i++) drawCluster(clusters[i]);
     drawFloaters();
-    ctx.globalAlpha = 1;
-  }
-
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    // Phone browsers resize constantly as their toolbars slide; only a real
-    // change of shape is worth re-planning the scene for.
-    const replan = w !== layout.w || Math.abs(h + layout.shift - layout.h) > 120 || !layout.lane;
-    W = w;
-    H = h;
-    compact = W < 720;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (replan) {
-      computeLayout();
-      clusters.length = 0;
-      floaters.length = 0;
-    }
-    if (reduceMotion && started) {
-      for (let i = 0; i < 900; i++) { now += 0.016; update(0.016); }
-      draw();
-    }
   }
 
   // Give the chart some history up front so it is already most of the way
@@ -823,9 +661,38 @@
     }
   }
 
-  let started = false;
+  // Run the scene forward off-screen: a little history for the first frame,
+  // or (with motion turned off) a settled scene to show as a single still.
+  function settle(steps) {
+    for (let i = 0; i < steps; i++) { now += 0.016; update(0.016); }
+  }
+
+  function resize() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const replan = w !== layout.w || Math.abs(h - layout.h) > 40 || !layout.lane;
+    W = w;
+    H = h;
+    compact = W < 420;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (replan) {
+      computeLayout();
+      clusters.length = 0;
+      floaters.length = 0;
+      chart = newChart();
+      prefill();
+      settle(reduceMotion ? 1500 : 300);
+    }
+    draw();
+  }
+
   let raf = 0;
   let last = 0;
+  let onScreen = true;
   function frame(ts) {
     const t = ts / 1000;
     const dt = Math.min(0.05, last ? t - last : 0.016);
@@ -835,42 +702,40 @@
     draw();
     raf = requestAnimationFrame(frame);
   }
+  // Only animate while the illustration can be seen.
+  const run = () => {
+    cancelAnimationFrame(raf);
+    last = 0;
+    if (!reduceMotion && onScreen && !document.hidden && W && H) raf = requestAnimationFrame(frame);
+  };
 
-  window.addEventListener('resize', resize);
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas);
+  else window.addEventListener('resize', resize);
   resize();
-  prefill();
-  started = true;
 
   // Recolour when the theme is switched; a still scene needs redrawing by hand.
   new MutationObserver(() => {
     usePalette();
-    if (reduceMotion) draw();
+    if (W && H) draw();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-  if (reduceMotion) {
-    // No motion requested: build up a settled scene and show a single still frame.
-    for (let i = 0; i < 900; i++) { now += 0.016; update(0.016); }
-    draw();
-    return;
+  // The labels' typeface arrives after the first frames; a still needs redrawing with it.
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load(LABEL_FONT).then(() => { if (W && H) draw(); }, () => {});
   }
 
-  window.addEventListener('pointermove', (e) => {
-    view.tx = e.clientX / W - 0.5;
-    view.ty = e.clientY / H - 0.5;
-  }, { passive: true });
-  window.addEventListener('scroll', () => {
-    view.scrollTarget = window.scrollY;
-    // The page can change length after load (the front page's zoom track
-    // switches on and off with the viewport), so keep the scroll range current.
-    layout.scrollMax = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-  }, { passive: true });
-  document.addEventListener('visibilitychange', () => {
-    cancelAnimationFrame(raf);
-    last = 0;
-    if (!document.hidden) raf = requestAnimationFrame(frame);
-  });
+  if (reduceMotion) return;
 
-  // Start with a little history so the first frame is not empty.
-  for (let i = 0; i < 240; i++) { now += 0.016; update(0.016); }
-  raf = requestAnimationFrame(frame);
+  window.addEventListener('pointermove', (e) => {
+    view.tx = e.clientX / window.innerWidth - 0.5;
+    view.ty = e.clientY / window.innerHeight - 0.5;
+  }, { passive: true });
+  document.addEventListener('visibilitychange', run);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      run();
+    }).observe(canvas);
+  }
+  run();
 })();
