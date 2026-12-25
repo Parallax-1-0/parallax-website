@@ -1,9 +1,8 @@
 /*
  * The front page's one illustration: a price series, a branching graph and
- * short calculations that type themselves out. It is drawn in the page's own
- * greys, with the accent kept for a single data point (the latest price).
- * Everything here is generated at random — none of it is real market or
- * fund data.
+ * short calculations that type themselves out, drawn in the logo's violet
+ * with grey lettering. Everything here is generated at random — none of it is
+ * real market or fund data.
  *
  * Nothing overlaps: the chart owns the top band, and every graph and formula
  * reserves a rectangle below it that no other figure may enter.
@@ -133,7 +132,7 @@
 
   function updateChart(s, dt) {
     s.tick += dt;
-    if (s.tick > 0.12) {
+    if (s.tick > 0.07) {
       s.tick = 0;
       const b = s.bars[s.bars.length - 1];
       b.c = nextPrice(b.c, s);
@@ -158,8 +157,9 @@
     trackRange(s, lo, hi, dt);
   }
 
-  // One chart: grey candles (rising ones outlined, falling ones filled), their
-  // moving average as a line, and the latest price marked in the accent.
+  // One chart: candles (rising ones lighter, falling ones stronger), their
+  // moving average as a line over a soft fill, and a pulsing marker on the
+  // latest price with its readouts.
   function drawChart(s) {
     const n = s.bars.length;
     const full = n >= capacity(s);
@@ -169,36 +169,8 @@
     const yOf = (v) => area.top + oy + area.h * (1 - (v - s.lo) / (s.hi - s.lo));
     const shift = full ? s.frac : 0;
     const xOf = (i) => (i - shift) * s.step + ox;
-    const fadeW = s.step * 3;   // candles fade out over this distance as they leave on the left
+    const fadeW = s.step * 3;   // everything fades out over this distance as it leaves on the left
     const half = (BODY_W - 1) / 2;
-
-    ctx.lineWidth = 1;
-    for (let i = 0; i < n; i++) {
-      const b = s.bars[i];
-      const edge = clamp01(xOf(i) / fadeW);
-      if (edge <= 0) continue;
-      const xi = Math.round(xOf(i));
-      const top = Math.round(yOf(Math.max(b.o, b.c)));
-      const height = Math.max(1, Math.round(yOf(Math.min(b.o, b.c))) - top);
-      const color = rgba(MUTED, 0.62 * edge);
-      ctx.strokeStyle = color;
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      if (b.c >= b.o && height > 2) {
-        // Rising: an outlined body, with the wick stopping at its edges.
-        ctx.moveTo(xi + 0.5, yOf(b.h));
-        ctx.lineTo(xi + 0.5, top);
-        ctx.moveTo(xi + 0.5, top + height);
-        ctx.lineTo(xi + 0.5, yOf(b.l));
-        ctx.stroke();
-        ctx.strokeRect(xi - half + 0.5, top + 0.5, BODY_W - 1, height - 1);
-      } else {
-        ctx.moveTo(xi + 0.5, yOf(b.h));
-        ctx.lineTo(xi + 0.5, yOf(b.l));
-        ctx.stroke();
-        ctx.fillRect(xi - half, top, BODY_W, height);
-      }
-    }
 
     // Moving average of the closes (over fewer bars at the very start).
     const ma = new Array(n);
@@ -208,19 +180,70 @@
       if (i >= MA_WINDOW) sum -= s.bars[i - MA_WINDOW].c;
       ma[i] = sum / Math.min(i + 1, MA_WINDOW);
     }
-    const stroke = ctx.createLinearGradient(0, 0, fadeW, 0);   // the same fade on the left
-    stroke.addColorStop(0, rgba(INK, 0));
-    stroke.addColorStop(1, rgba(INK, 0.5));
-    ctx.beginPath();
+    const tracePath = () => {
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        if (i === 0) ctx.moveTo(xOf(i), yOf(ma[i])); else ctx.lineTo(xOf(i), yOf(ma[i]));
+      }
+    };
+
+    // Soft fill under the average.
+    const floor = layout.chart.y + layout.chart.h - 2 + oy;
+    tracePath();
+    ctx.lineTo(xOf(n - 1), floor);
+    ctx.lineTo(xOf(0), floor);
+    ctx.closePath();
+    const fill = ctx.createLinearGradient(0, area.top + oy, 0, floor);
+    fill.addColorStop(0, rgba(ACCENT, 0.13));
+    fill.addColorStop(1, rgba(ACCENT, 0));
+    ctx.fillStyle = fill;
+    ctx.fill();
+    // ...dissolved at both ends, so it has no hard edge: on the left like the
+    // candles, and on the right as it reaches the latest price. (The chart is
+    // drawn first, so erasing here touches nothing else.)
+    const endX = xOf(n - 1);
+    const eraseEnd = (from, to) => {
+      const g = ctx.createLinearGradient(from, 0, to, 0);
+      g.addColorStop(0, 'rgba(0,0,0,1)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(Math.min(from, to) - 2, layout.chart.y - 12, Math.abs(to - from) + 4, layout.chart.h + 24);
+    };
+    ctx.globalCompositeOperation = 'destination-out';
+    eraseEnd(0, fadeW);
+    eraseEnd(endX, endX - fadeW * 1.5);
+    ctx.globalCompositeOperation = 'source-over';
+
+    // Candles.
+    ctx.lineWidth = 1;
     for (let i = 0; i < n; i++) {
-      if (i === 0) ctx.moveTo(xOf(i), yOf(ma[i])); else ctx.lineTo(xOf(i), yOf(ma[i]));
+      const b = s.bars[i];
+      const edge = clamp01(xOf(i) / fadeW);
+      if (edge <= 0) continue;
+      const xi = Math.round(xOf(i));
+      const top = Math.round(yOf(Math.max(b.o, b.c)));
+      const height = Math.max(1, Math.round(yOf(Math.min(b.o, b.c))) - top);
+      const color = rgba(ACCENT, (b.c >= b.o ? 0.42 : 0.9) * edge);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(xi + 0.5, yOf(b.h));
+      ctx.lineTo(xi + 0.5, yOf(b.l));
+      ctx.stroke();
+      ctx.fillRect(xi - half, top, BODY_W, height);
     }
+
+    // The average, drawn over the candles.
+    const stroke = ctx.createLinearGradient(0, 0, fadeW, 0);
+    stroke.addColorStop(0, rgba(ACCENT, 0));
+    stroke.addColorStop(1, rgba(ACCENT, 0.95));
+    tracePath();
     ctx.strokeStyle = stroke;
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = 1.5;
     ctx.lineJoin = 'round';
     ctx.stroke();
 
-    // Latest price: a guide to the right edge, the marker, and the readouts.
+    // Latest price: a guide to the right edge, the live marker, and the readouts.
     const live = s.bars[n - 1].c;
     const hx = xOf(n - 1);
     const hy = yOf(live);
@@ -229,25 +252,31 @@
     ctx.setLineDash([2, 6]);
     ctx.moveTo(hx + BODY_W, Math.round(hy) + 0.5);
     ctx.lineTo(W, Math.round(hy) + 0.5);
-    ctx.strokeStyle = rgba(MUTED, 0.45);
+    ctx.strokeStyle = rgba(ACCENT, 0.5);
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.setLineDash([]);
 
+    const pulse = 0.5 + 0.5 * Math.sin(now * 3);
+    ctx.beginPath();
+    ctx.arc(hx, hy, 7 + pulse * 5, 0, Math.PI * 2);
+    ctx.fillStyle = rgba(ACCENT, 0.2);
+    ctx.fill();
     ctx.beginPath();
     ctx.arc(hx, hy, 3, 0, Math.PI * 2);
     ctx.fillStyle = rgba(ACCENT, 1);
     ctx.fill();
 
     const change = (live / s.bars[0].o - 1) * 100;
-    const tx = hx + BODY_W + 8;
+    const tx = hx + BODY_W + 10;
     ctx.textBaseline = 'alphabetic';
     ctx.font = '11px ' + MONO;
-    ctx.fillStyle = rgba(ACCENT, 1);
+    ctx.fillStyle = rgba(INK, 0.95);
     ctx.fillText(live.toFixed(2), tx, hy - 9);
-    ctx.fillStyle = rgba(MUTED, 0.9);
+    ctx.fillStyle = rgba(ACCENT, 1);
     ctx.fillText(signed(change, 2) + '%', tx, hy + 16);
     ctx.font = LABEL_FONT;
+    ctx.fillStyle = rgba(MUTED, 0.9);
     ctx.fillText('MA(' + MA_WINDOW + ') ' + ma[n - 1].toFixed(2), tx, hy + 30);
   }
 
@@ -273,7 +302,7 @@
     return true;
   }
 
-  const wantedClusters = () => (layout.lane.w >= 640 ? 2 : 1);
+  const wantedClusters = () => (layout.lane.w >= 640 ? 3 : 2);
   // A graph that has started to fade no longer counts, so its successor can
   // begin as soon as there is room.
   const liveClusters = () => clusters.reduce((k, c) => k + (c.state === 'fade' ? 0 : 1), 0);
@@ -300,16 +329,16 @@
         state: 'grow',
         t: 0,
         spawnIn: 0,
-        pulseIn: rand(0.8, 1.8),
+        pulseIn: rand(0.4, 1.2),
         misses: 0,
-        max: Math.round(R / (compact ? 7.5 : 8.5)),
+        max: Math.round(R / (compact ? 6.5 : 7.5)),
         gap: Math.max(22, R * 0.19),
-        hold: rand(5, 9),
+        hold: rand(3.5, 6.5),
         alpha: 1,
       };
       c.nodes.push({
         x: cx, y: cy, gen: 0, kids: 0, angle: 0,
-        born: now, parent: null, phase: rand(0, 6.28), r: 3.2, label: null,
+        born: now, parent: null, phase: rand(0, 6.28), r: 3.4, label: null, hit: -10,
       });
       clusters.push(c);
       return true;
@@ -365,17 +394,17 @@
       if (c.nodes.some((n) => (n.x - x) * (n.x - x) + (n.y - y) * (n.y - y) < c.gap * c.gap)) continue;
       if (c.labels.some((l) => pointInRect(x, y, l.rect, 8))) continue;
       if (edgeBlocked(c, p, x, y, null)) continue;
-      const dur = rand(0.5, 0.9);
+      const dur = rand(0.35, 0.65);
       const child = {
         x, y, gen: p.gen + 1, kids: 0, angle,
         born: now + dur, parent: p, phase: rand(0, 6.28),
-        r: Math.max(1.5, 2.7 - p.gen * 0.4),
-        label: null,
+        r: Math.max(1.5, 2.9 - p.gen * 0.45),
+        label: null, hit: -10,
       };
       p.kids++;
       c.nodes.push(child);
       c.edges.push({ a: p, b: child, born: now, dur, cross: false });
-      if (Math.random() < 0.3) placeLabel(c, child, pick(LABELS)());
+      if (Math.random() < 0.34) placeLabel(c, child, pick(LABELS)());
       c.misses = 0;
       return;
     }
@@ -393,7 +422,7 @@
       if ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) > reach * reach) continue;
       if (c.edges.some((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a))) continue;
       if (edgeBlocked(c, a, b.x, b.y, b)) continue;
-      c.edges.push({ a, b, born: now, dur: 0.9, cross: true });
+      c.edges.push({ a, b, born: now, dur: 0.7, cross: true });
       added++;
     }
   }
@@ -403,7 +432,7 @@
       c.spawnIn -= dt;
       if (c.spawnIn <= 0) {
         growCluster(c);
-        c.spawnIn = rand(0.2, 0.5);
+        c.spawnIn = rand(0.1, 0.34);
       }
       if (c.nodes.length >= c.max || c.misses > 10) {
         c.state = 'hold';
@@ -414,20 +443,21 @@
       c.t += dt;
       if (c.t > c.hold) c.state = 'fade';
     } else {
-      c.alpha -= dt / 2;
+      c.alpha -= dt / 1.6;
     }
 
-    // A signal travels outward from the root along finished edges.
+    // Signals travel outward from the root along finished edges.
     c.pulseIn -= dt;
     if (c.pulseIn <= 0) {
-      c.pulseIn = rand(1, 2.2);
+      c.pulseIn = rand(0.35, 1.1);
       const first = c.edges.filter((e) => e.a === c.nodes[0] && now - e.born >= e.dur);
       if (first.length) c.pulses.push({ edge: pick(first), t: 0 });
     }
     for (let i = c.pulses.length - 1; i >= 0; i--) {
       const p = c.pulses[i];
-      p.t += dt / 0.7;
+      p.t += dt / 0.55;
       if (p.t < 1) continue;
+      p.edge.b.hit = now;
       const onward = c.edges.filter((e) => e.a === p.edge.b && !e.cross && now - e.born >= e.dur);
       if (onward.length && Math.random() < 0.85) { p.edge = pick(onward); p.t = 0; } else c.pulses.splice(i, 1);
     }
@@ -436,10 +466,10 @@
   function drawCluster(c) {
     const ox = offX(c.z);
     const oy = offY(c.z);
-    const a = Math.max(0, c.alpha);
-    if (a <= 0.004) return;
-    const px = (n) => n.x + Math.sin(now * 0.4 + n.phase) * 1.5 + ox;
-    const py = (n) => n.y + Math.cos(now * 0.3 + n.phase) * 1.5 + oy;
+    const depth = (0.5 + 0.5 * c.z) * Math.max(0, c.alpha);
+    if (depth <= 0.004) return;
+    const px = (n) => n.x + Math.sin(now * 0.5 + n.phase) * 2 + ox;
+    const py = (n) => n.y + Math.cos(now * 0.4 + n.phase) * 2 + oy;
 
     ctx.lineWidth = 1;
     for (let i = 0; i < c.edges.length; i++) {
@@ -447,22 +477,37 @@
       const p = easeOut(clamp01((now - e.born) / e.dur));
       const ax = px(e.a);
       const ay = py(e.a);
+      const bx = ax + (px(e.b) - ax) * p;
+      const by = ay + (py(e.b) - ay) * p;
       ctx.beginPath();
       if (e.cross) ctx.setLineDash([3, 5]);
       ctx.moveTo(ax, ay);
-      ctx.lineTo(ax + (px(e.b) - ax) * p, ay + (py(e.b) - ay) * p);
-      ctx.strokeStyle = rgba(MUTED, (e.cross ? 0.4 : 0.45) * a);
+      ctx.lineTo(bx, by);
+      ctx.strokeStyle = rgba(ACCENT, (e.cross ? 0.45 : 0.42) * depth);
       ctx.stroke();
       if (e.cross) ctx.setLineDash([]);
+      if (p < 1) {
+        // The growing tip of a new branch.
+        ctx.beginPath();
+        ctx.arc(bx, by, 2, 0, Math.PI * 2);
+        ctx.fillStyle = rgba(INK, 0.9 * depth);
+        ctx.fill();
+      }
     }
 
     for (let i = 0; i < c.pulses.length; i++) {
       const p = c.pulses[i];
       const ax = px(p.edge.a);
       const ay = py(p.edge.a);
+      const x = ax + (px(p.edge.b) - ax) * p.t;
+      const y = ay + (py(p.edge.b) - ay) * p.t;
       ctx.beginPath();
-      ctx.arc(ax + (px(p.edge.b) - ax) * p.t, ay + (py(p.edge.b) - ay) * p.t, 2, 0, Math.PI * 2);
-      ctx.fillStyle = rgba(INK, 0.9 * a);
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(ACCENT, 0.24 * depth);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(INK, 0.95 * depth);
       ctx.fill();
     }
 
@@ -474,13 +519,36 @@
       if (age < 0) continue;
       const x = px(n);
       const y = py(n);
+      const grow = easeOut(clamp01(age / 0.3));
+
+      if (age < 0.9) {
+        // A ring spreads from a node as it appears.
+        ctx.beginPath();
+        ctx.arc(x, y, n.r + 12 * (age / 0.9), 0, Math.PI * 2);
+        ctx.strokeStyle = rgba(ACCENT, 0.5 * (1 - age / 0.9) * depth);
+        ctx.stroke();
+      }
+      const sinceHit = now - n.hit;
+      if (sinceHit < 0.5) {
+        // ...and it flashes when a signal reaches it.
+        ctx.beginPath();
+        ctx.arc(x, y, n.r + 6, 0, Math.PI * 2);
+        ctx.fillStyle = rgba(ACCENT, 0.35 * (1 - sinceHit / 0.5) * depth);
+        ctx.fill();
+      }
+      if (n.gen === 0) {
+        ctx.beginPath();
+        ctx.arc(x, y, 9, 0, Math.PI * 2);
+        ctx.fillStyle = rgba(ACCENT, 0.18 * depth);
+        ctx.fill();
+      }
       ctx.beginPath();
-      ctx.arc(x, y, n.r * easeOut(clamp01(age / 0.3)), 0, Math.PI * 2);
-      ctx.fillStyle = n.gen === 0 ? rgba(INK, 0.9 * a) : rgba(MUTED, 0.85 * a);
+      ctx.arc(x, y, n.r * grow, 0, Math.PI * 2);
+      ctx.fillStyle = n.gen === 0 ? rgba(INK, 0.95 * depth) : rgba(ACCENT, 0.9 * depth);
       ctx.fill();
 
       if (n.label) {
-        ctx.fillStyle = rgba(MUTED, 0.9 * a * clamp01(age / 0.25));
+        ctx.fillStyle = rgba(MUTED, 0.9 * depth * clamp01(age / 0.25));
         ctx.fillText(scramble(n.label.text, age / 0.7), x + n.label.dx, y + n.label.dy);
       }
     }
@@ -508,14 +576,14 @@
     ['FCF yield = ', () => rand(1.5, 8).toFixed(2) + '%'],
   ];
   const FLOAT_Z = 0.3;
-  const TYPE_CPS = 24;
-  const SETTLE = 0.8;
-  const REVISE_AT = 1.8;
-  const HOLD = 3.4;
-  const FADE = 1.2;
+  const TYPE_CPS = 30;
+  const SETTLE = 0.7;
+  const REVISE_AT = 1.5;
+  const HOLD = 2.8;
+  const FADE = 1;
 
   const floatFont = () => (compact ? 10 : 11) + 'px ' + MONO;
-  let floaterIn = 0.8;
+  let floaterIn = 0.4;
 
   function spawnFloater() {
     const f = pick(FORMULAS);
@@ -555,9 +623,9 @@
     }
     floaterIn -= dt;
     if (floaterIn > 0) return;
-    floaterIn = rand(1.2, 2.4);
+    floaterIn = rand(0.4, 1);
     // Graphs get first claim on the lane while one is still waiting to be placed.
-    if (liveClusters() >= wantedClusters() && floaters.length < (compact ? 2 : 3)) spawnFloater();
+    if (clusters.length >= wantedClusters() && floaters.length < (compact ? 3 : 4)) spawnFloater();
   }
 
   function drawFloaters() {
@@ -580,7 +648,7 @@
 
       const t1 = age - f.typed;
       if (t1 < 0) {
-        if (Math.floor(now * 2.5) % 2 === 0) ctx.fillRect(cursor + 1, y - 9, 1, 11);
+        if (Math.floor(now * 2.5) % 2 === 0) ctx.fillRect(cursor + 1, y - 9, 5, 11);
         continue;
       }
       const revising = f.second !== null && t1 > SETTLE + REVISE_AT;
@@ -589,7 +657,7 @@
       ctx.fillText(firstText, cursor, y);
       if (revising) {
         cursor += ctx.measureText(firstText).width;
-        ctx.fillStyle = rgba(MUTED, 0.9 * a);
+        ctx.fillStyle = rgba(ACCENT, 0.9 * a);
         ctx.fillText(' → ', cursor, y);
         cursor += ctx.measureText(' → ').width;
         ctx.fillStyle = rgba(INK, 0.9 * a);
@@ -603,7 +671,7 @@
   /* ------------------------------------------------------------------ */
   const newChart = () => ({
     bars: [{ o: 100, h: 100, l: 100, c: 100 }], frac: 0, tick: 0, lo: 98, hi: 102,
-    step: 20, interval: 1.4, head: 0.76, headCompact: 0.68,
+    step: 20, interval: 0.8, head: 0.76, headCompact: 0.68,
     vol: 0.006, revert: 0.02,
   });
   let chart = newChart();
@@ -631,8 +699,9 @@
     if (liveClusters() < wantedClusters()) {
       seedIn -= dt;
       if (seedIn <= 0) {
-        const largest = Math.min(compact ? 84 : 124, layout.lane.w * 0.27);
-        seedIn = seedCluster(layout.lane, largest, compact ? 52 : 72) ? rand(0.8, 1.6) : 0.5;
+        // Small enough that the lane holds every graph with room left for formulas.
+        const largest = Math.min(compact ? 62 : 100, layout.lane.w * 0.21);
+        seedIn = seedCluster(layout.lane, largest, compact ? 46 : 62) ? rand(0.5, 1.4) : 0.4;
       }
     }
 

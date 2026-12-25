@@ -49,6 +49,21 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
+  /* ---- Headings turn from the ink colour to violet as they come on screen ----
+     The script in <head> sets "ink-anim" (which starts them in ink) when motion
+     is allowed; the stylesheet does the rest once a heading has "is-seen". */
+  if (root.classList.contains('ink-anim')) {
+    const seen = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-seen');
+        seen.unobserve(entry.target);
+      });
+    }, { threshold: 0.6 });
+    document.querySelectorAll('h1, h2, h3').forEach((heading) => seen.observe(heading));
+    window.__inkReady = true;
+  }
+
   /* ---- Contact form ---- */
   const form = document.getElementById('contact-form');
   if (form) {

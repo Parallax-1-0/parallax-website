@@ -21,6 +21,14 @@
         theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       }
       document.documentElement.setAttribute("data-theme", theme);
+      // Headings start in the ink colour and turn violet as they come on screen
+      // (js/site.js); it is withdrawn if that script never starts.
+      if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("ink-anim");
+        window.addEventListener("load", function () {
+          if (!window.__inkReady) document.documentElement.classList.remove("ink-anim");
+        });
+      }
     })();
   </script>
 </head>

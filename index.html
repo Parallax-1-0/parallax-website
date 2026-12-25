@@ -21,6 +21,14 @@
         theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       }
       document.documentElement.setAttribute("data-theme", theme);
+      // Headings start in the ink colour and turn violet as they come on screen
+      // (js/site.js); it is withdrawn if that script never starts.
+      if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("ink-anim");
+        window.addEventListener("load", function () {
+          if (!window.__inkReady) document.documentElement.classList.remove("ink-anim");
+        });
+      }
     })();
   </script>
 </head>
@@ -47,9 +55,18 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero__grid">
         <div class="measure">
+          <p class="eyebrow">Reimagining the investment frontier</p>
           <h1 id="hero-title">We build AI systems that research investments and show their reasoning.</h1>
           <p class="lead">No black boxes. Every thesis is sourced, challenged and written out before it moves forward.</p>
           <p class="actions"><a class="btn" href="contact.html">Contact us</a></p>
+          <!-- NVIDIA Inception membership. This is NVIDIA's official Inception Program
+               badge from the member portal's brand kit, used unaltered: full-colour
+               version, with its own white panel, frame and built-in clear space.
+               Do not recolour, crop, restyle or redraw it. -->
+          <p class="membership">
+            <span>A Member of</span>
+            <img class="membership__badge" src="assets/nvidia-inception-program-badge-rgb-for-screen.svg" alt="NVIDIA Inception Program" width="167" height="72">
+          </p>
         </div>
 
         <figure class="figure">
@@ -61,36 +78,38 @@
 
     <section class="section" id="principles" aria-labelledby="build-title">
       <div class="wrap">
-        <div class="measure">
-          <h2 id="build-title">What we build</h2>
-          <ul class="points" role="list">
-            <li>
-              <h3>Novel research engines</h3>
-              <p>AI systems that surface emerging themes and develop them into complete, sourced investment theses.</p>
-            </li>
-            <li>
-              <h3>Investment pipelines</h3>
-              <p>Review, risk and execution in one process, built to act quickly on a perceived edge.</p>
-            </li>
-            <li>
-              <h3>Reasoning on the record</h3>
-              <p>Every thesis is challenged before it moves forward, with its reasoning written out to be examined.</p>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" aria-label="Membership">
-      <div class="wrap">
-        <!-- NVIDIA Inception membership. This is NVIDIA's official Inception Program
-             badge from the member portal's brand kit, used unaltered: full-colour
-             version, with its own white panel, frame and built-in clear space.
-             Do not recolour, crop, restyle or redraw it. -->
-        <p class="membership">
-          <span>A Member of</span>
-          <img class="membership__badge" src="assets/nvidia-inception-program-badge-rgb-for-screen.svg" alt="NVIDIA Inception Program" width="204" height="88">
-        </p>
+        <h2 id="build-title">What we build</h2>
+        <ul class="cards" role="list">
+          <li class="card">
+            <svg class="card__glyph" viewBox="0 0 120 56" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true">
+              <path d="M60 28 30 14M60 28 28 43M60 28 88 12M60 28 92 39M30 14 10 8M30 14 12 27M88 12 108 6M92 39 111 31M92 39 108 50"/>
+              <g fill="currentColor" stroke="none"><circle cx="30" cy="14" r="2.4"/><circle cx="28" cy="43" r="2.4"/><circle cx="88" cy="12" r="2.4"/><circle cx="92" cy="39" r="2.4"/><circle cx="10" cy="8" r="1.8"/><circle cx="12" cy="27" r="1.8"/><circle cx="108" cy="6" r="1.8"/><circle cx="111" cy="31" r="1.8"/><circle cx="108" cy="50" r="1.8"/></g>
+              <circle class="hot" cx="60" cy="28" r="4"/>
+            </svg>
+            <span class="card__num" aria-hidden="true">01</span>
+            <h3>Novel research engines</h3>
+            <p>AI systems that surface emerging themes and develop them into complete, sourced investment theses.</p>
+          </li>
+          <li class="card">
+            <svg class="card__glyph" viewBox="0 0 120 56" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="14" cy="28" r="8"/><circle cx="58" cy="28" r="8"/>
+              <path d="M22 28h24M41 23l5 5-5 5M66 28h24M85 23l5 5-5 5"/>
+              <circle class="hot" cx="102" cy="28" r="8"/>
+            </svg>
+            <span class="card__num" aria-hidden="true">02</span>
+            <h3>Investment pipelines</h3>
+            <p>Review, risk and execution in one process, built to act quickly on a perceived edge.</p>
+          </li>
+          <li class="card">
+            <svg class="card__glyph" viewBox="0 0 120 56" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 10h76M4 22h100M4 34h58M4 46h34"/>
+              <rect class="hot" x="44" y="40" width="3" height="12" rx="1"/>
+            </svg>
+            <span class="card__num" aria-hidden="true">03</span>
+            <h3>Reasoning on the record</h3>
+            <p>Every thesis is challenged before it moves forward, with its reasoning written out to be examined.</p>
+          </li>
+        </ul>
       </div>
     </section>
   </main>
