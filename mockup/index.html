@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Made by build.py. Edit the parts, not this file. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Parallax Fund mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--violet:#6c4fd6;--font:"Geist","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--text:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace;--gut:clamp(20px,4vw,56px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{font:400 17px/1.55 var(--font);background:#0d0c11;color:#eeedf2;-webkit-font-smoothing:antialiased;overflow-x:clip}
+[hidden]{display:none!important}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}ul,ol{list-style:none}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid #b9a4ff;outline-offset:3px;border-radius:4px}
+.dark{--bg:#0d0c11;--ink:#eeedf2;--soft:#a9a6b4;--line:#2c2a33;--surface:#1b1a21;--accent:#9d82f0;--ga:#8e72ec;--gb:#c4b4fa;background:var(--bg);color:var(--ink)}
+.light{--bg:#fbfafc;--ink:#17151c;--soft:#5f5c69;--line:#e4e2e9;--surface:#f5f3fa;--accent:#6c4fd6;--ga:#5335bf;--gb:#7c5ce0;background:var(--bg);color:var(--ink)}
+.gutter{padding-inline:var(--gut)}
+.in{max-width:1280px;margin-inline:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 26px;border-radius:999px;font:500 16px/1 var(--font);background:var(--ink);color:var(--bg);transition:background .16s,color .16s}
+.btn:hover{background:#b9a4ff;color:#17151c}
+.btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--soft)}
+.btn.line:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+.light .btn{background:linear-gradient(90deg,var(--ga),var(--gb));color:#fff}.light .btn:hover{filter:brightness(.9)}
+.strip{padding-block:clamp(28px,4vw,48px);border-bottom:1px solid var(--line)}
+.member{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 8px;font-size:14px;color:var(--soft)}
+.member img{height:72px;width:auto;flex:none}
+/* fractional heights otherwise let the dark page show through as a hairline between two light sections */
+.light+.light,.foot{position:relative;box-shadow:0 -2px 0 var(--bg)}
+#contact{padding-block:clamp(72px,10vw,150px)}
+#contact h2{font-weight:500;font-size:clamp(32px,4.2vw,64px);line-height:1.04;letter-spacing:-.035em}
+#contact .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:28px}
+.foot{border-top:1px solid var(--line);padding-block:28px 56px;font-size:14px;color:var(--soft)}
+.legal{margin-top:12px;max-width:640px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+#opening{position:relative}
+#opening .one{position:relative;height:100vh;height:100svh;min-height:620px;overflow:hidden}
+#opening canvas,#opening .still{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#opening canvas{display:none}
+#opening.gl canvas{display:block}
+#opening.gl .still{display:none}
+
+/* the window over the prices: two edges and two plain words */
+#opening .marks{display:none}
+#opening.gl .marks{display:block}
+#opening .marks>*{position:absolute;left:0;top:0;opacity:0;pointer-events:none}
+#opening .marks i{width:1px;margin-left:-.5px;background:#b9a4ff}
+#opening .marks span{font:400 15px/1 var(--text);white-space:nowrap}
+#opening .marks span:nth-of-type(1){color:#a996ea}
+#opening .marks span:nth-of-type(2){color:#fff}
+
+#opening .head{position:absolute;z-index:3;top:0;left:0;right:0;height:96px;padding:0 var(--gut);display:flex;align-items:center;justify-content:space-between}
+#opening .brand{position:relative;display:flex;min-height:44px;align-items:center}
+#opening .brand span{display:flex;align-items:center;gap:6px}
+#opening .brand img,#opening .brand svg{display:block;width:auto;height:44px;flex:none}
+#opening .brand img[height="17"]{height:17px}
+#opening .brand .white{position:absolute;left:0;top:0;bottom:0;clip-path:inset(100% 0 0 0)}
+#opening .brand .white img{filter:brightness(0) invert(1)}
+#opening.lit .head :focus-visible{outline-color:#fff}
+#opening nav{display:flex;gap:34px}
+#opening nav a{display:flex;align-items:center;min-height:44px;font:400 15px/1 var(--text);color:#eeedf2}
+#opening nav a:hover{text-decoration:underline;text-underline-offset:6px}
+#opening.lit nav a{color:#fff}
+
+#opening .words{position:absolute;z-index:1;top:128px;left:var(--gut);right:var(--gut);pointer-events:none}
+#opening .words a{pointer-events:auto}
+#opening h1{font-weight:500;font-size:min(128px,calc((100vw - 2 * var(--gut)) / 15.5));line-height:1;letter-spacing:-.045em;white-space:nowrap;margin-left:-.07em}
+#opening .fit{display:inline-block}
+#opening .row{width:max-content;max-width:100%;margin-top:28px}
+#opening .lead{font:400 19px/1.45 var(--text);color:var(--soft);max-width:27em}
+#opening .btns{display:flex;gap:10px;margin-top:24px}
+#opening .cap,#opening .cue{position:absolute;left:var(--gut);right:var(--gut);bottom:26px;font:400 13px/1.45 var(--text);color:#9a96a6;pointer-events:none;text-wrap:balance}
+#opening .cue{display:none}
+#opening.on .cue{display:flex;align-items:flex-end;gap:12px;font-size:15px;line-height:1.2;color:#c9c6d3}
+/* one point falling down a short rule */
+#opening .cue i{position:relative;width:1px;height:44px;background:#4a4755}
+#opening .cue i::after{content:"";position:absolute;left:-1.5px;top:0;width:4px;height:4px;border-radius:50%;background:#c9b8f9;animation:opening-fall 2.6s cubic-bezier(.5,0,.6,1) infinite}
+@keyframes opening-fall{0%{transform:translateY(0);opacity:0}20%{opacity:1}80%{opacity:1}100%{transform:translateY(40px);opacity:0}}
+
+#opening .say{position:relative;min-height:100vh;min-height:100svh;overflow:hidden;background:var(--violet);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:120px var(--gut) 76px}
+#opening .say h2{font-weight:500;font-size:min(7vw,12.4vh,124px);line-height:.98;letter-spacing:-.045em;margin-left:-.06em;white-space:nowrap}
+#opening .say h2 span{display:block}
+#opening .say p{margin-top:28px;font:400 19px/1.5 var(--text);max-width:min(31em,46vw)}
+#opening .bigmark{position:absolute;left:74%;top:52%;translate:-50% -50%;height:64%;width:auto}
+
+/* pinned version */
+#opening.on{height:394vh}
+#opening.on .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#opening.on .one{position:absolute;inset:0;height:auto;min-height:0}
+#opening.on .say{position:absolute;inset:0;min-height:0;clip-path:inset(100% 0 0 0)}
+#opening.on canvas{z-index:1}
+#opening.on .words,#opening.on .marks{z-index:2}
+#opening.on .pin{touch-action:pan-y pinch-zoom}
+#opening.on .text{will-change:transform}
+
+/* reduced motion: one still under the other. The script reads the 1.6 */
+@media(min-height:560px){#opening.calm .one{height:160vh;height:160svh;min-height:992px}}
+
+@media(max-height:759px){#opening .words{top:112px}#opening .row{margin-top:20px}#opening .btns{margin-top:18px}}
+@media(min-width:901px) and (max-width:1100px){#opening .lead,#opening .say p{font-size:17px}}
+@media(max-width:900px){
+ #opening.on{height:374vh}
+ #opening .words{top:112px}
+ #opening h1{font-size:min(76px,calc((100vw - 2 * var(--gut)) / 8.3));line-height:.98}
+ #opening .fit,#opening .fit span{display:block}
+ #opening .row{margin-top:20px}
+ #opening .lead{font-size:17px}
+ #opening .btns{margin-top:18px}
+}
+@media(max-width:600px){
+ #opening .head{display:block;padding-top:4px}
+ #opening .brand{display:inline-flex}
+ #opening nav{gap:20px}
+ #opening nav a{font-size:14px}
+ #opening .btn{padding:0 22px}
+ #opening .marks span{font-size:14px}
+}
+@media(max-width:900px) and (orientation:portrait){
+ #opening .say{padding-bottom:44px}
+ #opening .say h2{font-size:min(12.6vw,7.6vh,84px)}
+ #opening .say p{margin-top:18px;font-size:17px;max-width:31em}
+ #opening .bigmark{left:50%;top:auto;bottom:calc(100% - 46vh);translate:-50% 0;height:34vh}
+}
+/* too short to pin: words, then the drawing in its own space, then the violet screen */
+@media(max-height:559px){
+ #opening .one{height:auto;min-height:0;padding-bottom:min(340px,86vh)}
+ #opening .words{position:relative;top:0;left:0;right:0;padding:104px var(--gut) 0}
+ #opening h1{font-size:min(54px,6.4vw)}
+ #opening .fit,#opening .fit span{display:block}
+ #opening .lead{font-size:min(17px,3vw)}
+ #opening .still{top:auto;height:340px}
+ #opening .cap{bottom:16px}
+ #opening .say{padding:56px var(--gut)}
+ #opening .say h2{font-size:min(7vw,64px)}
+ #opening .say p{font-size:17px;margin-top:18px}
+}
+
+#how{position:relative}
+#how h2{font:500 22px/1.2 var(--font);color:var(--soft);padding:96px var(--gut) 8px}
+#how .note{font:400 13px/1.3 var(--text);color:var(--soft);padding:0 var(--gut)}
+#how .probe{position:absolute;left:0;top:0;width:100%;height:100vh;height:100svh;visibility:hidden;pointer-events:none}
+#how .draw,#how figure,#how nav{display:none}
+#how .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#how li{padding:40px var(--gut)}
+#how h3{font:500 clamp(36px,5.6vw,84px)/1 var(--font);letter-spacing:-.045em}
+#how .say{font:400 17px/1.55 var(--text);color:var(--soft);max-width:25em;margin-top:16px}
+#how button{font:400 14px/1.2 var(--text);color:var(--soft);background:none;border:0;cursor:pointer;min-height:48px;text-align:left;padding:12px 0 0;position:relative;white-space:nowrap}
+#how button::before,#how button::after{content:"";position:absolute;left:0;top:0;height:1px;width:100%;background:var(--line)}
+#how button::after{height:2px;background:var(--accent);width:calc(var(--f,0)*100%)}
+#how button[aria-current=step]{color:var(--ink)}
+#how button:hover{color:var(--ink)}
+#how .num{margin-right:.15em}
+
+/* pinned sideways track */
+#how.pin{height:760vh}
+#how.pin .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:clip;transition:opacity .18s linear}
+#how.pin .stage.gone{opacity:0;transition-duration:.09s}
+#how.pin h2{position:absolute;left:var(--gut);top:var(--ht,108px);padding:0;transform:translateY(-50%);z-index:2}
+#how.pin .note{position:absolute;right:var(--gut);top:calc(var(--ht,108px) + 3px);padding:0;transform:translateY(-50%);z-index:2}
+#how.pin .draw{display:block;position:absolute;inset:0;width:100%;height:100%}
+#how.pin .track{position:absolute;inset:0;pointer-events:none}
+#how.pin li{position:absolute;inset:0;padding:0;opacity:0;transform:translateX(var(--nudge,28px))}
+#how.pin.set li{transition:opacity .13s linear,transform .13s ease-in}
+#how.pin li.past{transform:translateX(calc(var(--nudge,28px)*-1))}
+#how.pin li.on{opacity:1;transform:none}
+#how.pin.set li.on{transition:opacity .24s linear .09s,transform .42s cubic-bezier(.2,.7,.2,1) .09s}
+#how.pin li.on>*{pointer-events:auto}
+#how.pin h3{position:absolute;left:var(--gut);top:var(--cap,calc(100% - 212px));white-space:nowrap;font-size:var(--h3,clamp(40px,5.6vw,84px))}
+#how.pin .say{position:absolute;left:62%;right:var(--gut);margin:0;top:calc(var(--cap,calc(100% - 212px)) + var(--h3,clamp(40px,5.6vw,84px))*.15 - 7px)}
+#how.pin nav{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;position:absolute;left:var(--gut);right:var(--gut);bottom:20px;z-index:2}
+
+/* reduced motion: finished stills, stacked */
+#how.still{padding-bottom:40px}
+#how.still nav{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:28px var(--gut) 0}
+#how.still li{padding:48px 0 24px;scroll-margin-top:16px}
+#how.still figure{display:block}
+#how.still figure canvas{display:block;width:100%;height:56vh;min-height:360px}
+#how.still h3,#how.still .say{margin-inline:var(--gut)}
+#how.still h3{margin-top:24px}
+
+@media(max-width:1180px){#how .r{display:none}#how.pin .say{left:58%}}
+@media(max-width:600px){#how .note span{display:none}}
+@media(max-width:860px){
+ #how.pin{height:660vh;--nudge:14px}
+ #how.pin h2{font-size:18px;top:84px}
+ #how.pin .note{left:var(--gut);right:auto;top:108px;font-size:12px}
+ #how.pin h3{font-size:clamp(36px,7.4vw,56px)}
+ #how.pin .say{left:var(--gut);top:calc(var(--cap) + clamp(36px,7.4vw,56px) + 12px);font-size:16px;line-height:1.5;max-width:30em}
+ #how.pin nav{bottom:16px;gap:6px}
+ #how.pin .w,#how.still .w{display:none}
+ #how button{font-size:15px}
+ #how.still figure canvas{height:400px;min-height:0}
+}
+
+/* The finished section: this is all a visitor gets without JavaScript or with reduced motion.
+   The bottom padding tops up the next section's own top padding, so cards to next words is about 140px. */
+#build{position:relative;z-index:1;box-shadow:0 2px 0 var(--bg);padding-top:clamp(64px,9vw,120px);padding-bottom:max(0px,140px - clamp(72px,10vw,150px))}
+#build h2{width:fit-content;font-weight:500;font-size:clamp(32px,4.2vw,64px);line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+#build .cards{display:grid;gap:24px;margin-top:clamp(28px,3.6vw,52px)}
+#build .card{position:relative;padding:28px 28px 30px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--surface),var(--bg));transition:border-color .16s ease-out,transform .16s ease-out}
+#build .card:hover{border-color:var(--accent);transform:translateY(-2px)}
+#build .glyph{display:block;width:168px;height:80px;margin-bottom:30px;color:var(--soft);overflow:visible}
+#build .num{position:absolute;top:28px;right:28px;font:400 14px/1 "Geist Mono",ui-monospace,Menlo,monospace;color:var(--soft)}
+#build .card h3{position:relative;width:fit-content;font-weight:500;font-size:24px;line-height:1.3;letter-spacing:-.015em;padding-bottom:.14em;margin-bottom:-.14em;background:linear-gradient(90deg,var(--ga) 0%,var(--gb) 40%,var(--ink) 60%,var(--ink) 100%) 0 0/250% 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent}
+#build .card p{margin-top:8px;font:400 17px/1.6 var(--text);color:var(--soft)}
+@media(min-width:880px){#build .cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:880px) and (max-width:1100px){#build .card{padding-inline:24px}#build .num{right:24px}#build .card h3{font-size:22px}#build .card p{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#build .card:hover{transform:none}}
+
+/* Live: cards wait, then build. */
+#build.live .card{isolation:isolate;transition:none}
+#build.live .card.ready{transition:border-color .16s ease-out,transform .16s ease-out}
+#build.live .card:not(.done){border-color:transparent;background:none;transform:none}
+#build.live .card::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:15px;background:linear-gradient(180deg,var(--surface),var(--bg));opacity:var(--fill,0);/* no upper edge while a drawing is on its way in */-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,var(--lid,1)),#000 96px);mask-image:linear-gradient(180deg,rgba(0,0,0,var(--lid,1)),#000 96px)}
+#build.live .card.done::before,#build.live .card.done .edge{display:none}
+#build .edge{position:absolute;left:-1px;top:-1px;z-index:-1;overflow:visible;pointer-events:none;fill:none}
+#build .art{display:none}
+#build.live .card.drawing .art{display:inline}
+#build.live .card.drawing .still,#build.live .card.waiting .glyph{display:none}
+#build.live .card.waiting .glyph{display:block;visibility:hidden}
+
+/* Pinned screen (wide and tall enough only). The box is only as tall as the finished layout, so when it
+   lets go the next section is already right underneath. */
+#build.live.pinned{padding-block:0}
+#build.pinned .pin{position:sticky;top:0;padding-top:var(--hy)}
+
+#candles{position:relative;margin-top:-1px}
+#candles canvas{display:none}
+#candles .say{padding-block:72px 12px}
+#candles .say p{font-weight:500;font-size:clamp(28px,3.3vw,52px);line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
+#candles .note{padding:0 var(--gut) 72px;font:400 13px/1.4 var(--text);color:var(--soft)}
+#candles.on{height:305vh}
+#candles.on .pin{position:sticky;top:0;height:100vh;height:100svh;min-height:480px;overflow:hidden}
+#candles.on canvas,#candles.still canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+#candles.on .say{position:absolute;left:0;right:0;bottom:44px;padding-block:0;display:grid;align-items:end}
+#candles.on .say p{grid-area:1/1;opacity:0;transform:translateY(10px);transition:opacity .28s ease-out,transform .28s ease-out}
+#candles.on .say p.now{opacity:1;transform:none}
+#candles.on .note{position:absolute;right:0;bottom:52px;padding-bottom:0}
+#candles.still .pin{position:relative;height:100vh;height:100svh;min-height:480px}
+#candles.still .say{position:absolute;left:0;bottom:44px;padding-block:0}
+#candles.still .say p:not(:last-child){display:none}
+#candles.still .note{position:absolute;right:0;bottom:52px;padding-bottom:0}
+#candles .note{transition:opacity .28s linear}#candles.on.left .note{opacity:0}
+@media(max-width:700px){
+ #candles.on .say,#candles.still .say{bottom:64px}
+ #candles.on .note,#candles.still .note{right:auto;left:0;bottom:30px}
+}
+
+#pods{position:relative}
+#pods h2{font-weight:500;font-size:clamp(32px,4.2vw,64px);line-height:1.04;letter-spacing:-.035em}
+#pods .lead{color:var(--soft);font:400 17px/1.5 var(--text);max-width:34em;text-wrap:pretty}
+#pods h3{font-weight:500;letter-spacing:-.03em}
+#pods li p{color:var(--soft);font:400 17px/1.5 var(--text);text-wrap:pretty}
+/* it lies over the last screen of the candlesticks, so it must be see-through until it takes over */
+#pods.on{margin-top:-100vh;margin-top:-100svh;background:none;box-shadow:none;pointer-events:none}#pods.on.live{pointer-events:auto}
+/* on.live: this section has taken over from the candlesticks, on the very frame where they stop */
+#pods.on .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;visibility:hidden}
+#pods.on.live .pin{visibility:visible;background:var(--bg)}
+#pods .pin{position:relative}
+#pods.still .pin{height:max(100vh,640px)}
+#pods canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pods .fade{opacity:0;transform:translateY(10px);transition:opacity .3s ease-out,transform .3s ease-out}
+#pods .fade.now,#pods.still .fade{opacity:1;transform:none}
+
+#pods .head{position:absolute;inset:clamp(52px,9vh,88px) 0 auto}
+#pods .head .in{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 48px}
+#pods li{position:absolute}
+#pods h3{font-size:clamp(23px,2.1vw,32px);line-height:1.15;margin-bottom:8px}
+@media(max-width:700px){#pods li p,#pods .lead{font-size:16px;line-height:1.4}#pods h3{font-size:21px;margin-bottom:2px}#pods .head{top:44px}}
+
+#end{position:relative}
+#contact{position:absolute;padding:0;left:0;top:0}
+#end.on{margin-top:-100vh;margin-top:-100svh;background:none;box-shadow:none;pointer-events:none}#end.on.live{pointer-events:auto}
+#end.on #contact{top:118vh}
+#end.on .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;visibility:hidden}
+#end.on.live .pin{visibility:visible;background:var(--bg)}
+#end .pin{position:relative}#end.still .pin{height:max(86vh,560px)}
+#end canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#end .talk{position:absolute;inset:0;display:grid;align-items:center;pointer-events:none}
+#end .talk .in{width:100%}
+#end h2{font-weight:500;font-size:clamp(44px,6.4vw,104px);line-height:.98;letter-spacing:-.05em;max-width:6.2em;text-wrap:balance}
+#end .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:clamp(24px,4vh,40px)}
+#end .mail{min-height:44px;display:inline-flex;align-items:center}#end .mail:hover{color:var(--accent)}
+#end .fade{opacity:0;transform:translateY(14px);transition:opacity .35s ease-out,transform .35s ease-out}
+#end .fade.now,#end.still .fade{opacity:1;transform:none;pointer-events:auto}
+@media(max-width:700px){#end .talk{align-items:end;padding-bottom:max(48px,7vh)}}
+
+/* Solid arrow: the drawn cursor. Everything here is inert until a cursor is started. */
+#pxc{position:fixed;inset:0;pointer-events:none;z-index:2147483000;contain:strict;visibility:hidden}
+#pxc svg{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;will-change:transform}
+html.pxc-on,html.pxc-on *{cursor:none!important}
+/* Form fields keep the system cursor. */
+html.pxc-on :is(input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=range]),textarea,[contenteditable]:not([contenteditable=false]),[contenteditable]:not([contenteditable=false]) *){cursor:text!important}
+html.pxc-on :is(select,input[type=range]){cursor:default!important}
+/* The switcher is white, so its focus ring needs the darker violet. */
+#curbar button:focus-visible{outline-color:#6c4fd6;outline-offset:-3px}
+
+</style>
+</head>
+<body>
+<main>
+<section id="opening" class="dark" aria-labelledby="opening-t">
+<div class="pin">
+ <div class="one">
+  <div class="flood" aria-hidden="true"></div>
+  <svg class="still" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path d="M0 705.3 L5 713.7 L10 721.5 L15 728.4 L20 734.4 L25 739.2 L30 742.8 L35 745.2 L40 746.3 L45 746.2 L50 745.0 L55 742.9 L60 740.0 L65 736.6 L70 732.9 L75 729.1 L80 725.3 L85 721.9 L90 718.9 L95 716.5 L100 714.7 L105 713.6 L110 713.1 L115 713.2 L120 713.8 L125 714.8 L130 716.0 L135 717.4 L140 718.6 L145 719.7 L150 720.5 L155 720.9 L160 720.9 L165 720.6 L170 719.8 L175 718.7 L180 717.4 L185 716.1 L190 714.8 L195 713.7 L200 713.0 L205 712.8 L210 713.1 L215 714.1 L220 715.9 L225 718.2 L230 721.2 L235 724.8 L240 728.6 L245 732.7 L250 736.7 L255 740.6 L260 743.9 L265 746.6 L270 748.4 L275 749.1 L280 748.7 L285 747.1 L290 744.2 L295 740.1 L300 734.8 L305 728.4 L310 721.1 L315 713.1 L320 704.7 L325 695.9 L330 687.1 L335 678.4 L340 670.0 L345 662.1 L350 654.8 L355 648.1 L360 642.1 L365 636.7 L370 631.9 L375 627.6 L380 623.7 L385 620.1 L390 616.6 L395 613.1 L400 609.6 L405 605.9 L410 602.1 L415 598.1 L420 594.0 L425 589.8 L430 585.7 L435 581.7 L440 578.1 L445 575.0 L450 572.5 L455 571.0 L460 570.4 L465 570.8 L470 572.5 L475 575.3 L480 579.2 L485 584.2 L490 590.2 L495 596.9 L500 604.2 L505 611.9 L510 619.7 L515 627.4 L520 634.8 L525 641.6 L530 647.7 L535 652.9 L540 657.2 L545 660.5 L550 662.8 L555 664.1 L560 664.6 L565 664.5 L570 663.8 L575 662.7 L580 661.4 L585 660.2 L590 659.1 L595 658.4 L600 658.0 L605 658.1 L610 658.7 L615 659.8 L620 661.3 L625 663.1 L630 665.2 L635 667.4 L640 669.5 L645 671.5 L650 673.2 L655 674.5 L660 675.4 L665 675.9 L670 675.9 L675 675.5 L680 674.8 L685 674.0 L690 673.3 L695 672.6 L700 672.4 L705 672.7 L710 673.7 L715 675.5 L720 678.3 L725 682.0 L730 686.8 L735 692.6 L740 699.3 L745 706.7 L750 714.8 L755 723.2 L760 731.8 L765 740.3 L770 748.5 L775 756.1 L780 763.0 L785 768.9 L790 773.9 L795 777.6 L800 780.2 L805 781.7 L810 782.0 L815 781.3 L820 779.8 L825 777.5 L830 774.7 L835 771.5 L840 768.0 L845 764.5 L850 761.0 L855 757.6 L860 754.4 L865 751.3 L870 748.4 L875 745.5 L880 742.5 L885 739.4 L890 736.1 L895 732.3 L900 728.0 L905 723.1 L910 717.6 L915 711.3 L920 704.4 L925 696.9 L930 688.8 L935 680.4 L940 671.7 L945 663.1 L950 654.7 L955 646.7 L960 639.3 L965 632.8 L970 627.2 L975 622.8 L980 619.6 L985 617.6 L990 616.8 L995 617.1 L1000 618.5" fill="none" stroke="#c4b4fa" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+  <canvas role="img" aria-label="The Parallax logo, made of points. The points scatter into noisy prices, settle into one clean line, then build the logo again"></canvas>
+  <div class="marks" aria-hidden="true"><i></i><i></i><span>Noise</span><span>Signal</span></div>
+  <header class="head">
+   <a class="brand" href="#opening" aria-label="Parallax Fund"><span class="own"><img src="../assets/parallax-fund-mark.svg" alt="" width="34" height="44"><img src="../assets/parallax-fund-wordmark.svg" alt="" width="128" height="17"></span><span class="white" aria-hidden="true"><svg viewBox="8.5 -7.5 89 115" width="34" height="44" fill="#fff"><polygon points="34,28 34,80 40,74 40,22" fill-opacity="0.55"/><polygon points="70,80 70,92 76,86 76,74" fill-opacity="0.55"/><polygon points="22,28 34,28 40,22 28,22" fill-opacity="0.8"/><polygon points="34,80 70,80 76,74 40,74" fill-opacity="0.8"/><polygon points="22,28 34,28 34,80 70,80 70,92 22,92"/><polygon points="78,8 78,72 84,66 84,2" fill-opacity="0.45"/><polygon points="30,8 78,8 84,2 36,2" fill-opacity="0.75"/><polygon points="30,8 78,8 78,72 66,72 66,20 30,20" fill-opacity="0.92"/></svg><img src="../assets/parallax-fund-wordmark.svg" alt="" width="128" height="17"></span></a>
+   <nav aria-label="Main"><a href="#build">What we build</a><a href="#how">How it works</a><a href="#contact">Contact</a></nav>
+  </header>
+  <div class="words">
+   <h1 id="opening-t"><span class="fit"><span>Reimagining the </span><span>investment frontier</span></span></h1>
+   <div class="row">
+    <p class="lead">We build AI systems that research investments, challenge every thesis and show their reasoning.</p>
+    <p class="btns"><a class="btn" href="#contact">Contact us</a><a class="btn line" href="#how">How it works</a></p>
+   </div>
+  </div>
+  <p class="cap">Each point is a made-up price. Illustration only, not market data.</p>
+  <p class="cue" aria-hidden="true"><i></i>Scroll to break it apart</p>
+ </div>
+ <div class="say">
+  <div class="text">
+   <h2><span>Markets are </span><span>mostly noise. </span><span>We look for </span><span>the signal.</span></h2>
+   <p>Most price moves in a day tell you nothing. Our AI systems look past them for the themes underneath, then write out the evidence for each one.</p>
+  </div>
+  <svg class="bigmark" viewBox="22 2 62 90" fill="#fff" aria-hidden="true"><g><polygon points="34,28 34,80 40,74 40,22" fill-opacity="0.55"/><polygon points="70,80 70,92 76,86 76,74" fill-opacity="0.55"/><polygon points="22,28 34,28 40,22 28,22" fill-opacity="0.8"/><polygon points="34,80 70,80 76,74 40,74" fill-opacity="0.8"/><polygon points="22,28 34,28 34,80 70,80 70,92 22,92" fill-opacity="1"/></g><g><polygon points="78,8 78,72 84,66 84,2" fill-opacity="0.45"/><polygon points="30,8 78,8 84,2 36,2" fill-opacity="0.75"/><polygon points="30,8 78,8 78,72 66,72 66,20 30,20" fill-opacity="0.92"/></g></svg>
+ </div>
+</div>
+</section>
+
+<section id="how" class="dark" aria-labelledby="how-t">
+<i class="probe" aria-hidden="true"></i>
+<div class="stage">
+<h2 id="how-t">How it works</h2>
+<p class="note">Illustration only, not market data</p>
+<nav aria-label="Steps">
+<button type="button" aria-label="1 Read the market"><span class="num">1</span><span class="w"> Read</span><span class="r"> the market</span></button>
+<button type="button" aria-label="2 Map the connections"><span class="num">2</span><span class="w"> Map</span><span class="r"> the connections</span></button>
+<button type="button" aria-label="3 Write the thesis"><span class="num">3</span><span class="w"> Write</span><span class="r"> the thesis</span></button>
+<button type="button" aria-label="4 Challenge it"><span class="num">4</span><span class="w"> Challenge</span><span class="r"> it</span></button>
+<button type="button" aria-label="5 Execute"><span class="num">5</span><span class="w"> Execute</span><span class="r"></span></button>
+<button type="button" aria-label="6 Manage the position"><span class="num">6</span><span class="w"> Manage</span><span class="r"> the position</span></button>
+</nav>
+<canvas class="draw" aria-hidden="true"></canvas>
+<ol class="track">
+<li>
+<h3>Read the market</h3>
+<p class="say">Prices, filings and news arrive all day. We gather them in one place and watch for what has changed.</p>
+<p class="sr">A live candlestick chart. A filing is published, a news report follows, and the price makes a small move between them, marked: something changed.</p>
+<figure aria-hidden="true"><canvas></canvas></figure>
+</li>
+<li>
+<h3>Map the connections</h3>
+<p class="say">Each piece of evidence becomes a typed signal: what happened, to whom, and when. Signals link companies that look unrelated.</p>
+<p class="sr">A turning cloud of points lines up into six linked companies: data center operator, utility, grid builder, transformer maker, steel supplier, mine. Each link carries a dated piece of evidence, such as: signed a power contract, March.</p>
+<figure aria-hidden="true"><canvas></canvas></figure>
+</li>
+<li>
+<h3>Write the thesis</h3>
+<p class="say">When the links hold together, the system drafts an investment thesis with a source for every claim.</p>
+<p class="sr">A page titled Transformer maker, with four claims and a source for each. Data centers need more power: contract, March. Utilities are ordering more transformers: company filing, April. Few plants can make them: trade report, May. Prices have barely reacted: price history.</p>
+<figure aria-hidden="true"><canvas></canvas></figure>
+</li>
+<li>
+<h3>Challenge it</h3>
+<p class="say">Other agents look for the assumption that breaks it. Risk review then decides how much the idea deserves.</p>
+<p class="sr">A beam rests on four supports: demand, orders, supply and price. Each is tested by a question. What if demand slows? Holds. What if orders are canceled? Holds. What if new plants open? This is the weakest point, and the support bends. Is it already in the price? Holds. Part of the size requested is approved and the rest is declined.</p>
+<figure aria-hidden="true"><canvas></canvas></figure>
+</li>
+<li>
+<h3>Execute</h3>
+<p class="say">An approved idea becomes an order, split into parts to limit its effect on the price.</p>
+<p class="sr">The approved order is split into parts that sit inside everyone else’s trades across one trading day. Each part moves the price a little. Sent as one order, it would push the price away before it fell back.</p>
+<figure aria-hidden="true"><canvas></canvas></figure>
+</li>
+<li>
+<h3>Manage the position</h3>
+<p class="say">We keep checking the reasons for holding it. When one stops being true, the position is reviewed.</p>
+<p class="sr">The position moves up and down. Below it, four reasons for holding it are checked at regular intervals. Few plants can make them: no longer true. The other three are still true. The position is reviewed.</p>
+<figure aria-hidden="true"><canvas></canvas></figure>
+</li>
+</ol>
+</div>
+</section>
+
+<div class="strip light gutter"><div class="member"><span>A Member of</span><img src="../assets/nvidia-inception-program-badge-rgb-for-screen.svg" alt="NVIDIA Inception Program" width="167" height="72"></div></div>
+
+<section id="build" class="light gutter" aria-labelledby="build-t">
+<div class="pin"><div class="in">
+  <h2 id="build-t">What we build</h2>
+  <ul class="cards">
+    <li class="card" data-cursor="card">
+      <svg class="glyph" viewBox="0 0 168 80" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="still"><path d="M73 39Q52 29.5 31 20M73 39Q50.5 49.5 28 60M73 39Q92.5 28 112 17M73 39Q95.5 47 118 55M31 20Q17 15.5 3 11M31 20Q18.5 29 6 38M112 17Q126 12.5 140 8M118 55Q131 49 144 43M118 55Q129 62.5 140 70" stroke-width="1.25" style="stroke: var(--soft);"/><circle cx="31" cy="20" r="3.2" style="fill: var(--soft);"/><circle cx="28" cy="60" r="3.2" style="fill: var(--soft);"/><circle cx="112" cy="17" r="3.2" style="fill: var(--soft);"/><circle cx="118" cy="55" r="3.2" style="fill: var(--soft);"/><circle cx="3" cy="11" r="2.5" style="fill: var(--soft);"/><circle cx="6" cy="38" r="2.5" style="fill: var(--soft);"/><circle cx="140" cy="8" r="2.5" style="fill: var(--soft);"/><circle cx="144" cy="43" r="2.5" style="fill: var(--soft);"/><circle cx="140" cy="70" r="2.5" style="fill: var(--soft);"/><circle cx="73" cy="39" r="5.5" style="fill: var(--accent);"/></g></svg>
+      <span class="num" aria-hidden="true">01</span><h3>Novel research engines</h3>
+      <p>AI systems that surface emerging themes and develop them into complete, sourced investment theses.</p></li>
+    <li class="card" data-cursor="card">
+      <svg class="glyph" viewBox="0 0 168 80" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="still"><path style="stroke: var(--soft); opacity: 1;" d="M43.2 14.92A7.52 25.08 0 0 0 43.2 65.08" stroke-width="1.44"/><path style="stroke: var(--soft); opacity: 1;" d="M123.2 27.84A3.65 12.16 0 0 0 123.2 52.16" stroke-width="1.44"/><path stroke-linecap="butt" d="M0 3.52L1.29 3.8L2.98 4.21L4.98 4.7L7.22 5.24L9.61 5.79L12.09 6.31L14.56 6.76L16.96 7.11L19.2 7.32L21.33 7.4L23.47 7.38L25.6 7.29L27.73 7.13L29.87 6.92L32 6.67L34.13 6.39L36.27 6.1L38.4 5.8L40.64 5.46L43.04 5.04L45.51 4.56L47.99 4.06L50.38 3.55L52.62 3.07L54.62 2.63L56.31 2.27L57.6 2" stroke-width="3.85" style="stroke: var(--surface); opacity: 1;"/><path d="M0 3.52L1.29 3.8L2.98 4.21L4.98 4.7L7.22 5.24L9.61 5.79L12.09 6.31L14.56 6.76L16.96 7.11L19.2 7.32L21.33 7.4L23.47 7.38L25.6 7.29L27.73 7.13L29.87 6.92L32 6.67L34.13 6.39L36.27 6.1L38.4 5.8L40.64 5.46L43.04 5.04L45.51 4.56L47.99 4.06L50.38 3.55L52.62 3.07L54.62 2.63L56.31 2.27L57.6 2" stroke-width="1.25" style="stroke: var(--soft); opacity: 0.58;"/><path stroke-linecap="butt" d="M0 14.92L1.39 15.94L3.19 17.38L5.33 19.11L7.73 21.02L10.3 22.97L12.98 24.83L15.67 26.47L18.3 27.77L20.8 28.6L23.23 28.86L25.7 28.64L28.21 28.07L30.73 27.28L33.27 26.41L35.79 25.59L38.3 24.96L40.77 24.65L43.2 24.8L45.58 25.48L47.93 26.6L50.25 28.04L52.55 29.66L54.84 31.34L57.13 32.96L59.41 34.4L61.7 35.52L64 36.2L66.31 36.4L68.62 36.22L70.93 35.76L73.24 35.12L75.56 34.38L77.87 33.64L80.18 33L82.49 32.56L84.8 32.4L87.13 32.52L89.48 32.81L91.85 33.23L94.22 33.75L96.58 34.34L98.9 34.95L101.19 35.55L103.43 36.11L105.6 36.58L107.79 37.01L110.06 37.46L112.36 37.9L114.61 38.34L116.76 38.76L118.76 39.14L120.53 39.48L122.03 39.77L123.2 40" stroke-width="3.85" style="stroke: var(--surface); opacity: 1;"/><path d="M0 14.92L1.39 15.94L3.19 17.38L5.33 19.11L7.73 21.02L10.3 22.97L12.98 24.83L15.67 26.47L18.3 27.77L20.8 28.6L23.23 28.86L25.7 28.64L28.21 28.07L30.73 27.28L33.27 26.41L35.79 25.59L38.3 24.96L40.77 24.65L43.2 24.8L45.58 25.48L47.93 26.6L50.25 28.04L52.55 29.66L54.84 31.34L57.13 32.96L59.41 34.4L61.7 35.52L64 36.2L66.31 36.4L68.62 36.22L70.93 35.76L73.24 35.12L75.56 34.38L77.87 33.64L80.18 33L82.49 32.56L84.8 32.4L87.13 32.52L89.48 32.81L91.85 33.23L94.22 33.75L96.58 34.34L98.9 34.95L101.19 35.55L103.43 36.11L105.6 36.58L107.79 37.01L110.06 37.46L112.36 37.9L114.61 38.34L116.76 38.76L118.76 39.14L120.53 39.48L122.03 39.77L123.2 40" stroke-width="1.25" style="stroke: var(--soft); opacity: 1;"/><path stroke-linecap="butt" d="M0 50.64L1.39 49.6L3.19 48.05L5.33 46.16L7.73 44.12L10.3 42.09L12.98 40.25L15.67 38.8L18.3 37.89L20.8 37.72L23.23 38.49L25.7 40.12L28.21 42.36L30.73 44.99L33.27 47.74L35.79 50.39L38.3 52.67L40.77 54.36L43.2 55.2L45.58 55.11L47.93 54.29L50.25 52.93L52.55 51.22L54.84 49.33L57.13 47.46L59.41 45.79L61.7 44.51L64 43.8L66.31 43.71L68.62 44.08L70.93 44.77L73.24 45.67L75.56 46.64L77.87 47.56L80.18 48.3L82.49 48.74L84.8 48.74L87.13 48.26L89.48 47.4L91.85 46.26L94.22 44.95L96.58 43.55L98.9 42.18L101.19 40.94L103.43 39.92L105.6 39.24L107.79 38.88L110.06 38.73L112.36 38.76L114.61 38.92L116.76 39.15L118.76 39.42L120.53 39.69L122.03 39.89L123.2 40" stroke-width="3.85" style="stroke: var(--surface); opacity: 1;"/><path d="M0 50.64L1.39 49.6L3.19 48.05L5.33 46.16L7.73 44.12L10.3 42.09L12.98 40.25L15.67 38.8L18.3 37.89L20.8 37.72L23.23 38.49L25.7 40.12L28.21 42.36L30.73 44.99L33.27 47.74L35.79 50.39L38.3 52.67L40.77 54.36L43.2 55.2L45.58 55.11L47.93 54.29L50.25 52.93L52.55 51.22L54.84 49.33L57.13 47.46L59.41 45.79L61.7 44.51L64 43.8L66.31 43.71L68.62 44.08L70.93 44.77L73.24 45.67L75.56 46.64L77.87 47.56L80.18 48.3L82.49 48.74L84.8 48.74L87.13 48.26L89.48 47.4L91.85 46.26L94.22 44.95L96.58 43.55L98.9 42.18L101.19 40.94L103.43 39.92L105.6 39.24L107.79 38.88L110.06 38.73L112.36 38.76L114.61 38.92L116.76 39.15L118.76 39.42L120.53 39.69L122.03 39.89L123.2 40" stroke-width="1.25" style="stroke: var(--soft); opacity: 1;"/><path stroke-linecap="butt" d="M0 59L1.39 59.89L3.19 61.19L5.33 62.77L7.73 64.49L10.3 66.22L12.98 67.81L15.67 69.13L18.3 70.04L20.8 70.4L23.23 70.16L25.7 69.44L28.21 68.35L30.73 66.97L33.27 65.44L35.79 63.84L38.3 62.29L40.77 60.9L43.2 59.76L45.59 58.75L47.96 57.69L50.31 56.64L52.64 55.63L54.95 54.71L57.24 53.93L59.52 53.35L61.77 52.99L64 52.92L66.21 53.2L68.4 53.81L70.58 54.69L72.73 55.76L74.86 56.94L76.98 58.16L79.07 59.33L81.15 60.4L83.2 61.28L85.32 62.03L87.56 62.77L89.84 63.48L92.1 64.14L94.27 64.77L96.3 65.33L98.1 65.83L99.63 66.26L100.8 66.6" stroke-width="3.85" style="stroke: var(--surface); opacity: 1;"/><path d="M0 59L1.39 59.89L3.19 61.19L5.33 62.77L7.73 64.49L10.3 66.22L12.98 67.81L15.67 69.13L18.3 70.04L20.8 70.4L23.23 70.16L25.7 69.44L28.21 68.35L30.73 66.97L33.27 65.44L35.79 63.84L38.3 62.29L40.77 60.9L43.2 59.76L45.59 58.75L47.96 57.69L50.31 56.64L52.64 55.63L54.95 54.71L57.24 53.93L59.52 53.35L61.77 52.99L64 52.92L66.21 53.2L68.4 53.81L70.58 54.69L72.73 55.76L74.86 56.94L76.98 58.16L79.07 59.33L81.15 60.4L83.2 61.28L85.32 62.03L87.56 62.77L89.84 63.48L92.1 64.14L94.27 64.77L96.3 65.33L98.1 65.83L99.63 66.26L100.8 66.6" stroke-width="1.25" style="stroke: var(--soft); opacity: 0.58;"/><path stroke-linecap="butt" d="M43.2 14.92A7.52 25.08 0 0 1 43.2 65.08" stroke-width="3.85" style="stroke: var(--surface); opacity: 1;"/><path style="stroke: var(--soft); opacity: 1;" d="M43.2 14.92A7.52 25.08 0 0 1 43.2 65.08" stroke-width="1.44"/><path stroke-linecap="butt" d="M123.2 27.84A3.65 12.16 0 0 1 123.2 52.16" stroke-width="3.85" style="stroke: var(--surface); opacity: 1;"/><path style="stroke: var(--soft); opacity: 1;" d="M123.2 27.84A3.65 12.16 0 0 1 123.2 52.16" stroke-width="1.44"/><circle cx="57.6" cy="2" r="3.1" stroke-width="1.25" style="fill: var(--surface); stroke: var(--soft);"/><circle cx="100.8" cy="66.6" r="3.1" stroke-width="1.25" style="fill: var(--surface); stroke: var(--soft);"/><path style="stroke: var(--accent);" d="M123.2 40L160 40" stroke-width="2"/><circle cx="160" cy="40" r="4.5" style="fill: var(--accent);"/></g></svg>
+      <span class="num" aria-hidden="true">02</span><h3>Investment pipelines</h3>
+      <p>Review, risk and execution in one process, built to act quickly on a perceived edge.</p></li>
+    <li class="card" data-cursor="card">
+      <svg class="glyph" viewBox="0 0 168 80" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="still"><path style="stroke: var(--accent);" d="M125 14.84L125 14.84L127.76 14.84L130.13 14.84L132.17 14.84L133.94 14.84L135.49 14.84L136.88 14.84L138.16 14.84L139.38 14.84L140.6 14.84L141.88 14.84L143.27 14.84L144.82 14.84L146.59 14.84L148.63 14.84L151 14.84L153.76 14.84" stroke-width="1"/><path style="stroke: var(--accent);" d="M131.56 40L131.56 40L133.69 40L135.52 40L137.1 40L138.46 40L139.66 40L140.73 40L141.72 40L142.66 40L143.6 40L144.59 40L145.66 40L146.86 40L148.22 40L149.8 40L151.63 40L153.76 40" stroke-width="1"/><path style="stroke: var(--accent);" d="M102.04 65.16L102.04 65.16L107 65.16L111.26 65.16L114.94 65.16L118.12 65.16L120.91 65.16L123.4 65.16L125.7 65.16L127.9 65.16L130.1 65.16L132.4 65.16L134.89 65.16L137.68 65.16L140.86 65.16L144.54 65.16L148.8 65.16L153.76 65.16" stroke-width="1"/><path d="M41.36 40L42.18 37.89L43 36.72L43.82 36.69L44.64 37.55L45.46 38.8L46.28 40L47.1 40.91L47.92 41.5L48.74 41.8L49.56 41.74L50.38 41.17L51.2 40L52.02 38.37L52.84 36.77L53.66 35.84L54.48 36.1L55.3 37.64L56.12 40L56.94 42.36L57.76 43.89L58.58 44.15L59.4 43.22L60.22 41.62L61.04 40L61.86 38.83L62.68 38.27L63.5 38.21L64.32 38.5L65.14 39.09L65.96 40L66.78 41.2L67.6 42.47L68.42 43.33L69.24 43.3L70.06 42.11L70.88 40" stroke-width="1.3" style="opacity: 0.58; stroke: var(--soft);"/><path d="M2 14.84L2.89 12.97L3.79 11.23L4.68 10.33L5.57 10.74L6.46 12.44L7.36 14.84L8.25 17.09L9.14 18.43L10.04 18.55L10.93 17.63L11.82 16.21L12.71 14.84L13.61 13.84L14.5 13.29L15.39 13.11L16.29 13.26L17.18 13.81L18.07 14.84L18.96 16.27L19.86 17.73L20.75 18.65L21.64 18.51L22.54 17.12L23.43 14.84L24.32 12.44L25.22 10.78L26.11 10.4L27 11.31L27.89 13.02L28.79 14.84L29.68 16.18L30.57 16.8L31.47 16.79L32.36 16.37L33.25 15.71L34.14 14.84L35.04 13.78L35.93 12.69L36.82 11.91L37.72 11.88L38.61 12.9L39.5 14.84L40.39 17.14L41.29 18.97L42.18 19.63L43.07 18.88L43.97 17.04L44.86 14.84L45.75 13.06L46.64 12.18L47.54 12.23L48.43 12.93L49.32 13.88L50.22 14.84M58.42 14.84L59.3 13.41L60.19 12.75L61.07 12.78L61.95 13.26L62.84 13.98L63.72 14.84L64.61 15.84L65.49 16.86L66.38 17.6L67.26 17.64L68.15 16.7L69.03 14.84L69.92 12.59L70.8 10.75L71.69 10.04L72.57 10.75L73.45 12.59L74.34 14.84L75.22 16.71L76.11 17.66L76.99 17.62L77.88 16.87L78.76 15.85L79.65 14.84L80.53 13.98L81.42 13.27L82.3 12.8L83.18 12.77L84.07 13.43L84.95 14.84L85.84 16.73L86.72 18.49L87.61 19.38L88.49 18.95L89.38 17.24L90.26 14.84L91.15 12.61L92.03 11.29L92.92 11.18L93.8 12.09L94.68 13.49L95.57 14.84L96.45 15.82L97.34 16.38L98.22 16.57L99.11 16.43L99.99 15.88L100.88 14.84L101.76 13.39L102.65 11.91L103.53 10.98L104.42 11.14L105.3 12.55L106.18 14.84L107.07 17.24L107.95 18.89L108.84 19.25L109.72 18.34L110.61 16.63L111.49 14.84L112.38 13.52L113.26 12.91L114.15 12.91L115.03 13.32L115.92 13.97L116.8 14.84M2 40L2.82 38.13L3.64 36.39L4.46 35.49L5.28 35.9L6.1 37.6L6.92 40L7.74 42.25L8.56 43.59L9.38 43.71L10.2 42.79L11.02 41.37L11.84 40L12.66 39L13.48 38.45L14.3 38.27L15.12 38.42L15.94 38.97L16.76 40L17.58 41.43L18.4 42.89L19.22 43.81L20.04 43.67L20.86 42.28L21.68 40L22.5 37.6L23.32 35.94L24.14 35.56L24.96 36.47L25.78 38.18L26.6 40L27.42 41.34L28.24 41.96L29.06 41.95L29.88 41.53L30.7 40.87L31.52 40M80.72 40L81.61 39.13L82.5 38.47L83.39 38.04L84.27 38.03L85.16 38.65L86.05 40L86.94 41.82L87.83 43.54L88.71 44.45L89.6 44.07L90.49 42.4L91.38 40L92.27 37.73L93.16 36.35L94.05 36.2L94.93 37.12L95.82 38.58L96.71 40L97.6 41.02L98.49 41.57L99.38 41.73L100.26 41.55L101.15 41L102.04 40L102.93 38.62L103.82 37.19L104.71 36.28L105.59 36.4L106.48 37.75L107.37 40L108.26 42.4L109.15 44.09L110.04 44.5L110.92 43.6L111.81 41.86L112.7 40L113.59 38.62L114.48 37.97L115.36 38L116.25 38.45L117.14 39.14L118.03 40L118.92 41.02L119.81 42.08L120.7 42.84L121.58 42.88L122.47 41.9L123.36 40M2 65.16L2.85 63.29L3.71 61.55L4.56 60.65L5.41 61.06L6.26 62.76L7.12 65.16L7.97 67.41L8.82 68.75L9.68 68.87L10.53 67.95L11.38 66.53L12.23 65.16L13.09 64.16L13.94 63.61L14.79 63.43L15.64 63.58L16.5 64.13L17.35 65.16L18.2 66.59L19.06 68.05L19.91 68.97L20.76 68.83L21.61 67.44L22.47 65.16L23.32 62.76L24.17 61.1L25.03 60.72L25.88 61.63L26.73 63.34L27.58 65.16L28.44 66.5L29.29 67.12L30.14 67.11L31 66.69L31.85 66.03L32.7 65.16L33.55 64.1L34.41 63.01L35.26 62.23L36.11 62.2L36.96 63.22L37.82 65.16M46.02 65.16L46.88 63.22L47.74 62.21L48.6 62.24L49.46 63.02L50.32 64.11L51.18 65.16L52.04 66.03L52.89 66.69L53.75 67.12L54.61 67.13L55.47 66.5L56.33 65.16L57.19 63.34L58.05 61.62L58.91 60.71L59.77 61.09L60.63 62.76L61.49 65.16L62.35 67.44L63.21 68.82L64.07 68.96L64.93 68.04L65.79 66.58L66.65 65.16L67.51 64.13L68.37 63.58L69.23 63.43L70.09 63.61L70.95 64.16L71.81 65.16L72.67 66.54L73.53 67.96L74.39 68.88L75.25 68.76L76.1 67.41L76.96 65.16L77.82 62.76L78.68 61.07L79.54 60.65L80.4 61.55L81.26 63.29L82.12 65.16L82.98 66.55L83.84 67.19L84.7 67.17L85.56 66.71L86.42 66.02L87.28 65.16" stroke-width="1.3" style="opacity: 1; stroke: var(--soft);"/><path style="stroke: var(--accent); opacity: 1;" d="M74.49 39.52L38.08 40.48" stroke-width="1.63"/><circle cx="156.16" cy="14.84" r="2.8" style="fill: var(--soft);"/><circle cx="156.16" cy="40" r="2.8" style="fill: var(--soft);"/><circle cx="156.16" cy="65.16" r="2.8" style="fill: var(--soft);"/><rect style="fill: var(--accent);" x="91.98" y="57.16" width="2.6" height="14" rx="1"/></g></svg>
+      <span class="num" aria-hidden="true">03</span><h3>Reasoning on the record</h3>
+      <p>Every thesis is challenged before it moves forward, with its reasoning written out to be examined.</p></li>
+  </ul>
+</div></div>
+</section>
+
+<section id="candles" class="light" aria-label="From one day of prices to a quarter">
+<div class="pin">
+ <canvas role="img" aria-label="A line of prices over one day folds into a single candle. The view pulls back until it is one of 63 candles in a chart, which then parts into three groups."></canvas>
+ <div class="say gutter"><p>Up close, it is one day.</p><p>Then one candle.</p><p>Step back, and it is a quarter.</p></div>
+ <p class="note">Illustration only, not market data</p>
+</div>
+</section>
+
+<section id="pods" class="light" data-follows aria-labelledby="pods-t">
+<div class="pin"><canvas aria-hidden="true"></canvas>
+ <div class="head gutter"><div class="in fade"><h2 id="pods-t">Three pods</h2><p class="lead">Each one looks for a different kind of opportunity. All three follow the same six steps.</p></div></div>
+ <ul>
+  <li class="fade"><h3>Frontier</h3><p>New technology while it is still early, from AI to robotics.</p></li>
+  <li class="fade"><h3>Value macro</h3><p>Prices that have moved away from what the economy says they are worth.</p></li>
+  <li class="fade"><h3>Social arbitrage</h3><p>Changes in what people talk about and buy, before results show them.</p></li>
+ </ul>
+</div></section>
+
+<section id="end" class="light" aria-labelledby="end-t">
+<span id="contact"></span>
+<div class="pin"><canvas role="img" aria-label="The Parallax logo"></canvas>
+ <div class="talk gutter"><div class="in"><div class="fade"><h2 id="end-t">Interested? Let’s talk.</h2><p class="go"><a class="btn" href="mailto:info@parallaxfundai.com">Contact us</a><a class="mail" href="mailto:info@parallaxfundai.com">info@parallaxfundai.com</a></p></div></div></div>
+</div></section>
+</main>
+<footer class="foot light gutter"><div class="in"><span>© 2026 Parallax Fund</span><p class="legal">NVIDIA and the NVIDIA logo are trademarks and/or registered trademarks of NVIDIA Corporation in the U.S. and other countries.</p></div></footer>
+<script>
+/* Shared helpers. One animation loop for the whole page. */
+(()=>{'use strict';
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,t)=>a+(b-a)*t,step=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
+const mq=matchMedia('(prefers-reduced-motion: reduce)'),calm={get matches(){return mq.matches||!!window.__calm},addEventListener:(...a)=>mq.addEventListener(...a)};
+/* pointer: viewport px, plus nx,ny from -1 to 1 (ny up). active is false on touch and after 7s of stillness. */
+const pointer={x:innerWidth/2,y:innerHeight/2,nx:0,ny:0,last:-1e9,down:false,get active(){return performance.now()-this.last<7000}};
+addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;pointer.x=e.clientX;pointer.y=e.clientY;pointer.nx=e.clientX/innerWidth*2-1;pointer.ny=1-e.clientY/innerHeight*2;pointer.last=performance.now()},{passive:true});
+addEventListener('pointerdown',()=>pointer.down=true,{passive:true});addEventListener('pointerup',()=>pointer.down=false,{passive:true});
+document.documentElement.addEventListener('pointerleave',()=>pointer.last=-1e9);
+/* PX.frame(el, fn): fn runs each frame while el is on screen (only on scroll/resize when motion is reduced).
+   fn gets {t: seconds since first shown, dt, p: 0-1 progress through a tall pinned element (0 when its top meets the
+   top of the screen, 1 when its bottom meets the bottom), w, h, dpr, calm, ease(k): share to move toward a target
+   this frame, independent of frame rate}. Returns a function that stops it. */
+/* PX.lag: how many px the drawings trail the real scroll position. A mouse wheel moves the page in jumps of about 100px;
+   this spring (critically damped, so it never overshoots) turns them into one continuous glide. The page itself always
+   scrolls normally. Off for touch, where scrolling is already continuous, and for jumps longer than a screen or so. */
+const touchOnly=matchMedia('(pointer: coarse)');let soft=null,speed=0,lag=0;
+const glideTo=dt=>{const y=scrollY;if(soft===null||calm.matches||touchOnly.matches||Math.abs(y-soft)>innerHeight*1.4){soft=y;speed=0;lag=0;return}
+ const w=11,x=soft-y,e=Math.exp(-w*dt),k=(speed+w*x)*dt;soft=y+(x+k)*e;speed=(speed-w*k)*e;if(Math.abs(soft-y)<.08&&Math.abs(speed)<2){soft=y;speed=0}lag=y-soft};
+const list=new Set();let dirty=true,prev=0;const ms=[];
+const frame=(el,fn)=>{const o={el,fn,t0:null};list.add(o);dirty=true;return()=>list.delete(o)};
+const loop=now=>{requestAnimationFrame(loop);const still=calm.matches,dt=Math.min(.1,(now-prev)/1000);prev=now;if(still&&!dirty)return;dirty=false;const s=performance.now();glideTo(dt);
+ for(const o of list){const r=o.el.getBoundingClientRect();if(r.bottom<-50||r.top>innerHeight+50)continue;o.t0??=now;const span=r.height-innerHeight;
+  try{o.fn({t:(now-o.t0)/1000,dt,p:span>1?clamp(-(r.top+lag)/span):clamp((innerHeight-r.top-lag)/(innerHeight+r.height)),lag,w:innerWidth,h:innerHeight,dpr:Math.min(devicePixelRatio||1,2),calm:still,ease:k=>still?1:1-Math.exp(-dt*k)})}catch(e){list.delete(o);console.error('PX.frame',e)}}
+ ms.push(performance.now()-s);if(ms.length>400)ms.shift()};
+requestAnimationFrame(loop);for(const e of ['scroll','resize'])addEventListener(e,()=>dirty=true,{passive:true});calm.addEventListener('change',()=>dirty=true);if(document.fonts)document.fonts.ready.then(()=>dirty=true);
+/* PX.fit(canvas, dpr): match the canvas to its CSS size; true when it changed */
+const fit=(cv,dpr)=>{const w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);if(cv.width===w&&cv.height===h)return false;cv.width=w;cv.height=h;return true};
+/* the logo as flat shapes [polygon, color] in a 22..84 by 2..92 box; first five shapes are the front piece */
+const MARK=[['34,28 34,80 40,74 40,22','#7659dd'],['70,80 70,92 76,86 76,74','#7659dd'],['22,28 34,28 40,22 28,22','#efe9ff'],['34,80 70,80 76,74 40,74','#e2d9ff'],['22,28 34,28 34,80 70,80 70,92 22,92','#bba7ff'],['78,8 78,72 84,66 84,2','#5a3fc4'],['30,8 78,8 84,2 36,2','#cbbbff'],['30,8 78,8 78,72 66,72 66,20 30,20','#8b6ff2']];
+/* repeatable random numbers, so made-up data looks the same on every visit */
+const seeded=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+window.PX={clamp,mix,step,calm,pointer,frame,fit,MARK,seeded,small:()=>innerWidth<=860,ms,cursors:{},redraw:()=>dirty=true};
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const t=document.querySelector(a.getAttribute('href'));if(!t)return;e.preventDefault();t.scrollIntoView({behavior:calm.matches?'auto':'smooth'})});
+})();
+
+</script>
+<script>
+(()=>{'use strict';
+const root=document.getElementById('opening');if(!root)return;
+const $=s=>root.querySelector(s),pin=$('.pin'),one=$('.one'),cv=$('canvas'),words=$('.words'),row=$('.row'),cap=$('.cap'),cue=$('.cue'),say=$('.say'),text=$('.text'),h1=$('h1'),fitEl=$('.fit'),own=$('.own'),white=$('.white'),solid=$('.bigmark'),[front,back]=solid.children;
+const [edgeL,edgeR]=root.querySelectorAll('.marks i'),[noise,signal]=root.querySelectorAll('.marks span');
+const {clamp,mix,step,MARK}=PX,TAU=Math.PI*2;
+const gl=cv.getContext('webgl2',{alpha:true,antialias:false});if(!gl)return;
+/* the canvas lies over the violet screen, so the logo can cross its edge */
+pin.append(cv);
+
+/* The story, in hundredths of a screen of scrolling. Everything below is read from the scroll position alone,
+   so scrolling back up plays it backwards. The two lengths, for wide and for narrow
+   screens, must match the 394vh and 374vh heights in the CSS. */
+const LEN=[294,274],T={loosen:[0,40],apart:[2,100],win:[86,110],rest:[98,176],open:[172,202],squeeze:[206,229],rise:[220,255],words:[227,237],wordsTall:[213,223],violet:[235,278],violetTall:[215,269]};
+const at=(v,[a,b])=>clamp((v-a)/(b-a)),ease=(v,k)=>step(0,1,at(v,k));
+
+const VS=`#version 300 es
+precision highp float;
+in vec4 a;      /* u: place along the market, n: noise, s: a random number, piece of the logo (1 front, -1 back) */
+in vec2 g;      /* place in the logo, in logo heights */
+in vec4 c;      /* logo color, and its strength when white */
+uniform vec2 res,spread,tilt,touch;uniform float dpr,sway,time,apart,squeeze,rise,level,loosen,loose,reach,pack;
+uniform vec3 win,band,logo0,logo1;
+out vec4 vc;
+const float TAU=6.28318530718;
+float wave(float u){return .070*sin(TAU*(1.55*u+.012*sway))+.036*sin(TAU*(3.7*u-.010*sway)+1.)+.012*sin(TAU*(7.9*u+.008*sway));}
+/* starts and stops with no jolt in speed or in acceleration */
+float glide(float t){t=clamp(t,0.,1.);return t*t*t*(t*(t*6.-15.)+10.);}
+float ln(float u){return band.x+band.y*wave(u);}
+void main(){
+ float u=a.x,n=a.y,s=a.z,r1=fract(s*91.7),r2=fract(s*37.3),r3=fract(s*13.1);
+ vec2 deep=tilt*a.w;
+ /* 1. the logo, loosened a little near the pointer */
+ vec2 P=logo0.xy+(g+deep)*logo0.z;
+ float near=1.-smoothstep(0.,1.,distance(P,touch)/reach);near*=near*loose;
+ float turn=TAU*r1+time*(.35+.5*r2)*(r3<.5?1.:-1.);
+ P+=vec2(cos(turn),sin(turn))*near*reach*(.08+.85*r2*r2);
+ P+=vec2(sin(time*1.3+s*80.),cos(time*1.1+s*130.))*.35;
+ /* the first touch of scroll shakes every point a little, and some of them a lot */
+ P+=vec2(cos(TAU*r1),sin(TAU*r1))*loosen*logo0.z*(.004+.085*r2*r2*r2*r2);
+ /* 2. it comes apart: down to the height of the market first, then out along it */
+ float far=clamp(abs(u*res.x-P.x)/(.75*res.x),0.,1.);
+ /* neighbors leave together, so it opens like cloth and not like static */
+ float f=clamp(apart*1.42-.42*(.16*r3+.56*(1.-far)+.28*(g.y+.5)),0.,1.);
+ float yk=glide(f/.94),xk=glide((f-.03)/.97);
+ float x=mix(P.x,u*res.x,xk);
+ float w=win.z>.5?smoothstep(win.x,win.x+win.z,x)*(1.-smoothstep(win.y-win.z,win.y,x)):0.;
+ float off=n*(.55+.45*abs(sin(5.*u+.7)))*(n<0.?spread.x:spread.y)+.0015*sin(time*1.7+s*90.);
+ float grain=(r1-.5)*2.2;
+ float y=mix(P.y,(ln(x/res.x)+off*(1.-w*.99))*res.y+grain*w,yk)+pow(sin(f*3.14159),2.)*(r2-.5)*.07*res.y;
+ P=vec2(x,y);
+ float lg=1.-glide(f);
+ vec3 violet=vec3(.620,.541,.922),pale=vec3(.949,.922,1.);
+ vec3 col=mix(mix(violet,pale,w),mix(c.rgb,violet,near*.7),lg);
+ float al=mix(mix(.85,1.,w),1.,lg);
+ /* 3. the clean line draws in to the width of the logo and pours out the logo's foot below it,
+    then rises and leaves the rest behind. It never drops. */
+ if(squeeze>0.){
+  vec2 G=logo1.xy+(g+deep)*logo1.z;
+  float halfW=.3445*logo1.z,xl=mix(0.,logo1.x-halfW,squeeze),xr=mix(res.x,logo1.x+halfW,squeeze);
+  float xs=mix(u*res.x,G.x,squeeze),amp=band.y*mix(1.,.34,squeeze)*res.y,dip=.125*amp;
+  float base=mix(mix(band.x*res.y,logo1.y+.32*logo1.z,squeeze),logo1.y-.5*logo1.z-dip-6.,rise);
+  float yl=base+amp*wave((xs-xl)/(xr-xl))+grain;
+  float pour=smoothstep(0.,1.,(squeeze-.25)/.75*1.5-.5*r2),fall=max(G.y-yl,0.)*pour;
+  float left=smoothstep(0.,26.,fall);
+  P=vec2(xs,yl+fall);
+  col=mix(pale,c.rgb,left);al=1.;lg=left;
+ }
+ /* 4. below the violet edge the points turn white and settle into the solid logo that the page shows there */
+ float below=P.y-level;
+ col=mix(col,vec3(1.),smoothstep(-1.,1.,below));al*=1.-smoothstep(6.,84.,below);
+ gl_Position=vec4(P.x/res.x*2.-1.,1.-P.y/res.y*2.,0,1);
+ gl_PointSize=(1.5+2.*s*s)*mix(clamp(res.y/900.,1.,1.3),1.2*clamp((squeeze>0.?logo1.z:logo0.z)*pack,.6,1.4),lg)*dpr;
+ vc=vec4(col,al);
+}`;
+const FS=`#version 300 es
+precision mediump float;in vec4 vc;out vec4 o;void main(){float d=length(gl_PointCoord-.5);float al=vc.a*smoothstep(.5,.32,d);if(al<.01)discard;o=vec4(vc.rgb,al);}`;
+
+const pr=gl.createProgram();
+for(const [type,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
+ if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(sh));return}gl.attachShader(pr,sh)}
+gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(pr));return}
+
+/* points: an even scatter over the logo's faces. Left to right order is the same in the logo and in the market,
+   so the logo is pulled open into prices and nothing has to cross over. The small jitter keeps the scatter from
+   lining up into stripes. */
+const N=PX.small()?14000:21000,R=PX.seeded(11),pts=[];
+const faces=MARK.map(([q,col],i)=>({p:q.split(' ').map(k=>k.split(',').map(Number)),c:[1,3,5].map(j=>parseInt(col.slice(j,j+2),16)/255),w:[.55,.55,.8,.8,1,.42,.68,.96][i],d:i<5?1:-1}));
+const inside=(P,x,y)=>{let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [a,b]=P[i],[c,d]=P[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)r=!r}return r};
+const gauss=()=>Math.sqrt(-2*Math.log(1-R()))*Math.cos(TAU*R());
+for(let i=0,h=0;i<N;i++){let x,y,f;do{h++;x=22+((h*.7548776662)%1)*62+(R()-.5)*.34;y=2+((h*.5698402909)%1)*90+(R()-.5)*.34;f=null;for(let k=faces.length-1;k>=0;k--)if(inside(faces[k].p,x,y)){f=faces[k];break}}while(!f);
+ pts.push({x,y,f,o:x+(R()-.5)*16})}
+pts.sort((a,b)=>a.o-b.o);
+const data=new Float32Array(N*10);
+pts.forEach(({x,y,f},i)=>data.set([(i+R())/N*1.01-.005,clamp(gauss()/2.6,-1,1),R(),f.d,(x-53)/90,(y-47)/90,...f.c,f.w],i*10));
+gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+let pos=0;for(const [name,size] of [['a',4],['g',2],['c',4]]){const l=gl.getAttribLocation(pr,name);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,size,gl.FLOAT,false,40,pos);pos+=size*4}
+gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+const loc={},U=(n,...v)=>{const l=loc[n]??=gl.getUniformLocation(pr,n);gl['uniform'+v.length+'f'](l,...v)};
+
+let lost=false,geo=null,key='';
+const styled=[words,cap,cue,say,own,white,text,solid];
+const mode=()=>{const on=!lost&&!PX.calm.matches&&innerHeight>=560;
+ root.classList.toggle('gl',!lost);root.classList.toggle('on',on);root.classList.toggle('calm',!lost&&PX.calm.matches);(on?pin:one).append(cv);
+ if(!on){root.classList.remove('lit');for(const el of styled)el.removeAttribute('style');for(const g of [front,back])g.removeAttribute('transform')}
+ key='';PX.redraw()};
+mode();PX.calm.addEventListener('change',mode);addEventListener('resize',mode);
+cv.addEventListener('webglcontextlost',()=>{lost=true;mode()});
+if(document.fonts)document.fonts.ready.then(()=>{key='';PX.redraw()});
+
+/* where things sit: the logo and the market both go below the words, whatever size those are */
+const layout=(W,H,on)=>{
+ h1.style.fontSize='';
+ if(W>900&&(on||PX.calm.matches&&innerHeight>=560)){const size=parseFloat(getComputedStyle(h1).fontSize);h1.style.fontSize=Math.min(128,size*words.clientWidth/(fitEl.offsetWidth-.075*size))+'px'}
+ const wide=W>900,phone=W<=600,end=words.offsetTop+words.offsetHeight,calm=PX.calm.matches,tall=calm&&innerHeight>=560,F=tall?H/1.6:H,foot=F-(on?(wide?40:84):52);
+ let top=end+30,bot=Math.min(tall?H:.925*H,cap.offsetTop-20);top=tall?F+24:Math.min(Math.max(top,on?.44*H:0),bot-.2*H);
+ /* a: wave height, up/down: how far noise reaches */
+ const span=(bot-top-26)/H,g=phone?{a:.75,up:.12,down:.12,k:.5,full:.417}:{a:1,up:.12,down:.135,k:.4828,full:.493};
+ const s=Math.min(1,span/g.full),c=(top+26+bot)/2/H+(g.k-.5)*span;
+ const short=!on&&!tall,vh=innerHeight,t0=wide?h1.offsetTop+words.offsetTop+h1.offsetHeight+38:end+26,h0=Math.min(foot-t0,.68*F,W*1.1),x0=W*(wide?.74:.5);
+ const sayTop=text.offsetTop,h2=wide?.64*H:Math.min(.4*H,sayTop-96-56);
+ geo={c,a:g.a*s,up:g.up*s,down:g.down*s,top,bot,half:W*(phone?.27:.13),wide,
+  logo0:short?[W*.81,100+(vh-124)/2,Math.min(vh-124,W*.42)]:[x0,wide?t0+h0/2:(t0+foot)/2,h0],logo1:wide?[W*.74,.52*H,h2]:[W*.5,96+(sayTop-96)/2+4,h2],sayTop,
+  brand:own.getBoundingClientRect().top-one.getBoundingClientRect().top,brandH:own.offsetHeight};
+ if(on)solid.style.cssText=`left:${geo.logo1[0]}px;top:${geo.logo1[1]}px;bottom:auto;height:${h2}px;translate:-50% -50%`};
+
+/* touch: a sideways drag or a tap moves the window (and loosens the logo). Up and down stays ordinary scrolling */
+const finger={x:0,y:0,x0:0,y0:0,down:false,drag:false,until:0},put=(e,ms)=>{finger.x=e.clientX;finger.y=e.clientY;finger.until=performance.now()+ms};
+const onTouch=(type,fn)=>pin.addEventListener(type,e=>{if(e.pointerType==='touch'&&!e.target.closest('a'))fn(e)},{passive:true});
+onTouch('pointerdown',e=>{finger.x0=e.clientX;finger.y0=e.clientY;finger.down=true;finger.drag=false});
+onTouch('pointermove',e=>{if(!finger.down)return;const dx=Math.abs(e.clientX-finger.x0);if(dx>8&&dx>Math.abs(e.clientY-finger.y0))finger.drag=true;if(finger.drag)put(e,3000)});
+onTouch('pointerup',e=>{if(finger.drag||Math.hypot(e.clientX-finger.x0,e.clientY-finger.y0)<8)put(e,3000);finger.down=finger.drag=false});
+onTouch('pointercancel',()=>{finger.down=finger.drag=false;finger.until=0});
+
+let hand=0,hx=null,touched=0,tx=0,ty=0,tilt=[0,0],seen=null,shown='';
+PX.frame(root,f=>{if(lost)return;
+ const W=one.clientWidth,H=one.clientHeight,dpr=f.dpr,calm=f.calm,on=root.classList.contains('on'),k=W+'x'+H;
+ if(k!==key){key=k;layout(W,H,on)}
+ const box=one.getBoundingClientRect(),time=calm?0:f.t;
+ /* how far the story has gone. Unpinned, it runs until the market has reached the top of the screen */
+ const v=calm?0:on?f.p*LEN[geo.wide?0:1]:118*clamp(-box.top/(geo.top-10));
+
+ const M=PX.pointer,byTouch=performance.now()<finger.until,P=byTouch?finger:M,px=P.x-box.left,py=P.y-box.top,live=!calm&&(byTouch||M.active)&&py>96&&py<H&&P.y>0;
+ /* loosened points: around the pointer, or a small spot wandering over the logo by itself */
+ const [lx,ly,lh]=geo.logo0,ax=lx+lh*.3*Math.sin(time*.31+.9),ay=ly-lh*.36*Math.cos(time*.23);
+ if(!seen){seen=1;tx=ax;ty=ay}
+ touched+=((live?1:0)-touched)*f.ease(3);tx+=((live?px:ax)-tx)*f.ease(live?9:2);ty+=((live?py:ay)-ty)*f.ease(live?9:2);
+ tilt=[tilt[0]+((live?(P.x/innerWidth*2-1)*.012:0)-tilt[0])*f.ease(4),tilt[1]+((live?(P.y/innerHeight*2-1)*.005:0)-tilt[1])*f.ease(4)];
+
+ /* the window: it crosses the market as you scroll, or goes where the pointer is */
+ const half0=geo.half,lo=Math.min(half0+(W>600?24:0),W/2),hi=W-lo,open=calm?0:ease(v,T.open),come=calm?1:ease(v,T.win),past=half0*.45+40;
+ const auto=calm?.62*W:clamp(W*mix(.30,.68,ease(v,T.rest))+.012*W*Math.sin(time*.6),lo,hi);
+ if(hx==null)hx=auto;
+ hx+=((live?clamp(px,lo,hi):auto)-hx)*f.ease(live?7:2.2);hand=clamp(hand+(live?1:-1)*f.dt/.7);
+ const cx=mix(auto,hx,step(0,1,hand)),half=half0*come;
+ const L=mix(cx-half,-past,open),Rr=mix(cx+half,W+past,open),soft=mix(half,half0,open)*.42;
+ const mt=geo.top,mh=geo.bot-mt+8,mo=come*(1-step(.5,1,open));
+ for(const [el,x] of [[edgeL,L],[edgeR,Rr]]){el.style.opacity=.75*mo;el.style.height=mh.toFixed(1)+'px';el.style.transform=`translate(${x.toFixed(1)}px,${mt.toFixed(1)}px)`}
+ const gut=words.offsetLeft+parseFloat(getComputedStyle(words).paddingLeft),so=step(.5,1,come)*(1-step(.5,1,open));
+ signal.style.opacity=so;signal.style.transform=`translate(${Math.max(gut,L+14).toFixed(1)}px,${(mt+3).toFixed(1)}px)`;
+ noise.style.opacity=so*step(gut+44,gut+66,L)*(1-step(0,.6,open));noise.style.transform=`translate(${(L-14-noise.offsetWidth).toFixed(1)}px,${(mt+3).toFixed(1)}px)`;
+
+ /* violet: one straight level that comes up from the foot of the screen and brings the statement with it */
+ const level=on?mix(H+4,-4,ease(v,geo.wide?T.violet:T.violetTall)):H+99;
+ if(on){
+  say.style.clipPath=`inset(${clamp(level,0,H).toFixed(1)}px 0 0 0)`;
+  /* the statement rides up just under the edge and eases to a stop at its place, so the edge never cuts a letter */
+  const d=(level+36-geo.sayTop)/26;text.style.transform=`translateY(${(26*(d>20?d:Math.log1p(Math.exp(d)))).toFixed(1)}px)`;
+  front.setAttribute('transform',`translate(${(tilt[0]*90).toFixed(2)} ${(tilt[1]*90).toFixed(2)})`);back.setAttribute('transform',`translate(${(-tilt[0]*90).toFixed(2)} ${(-tilt[1]*90).toFixed(2)})`);
+  const cut=clamp(level-geo.brand,0,geo.brandH).toFixed(1);
+  white.style.clipPath=`inset(${cut}px 0 0 0)`;own.style.clipPath=`inset(0 0 ${(geo.brandH-cut).toFixed(1)}px 0)`;
+  root.classList.toggle('lit',level<48);
+  const go=ease(v,geo.wide?T.words:T.wordsTall);words.style.opacity=1-go;words.style.transform=`translateY(${(-18*go).toFixed(1)}px)`;words.style.visibility=go>=1?'hidden':'';
+  cue.style.opacity=1-ease(v,[5,20]);cap.style.opacity=ease(v,[76,90])*(1-ease(v,[206,214]));
+ }
+
+ PX.fit(cv,dpr);gl.viewport(0,0,cv.width,cv.height);
+ gl.disable(gl.SCISSOR_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+ /* nothing is ever drawn in the header's 96px */
+ gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,cv.width,Math.max(0,cv.height-Math.round(96*dpr)));
+ U('res',W,H);U('dpr',dpr);U('sway',2.6*Math.sin(time*.25));U('time',time);
+ const lo1=at(v,T.loosen);U('loosen',Math.sin(lo1*Math.PI/2));U('apart',at(v,T.apart));U('squeeze',ease(v,T.squeeze));U('rise',ease(v,T.rise));U('level',level);
+ U('touch',tx,ty);U('loose',mix(.42,1,touched));U('reach',lh*mix(.2,.3,touched));U('tilt',...tilt);U('pack',Math.sqrt(21000/N)/560);
+ U('win',L,Rr,come>0?Math.max(soft,.6):0);U('band',geo.c,geo.a,0);U('spread',geo.up,geo.down);U('logo0',...geo.logo0);U('logo1',...geo.logo1);
+ gl.drawArrays(gl.POINTS,0,N);
+ /* reduced motion: the logo stands in the first screen and the market is a second still below it */
+ if(calm){U('apart',1);U('loosen',0);gl.drawArrays(gl.POINTS,0,N)}});
+})();
+
+</script>
+<script>
+(()=>{'use strict';
+const {clamp,mix,step:sm,calm,pointer,frame,fit,seeded}=PX;
+const root=document.getElementById('how');if(!root)return;
+const stage=root.querySelector('.stage'),cv=root.querySelector('.draw'),g=cv.getContext('2d'),track=root.querySelector('.track');
+const lis=[...track.children],stills=lis.map(l=>l.querySelector('figure canvas')),btns=[...root.querySelectorAll('nav button')];
+if(!g)return;
+const F='Geist,Inter,system-ui,sans-serif',T='Inter,system-ui,sans-serif';
+let C={ink:'#eeedf2',soft:'#a9a6b4',line:'#2c2a33',accent:'#9d82f0',bg:'#0d0c11'};
+const readColors=()=>{const s=getComputedStyle(root);for(const k in C){const v=s.getPropertyValue('--'+k).trim();if(v)C[k]=v}};
+let c=g; /* context the draw functions paint into */
+
+/* ---------- small drawing helpers ---------- */
+const seg=(pts,col,w,a=1,dash)=>{c.save();c.globalAlpha*=a;c.strokeStyle=col;c.lineWidth=w;c.lineJoin=c.lineCap='round';if(dash){c.setLineDash(dash);c.lineCap='butt'}c.beginPath();pts.forEach((p,i)=>c[i?'lineTo':'moveTo'](p[0],p[1]));c.stroke();c.restore()};
+/* labels in a drawing that is sliding fade as whole words before the screen edge can cut them. OX: how far the drawing is from rest. tie: left edge shared by labels that belong together */
+let OX=0,tie=null;
+const edge=(l,r)=>{const m=clamp(W*.06,28,86),near=(rest,d)=>d>=rest?1:sm(4,Math.max(8,Math.min(m,rest)),d);if(tie!==null)l=Math.min(l,tie);return near(l,l+OX)*near(W-r,W-r-OX)};
+const txt=(s,x,y,size,col,a=1,align='left',fam=T,wt=400,halo)=>{if(a<=.01)return;c.save();c.font=`${wt} ${size}px ${fam}`;
+ if(OX){const w=c.measureText(s).width,l=align==='left'?x:align==='right'?x-w:x-w/2;a*=edge(l,l+w);if(a<=.01){c.restore();return}}
+ c.globalAlpha*=a;c.textAlign=align;c.textBaseline='alphabetic';if(halo){c.strokeStyle=C.bg;c.lineWidth=5;c.lineJoin='round';c.strokeText(s,x,y)}c.fillStyle=col;c.fillText(s,x,y);c.restore()};
+const dot=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+/* smooth S between two levels */
+const bend=(x0,y0,x1,y1,n=28)=>Array.from({length:n+1},(_,i)=>{const t=i/n;return[mix(x0,x1,t),mix(y0,y1,t*t*(3-2*t))]});
+const length=p=>{let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])*(p[i][2]||1);return L};
+/* THE LINE: paint the stretch from share f0 to share f of a path. p[i][2] sets how slowly the pen crosses that segment. Returns the tip. */
+function ink(p,f,{w=2.5,col=C.ink,from=0}={}){if(f<=0||p.length<2)return null;const L=length(p),start=L*from;let left=L*Math.min(1,f),skip=start,tip=p[0];const pts=[];
+ for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])*(b[2]||1),t=l>0?Math.min(1,left/l):1,s=l>0?Math.min(1,skip/l):0;
+  if(s<t){if(!pts.length)pts.push([mix(a[0],b[0],s),mix(a[1],b[1],s)]);pts.push([mix(a[0],b[0],t),mix(a[1],b[1],t)])}
+  tip=[mix(a[0],b[0],t),mix(a[1],b[1],t)];left-=l;skip=Math.max(0,skip-l);if(left<=0)break}
+ if(pts.length>1)seg(pts,col,w);return tip}
+/* share of a left-to-right path that ends at x */
+const upTo=(p,x)=>{let L=0;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])*(b[2]||1);if(b[0]>=x){L+=l*clamp((x-a[0])/Math.max(1e-6,b[0]-a[0]));break}L+=l}return L/Math.max(1,length(p))};
+/* text that is written behind the pen: solid up to a soft edge, never a hard slice */
+const written=(s,x,y,size,px,done,fam=F,wt=400)=>{const g0=c.createLinearGradient(px-70,0,px,0);g0.addColorStop(0,C.ink);g0.addColorStop(1,'rgba(238,237,242,0)');txt(s,x,y,size,done?C.ink:g0,1,'left',fam,wt)};
+const wide=(s,size,fam=T,wt=400)=>{c.font=`${wt} ${size}px ${fam}`;return c.measureText(s).width};
+
+/* ---------- precomputed data, rebuilt when the size changes ---------- */
+let D={},key='';
+/* the height, as a share of the drawing, at which the line crosses from each step to the next */
+const LV=[0,.5,.15,.95,.42,.42];
+function build(W,band){
+ const phone=W<600,bh=band.b-band.t,k=Math.min(1,bh/475),tall=W/bh<2.1,gut=clamp(W*.04,20,56);
+ D={phone,tall,k,bh,gut,lv:LV.map(v=>band.t+v*bh)};
+ if(tall){D.lv[1]=band.t+.32*bh;D.lv[3]=band.t+.93*bh}
+ /* 1: candles. The marked stretch is a small move, easy to miss without the labels. */
+ const gap=Math.round(clamp(W*.0223,phone?21:20,48)),x0=phone?34:W<=860?74:Math.max(.17*W,226),n=Math.floor((W*(phone?.93:.935)-x0)/gap)+1,R=seeded(41);
+ const key1=[[0,.4],[.07,.66],[.13,.52],[.24,.93],[.31,.8],[.44,.12],[.52,.36],[.6,.33],[.74,.44],[.81,.38],[.9,.55],[1,.47]];
+ const base=t=>{let i=1;while(i<key1.length-1&&key1[i][0]<t)i++;const a=key1[i-1],b=key1[i];return mix(a[1],b[1],clamp((t-a[0])/(b[0]-a[0])))};
+ const f1=Math.round(n*(phone?.55:.62)),f2=f1+(phone?3:4);let o=.5;
+ const can=[];for(let i=0;i<n;i++){const calmer=i>=f1-1,cl=i===n-1?.47:clamp(base(i/(n-1))+(R()-.5)*(calmer?.07:.13),.11,.93),h=clamp(Math.min(o,cl)-R()*(calmer?.05:.075)-.012,.05,.92),l=clamp(Math.max(o,cl)+R()*(calmer?.05:.075)+.012,.22,.985);
+  can.push({x:x0+i*gap,o,c:cl,h,l,up:cl<=o});o=cl}
+ const jit=Array.from({length:600},()=>R()-.5);
+ D.one={can,x0,gap,f1,f2,jit,x1:x0+(n-1)*gap,close:(f2-f1)*gap<112,top:(f2-f1)*gap<112?Math.min(62,bh*.2):0};
+ /* 2: cloud. at: where each company sits once the turn is finished; z: how deep it was */
+ const R2=seeded(7),half=.42*W,cx=.5*W;
+ const at=tall?[[.17,.1],[.74,.24],[.26,.42],[.64,.58],[.18,.76],[.8,.9]]:[[.155,.25],[.385,.55],[.235,.9],[.615,.75],[.475,.12],[.86,.29]],zc=[.55,-.7,.3,.05,.75,-.5];
+ const nodes=at.map((p,i)=>[(p[0]*W-cx)/half,(p[1]-.5)*bh/half,zc[i]]);
+ const rr=phone?[10,15]:[13*Math.max(.85,k),21*Math.max(.8,k)],pts=[],per=phone?70:130,strays=phone?300:760;
+ nodes.forEach((nd,j)=>{const r=rr[j===3?1:0]/half,m=j===3?per*2:per;for(let i=0;i<m;i++){const an=R2()*6.283,q=Math.sqrt(R2())*r;
+  pts.push([nd[0]+Math.cos(an)*q,nd[1]+Math.sin(an)*q,nd[2]+(R2()*2-1)*.2,j===3?2:1,1.4+1.2*R2(),R2()-.5+R2()-.5,R2()-.5+R2()-.5])}});
+ for(let i=0;i<strays;i++)pts.push([(R2()*2-1)*1.12,(R2()*2-1)*bh*.49/half,(R2()*2-1)*.85,0,1.4+R2(),0,0]);
+ D.two={nodes,pts,half,cx,rr,yh:bh*.49/half};
+}
+
+/* ---------- the six drawings. draw(q,W,band,time,a,b): q is the drawing, a the line arriving, b the line leaving ---------- */
+let turnExtra=0,drain=1,carry=-1; /* carry: how far the approved block has travelled from step 4 to step 5; -1 while it is still in step 4 */
+let ride=-1; /* how far the track has slid from step 2 to step 3; -1 when it is not sliding there */
+let box4=null;
+/* the page the thesis is written on. Step 2 needs its right edge too, so it is measured once per layout */
+const sheet=(W,band)=>{if(D.sheet)return D.sheet;
+ const {phone,tall,bh,lv,gut}=D,claims=['Data centers need more power.','Utilities are ordering more transformers.','Few plants can make them.','Prices have barely reacted.'];
+ const src=['Contract, March','Company filing, April','Trade report, May','Price history'];
+ const x0=tall?gut:.165*W,pad=tall?(phone?14:22):28,room=tall?W-gut*2-pad*2:Math.min(.6*W,W-x0-pad*2-40-wide(src[1],16));
+ let fs=tall?28:Math.min(38,bh*.082);fs=Math.min(fs,fs*room/wide(claims[1],fs,F));if(tall)fs=Math.min(fs,(lv[3]-lv[2])/4*.35);
+ const x1=tall?W-gut:x0+pad*2+wide(claims[1],fs,F),y0=lv[2],yb=lv[3],gap=(yb-y0)/4,top=band.t+(tall?-4:4),fold=phone?12:20;
+ return D.sheet={phone,tall,lv,gut,claims,src,x0,x1,pad,fs,y0,yb,gap,top,fold}};
+/* where the tip is while it rides along, in px from the left of step 2 */
+const rideX=(W,band)=>mix(D.exit,W+sheet(W,band).x1,ride);
+/* a pen slows into each corner and out of it again */
+const pace=(k,q)=>{const p=mix(k[0],k[k.length-1],q);let i=0;while(i<k.length-2&&p>k[i+1])i++;const t=clamp((p-k[i])/(k[i+1]-k[i]));return mix(k[i],k[i+1],.4*t+.6*t*t*(3-2*t))};
+const DRAW=[
+/* 1. read the market */
+(q,W,band,time,a,b,still)=>{
+ const {phone,one:o,bh,lv}=D,Y=v=>band.t+o.top+v*(bh-o.top),n=o.can.length,y0=Y(.5);
+ const tick=Math.sin(time*2.3)*5+Math.sin(time*5.9)*3,live=still?0:tick*sm(.8,.95,q);
+ /* pen: the drop from the section above, then the price */
+ const r=phone?12:24,sx=W<=860?(phone?9:D.gut-18):o.x0-r-4, /* small screens: down the margin, clear of the heading */
+  drop=[[sx,0],[sx,y0-r]];for(let i=1;i<=8;i++){const t=i/8*Math.PI/2;drop.push([sx+r-r*Math.cos(t),y0-r+r*Math.sin(t)])}drop.push([o.x0,y0]);
+ const kk=clamp(q/.88),share=.16,pre=still?1:clamp(kk/share),penX=still?o.x1:o.x0+clamp((kk-share)/(1-share))*(o.x1-o.x0),on=pre>=1;
+ const lead=W-o.x1,tipx=on?penX+b*(lead+130):-1e9;
+ const close=i=>Y(o.can[i].c)+(i===n-1?live:0);
+ const ma=i=>{let s=0;for(let j=i-2;j<=i+2;j++)s+=Y(o.can[clamp(j,0,n-1)].c);return s/5};
+ const at=(x,fn)=>{const u=clamp((x-o.x0)/o.gap,0,n-1),i=Math.min(n-2,u|0);return mix(fn(i),fn(i+1),u-i)};
+ const yAt=x=>{const w=still?0:clamp((x-(tipx-120))/120),calmY=at(x,ma),raw=at(x,close)+o.jit[(x/5|0)%600]*14;let y=mix(calmY,raw,w);
+  y=mix(y0,y,clamp((x-o.x0)/40));return mix(y,close(n-1),clamp((x-(o.x1-16))/16))};
+ /* candles exist only where the pen has been */
+ const bw=Math.round(o.gap*.6),mark=sm(o.can[o.f2].x,o.can[o.f2].x+o.gap*2.5,penX);
+ if(on)for(let i=0;i<n;i++){const d=o.can[i],seen=sm(-6,o.gap*1.1,penX+(i?0:20)+b*400-d.x+(penX>=o.x1?40:0));if(seen<=0)continue;
+  const hot=i>=o.f1&&i<=o.f2,cl=i===n-1?d.c+live/(bh-o.top):d.c,yo=Y(d.o),yc=Y(cl),ym=(yo+yc)/2,hh=Math.max(1.5,Math.abs(yc-yo)/2)*seen,x=Math.round(d.x);
+  const paint=(col,al)=>{c.globalAlpha=al;c.fillStyle=col;c.fillRect(x-.75,mix(ym,Y(d.h),seen),1.5,(Y(d.l)-Y(d.h))*seen);c.fillRect(x-bw/2,ym-hh,bw,hh*2)};
+  c.save();paint(d.up?'#9790ae':'#625c78',seen*(hot?1-mark*.999:mix(1,.82,mark)));if(hot&&mark>0)paint(d.up?'#c4b4fa':C.accent,seen*mark);c.restore()}
+ /* what arrived, and when */
+ const fy=band.t+(phone?50:56);
+ [o.f1,o.f2].forEach((fi,j)=>{const d=o.can[fi],u=on?sm(d.x,d.x+o.gap*2,penX):0;if(u<=0)return;const x=Math.round(d.x)+.5,top=fy+10,end=Y(d.h)-7;
+  const lw=wide(j?'News report':'Filing published',phone?14:15),lx=o.close?x+(j?-6:6-lw):x-lw/2;seg([[x,top],[x,mix(top,end,u)]],C.soft,1,.9*(OX?edge(lx,lx+lw):1));txt(j?'News report':'Filing published',o.close?x+(j?-6:6):x,fy,phone?14:15,C.ink,u,o.close?(j?'left':'right'):'center')});
+ if(mark>0){const xa=o.can[o.f1].x,xb=o.can[o.f2].x,xm=(xa+xb)/2,y=band.t+(phone?20:22),h=(xb-xa)/2*mark;
+  seg([[xm-h,y+7],[xm-h,y],[xm+h,y],[xm+h,y+7]],C.accent,1.5);txt('Something changed',xm,y-9,phone?14:15,C.ink,mark,'center',T,500)}
+ /* the line */
+ const price=[];for(let x=o.x0;x<o.x1;x+=3)price.push([x,yAt(x)]);price.push([o.x1,close(n-1)]);
+ let tip=null;
+ if(!still){const style=c.createLinearGradient(0,0,0,160);style.addColorStop(0,'#6c4fd6');style.addColorStop(1,C.ink);tip=ink(drop,pre,{col:style,from:drain,w:mix(2.5,1.6,drain)})}
+ if(on){tip=ink(price,upTo(price,penX),{w:1.6})||tip;if(b>0)tip=ink(bend(o.x1,close(n-1),W,lv[1]),b)}
+ return q>0?tip:null},
+/* 2. map the connections */
+(q,W,band,time,a,b,still)=>{
+ const {phone,tall,bh,lv,gut,two:o}=D,k=still?1:sm(.14,.7,q),mid=band.t+bh/2;
+ const yaw=(64*(1-k)+(still?0:turnExtra*k))*Math.PI/180,pit=10*(1-k)*Math.PI/180,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit);
+ const pr=(x,y,z)=>{const s=1+z*.24,X=x*s,Y=y*s,x2=X*cy+z*sy,z2=z*cy-X*sy,y3=Y*cp+z2*sp,z3=z2*cp-Y*sp,d=1+z3*.24;return[o.cx+x2/d*o.half,mid+y3/d*o.half,z3]};
+ const reveal=still?1:clamp(a*.5+q*4);
+ if(reveal<=0)return null;
+ /* the space the companies sit in: a box while it turns, one flat sheet when it lines up */
+ const box=(1-k)*reveal;if(box>.01){const B=[],ed=c.createLinearGradient(0,band.t-26,0,band.t+30);ed.addColorStop(0,'rgba(169,166,180,0)');ed.addColorStop(1,C.soft);for(const z of[-.55,.55])for(const [x,y] of[[-.98,-.66],[.98,-.66],[.98,.66],[-.98,.66]])B.push(pr(x,y*o.yh,z));
+  for(let i=0;i<4;i++)for(const [m,n] of[[i,(i+1)%4],[i+4,(i+1)%4+4],[i,i+4]])seg([B[m],B[n]],ed,1,.34*box)}
+ /* scattered points; each company's own points gather as the angle comes right */
+ const G=[[],[],[],[]],haze=Math.pow(1-k,1.6)*.16;for(const p of o.pts){const s=pr(p[0]+p[5]*haze,p[1]+p[6]*haze,p[2]);if(s[0]<-4||s[0]>W+4||s[1]<band.t-18||s[1]>band.b+8)continue;G[p[3]?p[3]===2?3:(s[2]<0&&k<.9?2:1):0].push(s[0],s[1],p[4])}
+ const spray=(j,al,col)=>{c.save();c.globalAlpha=al*reveal;c.fillStyle=col;const l=G[j];for(let i=0;i<l.length;i+=3)c.fillRect(l[i]-l[i+2]/2,l[i+1]-l[i+2]/2,l[i+2],l[i+2]);c.restore()};
+ spray(0,.34,C.soft);
+ const N=o.nodes.map(n=>pr(...n)),chain=N.map(p=>[p[0],p[1]]),f=still?1:clamp(q/.42),cl=length(chain);
+ let tip=ink([[0,lv[1]],chain[0]],a);
+ D.exit=N[5][0];
+ if(a>=1){tip=ink(chain,f)||tip;if(ride>0){const out=bend(N[5][0],N[5][1],W,lv[2]);tip=ink(out,upTo(out,Math.min(W,rideX(W,band))))}else if(b>0)tip=ink(bend(N[5][0],N[5][1],W,lv[2]),b)}
+ const solid=sm(.72,1,k);
+ if(solid>0)N.forEach((p,i)=>{c.save();c.globalAlpha=solid;const r=o.rr[i===3?1:0];dot(p[0],p[1],r+(i===3?1:.5),i===3?C.accent:'#4a4263');c.restore()});
+ spray(1,mix(.6,1,k),k<.9?'#b7a9e6':'#d8cffa');spray(2,mix(.85,1,k),'#d8cffa');spray(3,1,k>.9?'#b9a4ff':'#a98ff5');
+ /* names travel with the companies. Two are readable during the turn; the rest join as it lines up */
+ const names=['Data center operator','Utility','Grid builder','Transformer maker','Steel supplier','Mine'],la=sm(.72,.96,k);
+ const R1=o.rr[0]+9,R3=o.rr[1]+11;
+ const pos=tall?[[R1-2,-9,'left'],[R1,5,'left'],[-R1,5,'right'],[-10,-R3+1,'left'],[phone?-gut*2+4:0,R1+13,phone?'left':'center'],[0,R1+13,'center']]
+  :[[0,-R1-2,'center'],[R1,2,'left'],[-R1,5,'right'],[R3,6,'left'],[-R1,5,'right'],[0,R1+13,'center']];
+ let run=0;names.forEach((s,i)=>{if(i)run+=Math.hypot(chain[i][0]-chain[i-1][0],chain[i][1]-chain[i-1][1]);
+  const hit=clamp((f*(cl+60)-run)/60+(i?0:1)),al=hit*(i===3||i===0?Math.max(.85*sm(.3,.5,k),la):la)*(i===3&&tall&&!still?1-sm(0,.4,b):1),fs=(phone?14:16)+(i===3&&!phone?2:0),wt=i===3?500:400;if(al<=.01)return;
+  const [dx,dy,al2]=pos[i],w=wide(s,fs,T,wt);let x=N[i][0]+dx;const l=al2==='left'?x:al2==='right'?x-w:x-w/2;x+=Math.max(0,12-l)-Math.max(0,l+w-(W-12));
+  txt(s,x,N[i][1]+dy,fs,C.ink,al,al2,T,wt,true)});
+ /* the evidence, each on its own link */
+ const notes=phone||W<960?['New contract, March','Raised spending, April','Placed an order, April','Delays grew, May','Backlog grew, May']:['Signed a power contract, March','Raised its spending plan, April','Placed a large order, April','Extended delivery times, May','Order backlog grew, May'];
+ const np=tall?[[-5,21,'right'],[14,17,'left'],[-12,20,'right'],[13,17,'left'],[6,-11,'left']]:[[16,-5,'left'],[16,6,'left'],[10,25,'left'],[16,5,'left'],[8,-10,'left']];
+ notes.forEach((s,i)=>{if(tall&&bh<300&&i%2)s='';const u=still?1:sm(.68+i*.05,.78+i*.05,q);if(u<=0)return;const x=(N[i][0]+N[i+1][0])/2,y=(N[i][1]+N[i+1][1])/2,h=4.5*u;
+  c.save();c.fillStyle=C.bg;c.strokeStyle=C.ink;c.lineWidth=1.5;c.beginPath();c.rect(x-h,y-h,h*2,h*2);c.fill();c.stroke();c.restore();
+  txt(s,x+np[i][0],y+np[i][1],phone?13:14,C.soft,u,np[i][2],T,400,true)});
+ return a>0?tip:null},
+/* 3. write the thesis. As it slides in, the tip of the line keeps pace with the slide: on screen it only drifts from the last
+   company to the right edge of the page while everything passes under it. The claims are written once the page has settled */
+(q,W,band,time,a,b,still)=>{
+ const {phone,tall,lv,gut,claims,src,x0,x1,pad,fs,y0,yb,gap,top,fold}=sheet(W,band);
+ /* one pen: the title rule, then each claim. At the end of a line it lifts, and comes down again at the left edge */
+ const main=[[x0,y0]],S=[],E=[];S.push(0);main.push([x1,y0,.8]);E.push(length(main));
+ for(let r=1;r<5;r++){const y=y0+r*gap;main.push([x0,y-gap,1e-4]);main.push([x0,y,.6]);S.push(length(main));main.push([x1,y,1]);E.push(length(main))}
+ const L=length(main),lift=P=>{if(ride>0||q<=0)return 1;if(q<.05)return 1-q/.05;let k=1;for(let r=0;r<4;r++)k=Math.min(k,Math.abs(P-E[r])/(.1*(x1-x0)));return clamp(k)},knots=[E[0]];for(let r=1;r<5;r++)knots.push(S[r],E[r]);
+ if(ride>0)a=clamp((rideX(W,band)-W)/x0);
+ const f=still?1:((ride>0?E[0]*clamp((rideX(W,band)-W-x0)/(x1-x0)):E[0])+pace(knots,clamp((q-.05)/.95))-E[0])/L,u=r=>clamp((f*L-S[r])/(E[r]-S[r])),px=r=>mix(x0,x1,u(r));
+ /* while the page slides away its words hold back inside it as long as they fit, so it does not empty before it has gone */
+ const stay=w=>OX<0?Math.max(x0+pad,Math.min(clamp(W*.06,28,86)-OX,x1-pad-w)):x0+pad;
+ const u0=a>=1?u(0):0;
+ if(u0>0){c.save();const w=(x1-x0)*u0;c.beginPath();c.rect(x0,top-2,w+1,yb-top+4);c.clip();
+  c.beginPath();c.moveTo(x0,top);c.lineTo(x1-fold,top);c.lineTo(x1,top+fold);c.lineTo(x1,yb);c.lineTo(x0,yb);c.closePath();c.fillStyle='#15131b';c.fill();
+  c.strokeStyle='#4b4658';c.lineWidth=1;c.stroke();c.beginPath();c.moveTo(x1-fold,top);c.lineTo(x1-fold,top+fold);c.lineTo(x1,top+fold);c.stroke();c.restore();
+  const ts=phone?15:18;written('Transformer maker',stay(wide('Transformer maker',ts,T,500)),y0-Math.max(9,(y0-top-ts*.7)/2),ts,px(0),u0>=1,T,500)}
+ let tip=ink([[0,y0],[x0,y0]],a);
+ if(a>=1){
+  claims.forEach((s,i)=>{const r=i+1,v=u(r),y=y0+r*gap;if(v<=0)return;const below=tall,by=below?y-Math.max(20,Math.min(phone?29:36,gap*.38)):y-Math.max(12,gap*.17);
+   const xs=stay(wide(s,fs,F));written(s,xs,by,fs,px(r),v>=1);const sa=sm(.8,1,v);
+   if(below)txt(src[i],xs,y-Math.max(6,Math.min(phone?9:11,gap*.12)),gap<60?12:phone?13:15,'#b9a4ff',sa);
+   else{seg([[x1,y],[x1+(i<3?18:0),y]],C.soft,1,sa);dot(x1,y,3*sa,C.ink);txt(src[i],x1+28,y-(i<3?-5:12),16,C.soft,sa)}});
+  tip=ink(main,f)||tip;if(tip)tip[2]=still?1:lift(f*L);if(b>0)tip=ink([[x1,yb],[W,yb]],b)}
+ return a>0?tip:null},
+/* 4. challenge it */
+(q,W,band,time,a,b,still)=>{
+ const {phone,tall,bh,k,lv,gut}=D,rowH=clamp(bh*.066,19,30),by=tall?band.t+rowH*4+bh*.15:lv[4],under=tall||W<960,floor=band.t+bh*.97-(under?20:0);
+ const su=tall?[.15,.3,.45,.6]:[.175,.32,.465,.61],sx=su.map(u=>u*W),xa=(tall?.09:.12)*W,xb=(tall?.67:.69)*W,hgt=floor-by;
+ const names=['Demand','Orders','Supply','Price'],qs=['What if demand slows?','What if orders are canceled?','What if new plants open?','Is it already in the price?'],at=[.06,.2,.34,.5];
+ const deep=Math.min(hgt*.58,150),rest=deep*.74,dips=at.map((t,j)=>j===2?(q<.46?deep*sm(t+.03,.46,q):mix(deep,rest,sm(.46,.56,q))):Math.min(20,hgt*.12)*sm(t+.03,t+.06,q)*(1-sm(t+.07,t+.13,q)));
+ const sp=sx[1]-sx[0];
+ const sag=x=>dips.reduce((s,d,j)=>{const u=Math.abs(x-sx[j])/(sp*(j===2?1.4:1.05));return s+(u<1?d*(.5+.5*Math.cos(Math.PI*u)):0)},0)*sm(xa,xa+40,x)*(1-sm(xb-40,xb,x));
+ const Y=x=>by+sag(x),seen=a>=1?mix(xa,xb,clamp(q/.12)):0,fsz=phone?13:15;
+ /* ground and supports */
+ if(a>0){seg([[xa,floor],[mix(xa,xb,clamp(q*8)),floor]],'#4b4658',1);
+  sx.forEach((x,j)=>{const g1=still?1:clamp((seen-x+40)/60);if(g1<=0)return;const y=Y(x),weak=j===2?clamp(dips[2]/rest):0,h=floor-y,bow=weak*Math.min(34,hgt*.17);
+   seg([[x,mix(floor,y,g1)],[x+bow*g1,y+h*.52],[x,floor]].filter((_,i)=>i!==1||bow>0),weak>.1?C.accent:C.soft,weak>.1?2.5:2,.95);
+   if(under)txt(names[j],x,floor+16,fsz,j===2&&weak>.5?C.ink:C.soft,g1,'center');else txt(names[j],x+(j===2?-11:11),floor-11,16,C.ink,g1,j===2?'right':'left')});
+  if(!tall)txt('Weakest point',sx[2]-12,by+rest+(hgt-rest)*.45+5,W<1000?15:16,'#b9a4ff',sm(.48,.56,q),'right',T,500)}
+ /* the four questions. Each one presses on the beam where it applies */
+ const vx=gut+Math.max(...qs.map(s=>wide(s,phone?14:17)))+18;
+ at.forEach((t,j)=>{const u=still?1:sm(t-.02,t+.06,q);if(u<=0)return;const x=sx[j],land=Y(x)-7,ty=tall?band.t+12+rowH*j:band.t+bh*(j%2?.155:.045),from=tall?by-bh*.095:ty+(j===2?12:34),v=still?1:sm(t+.09,t+.14,q);
+  const y=mix(from,land,u);if(y>from){const hw=wide(qs[j],W<1000?15:17)/2,e=tall||!OX?u:u*edge(x-hw,x+hw);seg([[x,from],[x,y]],C.soft,1.25,e);seg([[x-5,y-7],[x,y],[x+5,y-7]],C.soft,1.5,e)}
+  tie=tall?gut:x-wide(qs[j],W<1000?15:17)/2;
+  if(tall){txt(qs[j],gut,ty,phone?14:17,C.ink,u);txt(j===2?'Weakest point':'Holds',vx,ty,phone?14:17,j===2?'#b9a4ff':C.soft,j===2?(still?1:sm(.48,.56,q)):v,'left',T,j===2?500:400)}
+  else{txt(qs[j],x,ty,W<1000?15:17,C.ink,u,'center');if(j!==2)txt('Holds',x,ty+22,15,C.soft,v,'center')}tie=null});
+ /* how much the idea deserves. The declined part goes before the approved block sets off, so the block leaves on its own */
+ const bx=(tall?.745:.765)*W,bw=(tall?.2:.135)*W,off=still?0:sm(3.63,3.69,sd),ba=still?1:sm(.54,.6,q),open=ba*(1-off),fill=still?1:sm(.58,.7,q),cut=floor-hgt*.4;
+ if(ba>0){c.save();c.globalAlpha=open;c.strokeStyle=C.soft;c.lineWidth=1.25;c.setLineDash([4,4]);c.strokeRect(bx+.5,by+.5,bw,hgt);c.restore();
+  box4=[bx+1,floor,bw-1,hgt*.4];if(fill>0&&(still||carry<0)){c.save();c.fillStyle='#9379e4';c.fillRect(bx+1,floor-hgt*.4*fill,bw-1,hgt*.4*fill);c.restore()}
+  txt('Size requested',bx+bw/2,by-12,fsz,C.soft,open,'center');const va=still?1:sm(.66,.74,q);
+  txt('Declined',bx+bw/2,(by+cut)/2+5,fsz,C.soft,va*(1-off),'center');if(still||carry<0)txt('Approved',bx+bw/2,(cut+floor)/2+5,fsz,'#17151c',va,'center',T,500)}
+ if(a<=0)return null;
+ const main=[...bend(0,lv[3],xa,by)];for(let x=xa+4;x<xb;x+=4)main.push([x,Y(x)]);main.push([xb,by],[bx+bw,by]);
+ const penX=a<1?xa*a:mix(seen,bx+bw,still?1:sm(.48,.6,q));
+ let tip=ink(main,upTo(main,penX));if(b>0)tip=ink([[bx+bw,by],[W,lv[4]]],b);return tip},
+/* 5. execute. The order is dealt out along one trading day; then the pen is the time, and each part goes out when it is reached */
+(q,W,band,time,a,b,still)=>{
+ const {phone,tall,bh,k,lv,gut}=D,N=phone?9:11,mid=lv[4],floor=band.t+bh*.97-20,fs=phone?13:15;
+ const u0=(tall?.07:.25)*W,u1=(tall?.93:.94)*W,cell=(u1-u0)/N,barW=cell*.66,tx=i=>u0+cell*(i+.5),Hm=(floor-mid)*.86;
+ const vol=i=>{const t=Math.abs(2*i/(N-1)-1);return Hm*(.34+.66*Math.pow(t,1.7))*(1-.09*(i%3===1))};
+ const part=i=>vol(i)*.27,area=Array.from({length:N},(_,i)=>part(i)*barW).reduce((s,v)=>s+v,0);
+ /* the approved block, on its way from step 4 or standing on the floor */
+ const bw1=Math.min(tall?.34*W:170,.34*W),fly=!still&&carry>=0&&box4,v=fly?sm(0,1,carry):1,from=fly?box4:[0,0,bw1,0];
+ const bw=mix(from[2],bw1,v),h0=mix(from[3],area/bw1,v),sl=bw/N,bx=mix(from[0]-W,tall?W/2-bw1/2:gut,v),byy=mix(from[1],floor,v)-Math.sin(v*Math.PI)*18*k;
+ const wait=tall?.15:.05,pen=a<1?.04*W*a:mix(.04*W,W*.965,still?1:clamp((q-wait)/(.86-wait))),land=i=>tx(i)-barW*.2;
+ if(a>0||carry>=0){seg([[tall?u0:gut,floor+.5],[u1,floor+.5]],'#4b4658',1,a);
+  for(let i=0;i<N;i++){const g1=still?1:sm(land(i)-cell*1.8,land(i)-cell*.5,pen)*sm(.12,.2,q),h=vol(i)*g1;if(h>0){c.fillStyle='#34303f';c.fillRect(tx(i)-barW/2,floor-h,barW,h)}}
+  const cutIn=still?1:sm(0,.05,q);
+  /* dealt in order, outermost first, so no part ever crosses another. Pale until its time comes */
+  for(let i=0;i<N;i++){const late=tall?1-Math.abs(2*i/(N-1)-1):1-i/(N-1),t=still?1:sm(.03+late*.05,.15+late*.05,q),out=still?1:sm(land(i)-cell*.45,land(i)+cell*.15,pen);
+   const x=mix(bx+i*sl,tx(i)-barW/2,t),w=mix(sl-1.6*cutIn+(cutIn?0:.6),barW,t),h=mix(h0,part(i),t);
+   c.save();c.globalAlpha=1-.58*t*(1-out);c.fillStyle='#9379e4';c.fillRect(x,mix(byy,floor,t)-h,w,h);c.restore()}
+  /* its name goes with it: "Approved" picks up the word "order" on the way */
+  const la=(still?0:1-sm(0,.05,q))*(carry>=0||a>=1?1:0);if(la>0){const wa=wide('Approved',fs,T,500),wo=wide(' order',fs,T,500),e=sm(.35,.8,v),x=bx+bw/2-(wa+wo*e)/2,y=byy-h0/2+5;txt('Approved',x,y,fs,'#17151c',la,'left',T,500);txt(' order',x+wa,y,fs,'#17151c',la*e,'left',T,500)}
+  const lb=still?1:sm(.5,.66,q),lc=still?1:sm(.3,.42,q),ld=still?1:sm(.2,.3,q);
+  if(tall){txt('Everyone else’s trades',W/2,floor-vol(Math.max(0,(N>>1)-Math.ceil(wide('Everyone else’s trades',fs)/2/cell-.2)))-9,fs,C.soft,still?1:sm(.7,.82,q),'center');txt('The order, in parts',W/2,floor+17,fs,'#b9a4ff',ld,'center',T,500);
+   if(W>340){txt(phone?'Open':'Market opens',u0,floor+17,fs,C.soft,a);txt(phone?'Close':'Market closes',u1,floor+17,fs,C.soft,lb,'right')}}
+  else{txt('Everyone else’s trades',u0-4,floor-vol(0)+14,fs,C.soft,lc,'right');txt('The order, in parts',u0-4,floor-part(0)/2+5,fs,'#b9a4ff',ld,'right',T,500);
+   txt('Market opens',u0+cell*.17,floor+19,fs,C.soft,a);txt('Market closes',u1-cell*.17,floor+19,fs,C.soft,lb,'right')}
+  txt('Price',gut,mid-13,fs,C.ink,a,'left',T,500,true)}
+ /* what a single order would have done: one push that falls back to the same level */
+ const H0=(mid-band.t)*(tall?.86:.9),hx0=tx(tall?1:0)-cell*.4,hx1=tx(N-3),hu=clamp((pen-hx0)/(hx1-hx0));
+ if(hu>0){const p=[];for(let i=0;i<=80;i++){const u=i/80,pk=.2;if(u>hu)break;p.push([mix(hx0,hx1,u),mid-H0*(u<pk?sm(0,pk,u):Math.pow(1-(u-pk)/(1-pk),2.2))])}
+  if(p.length>1)seg(p,C.soft,1.5,.9,[5,5]);txt(phone?'If sent all at once':'If sent as one order',mix(hx0,hx1,.2)+(phone?18:26),mid-H0+6,fs,C.soft,still?1:sm(.3,.42,hu))}
+ txt('Sent in parts',u1,mid-(phone?17:20),fs,C.ink,still?1:sm(.72,.86,q),'right',T,500,true);
+ const ripple=x=>{let y=0;for(let i=0;i<N;i++){const age=(pen-land(i))/cell;if(age<=0)continue;const d=(x-tx(i))/(cell*.2);if(Math.abs(d)<2.6)y-=sm(0,.35,age)*Math.exp(-d*d)*((phone?4.5:7)+(phone?5:9)*(1-sm(.35,1.25,age)))}return y};
+ if(a<=0)return null;
+ const main=[[0,mid]],xE=W*.965;for(let x=3;x<xE;x+=3)main.push([x,mid+ripple(x)]);main.push([xE,mid]);
+ let tip=ink(main,upTo(main,pen));if(b>0)tip=ink([[xE,mid],[W,lv[5]]],b);return tip},
+/* 6. manage the position */
+(q,W,band,time,a,b,still)=>{
+ const {phone,tall,bh,k,lv,gut}=D,xs=tall?gut:Math.max(.225*W,gut+wide('Prices have barely reacted',17)+26),xe=tall?W-gut-14:Math.min(.8*W,W-gut-160);
+ const way=tall?[.42,.13,.31,.1,.27,.18]:[.42,.42,.25,.31,.1,.17,.12,.3,.25,.38,.23,.29,.12,.23,.19],fs=phone?14:17,rad=phone?14:20;
+ const xw=tall?0:gut+wide('The position',15,T,500)-24,Y=x=>{const u=clamp((x-xw)/(xe-xw))*(way.length-1),i=Math.min(way.length-2,u|0),t=u-i,p=j=>way[clamp(j,0,way.length-1)],p0=p(i-1),p1=p(i),p2=p(i+1),p3=p(i+2);
+  return band.t+bh*.5*(2*p1+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t*t*t)};
+ const pen=a<1?.04*W*a:mix(.04*W,xe,still?1:clamp(q/.78)),end=still?1:sm(.78,.86,q),rev=still?1:sm(.86,.96,q);
+ /* the reasons are straight: each one is either true or it is not. The first is the one that stops */
+ const names=['Few plants can make them','Demand is rising','Orders are growing','Prices have barely reacted'],n=tall?6:9,step=(xe-xs)/n;
+ if(a>0){names.forEach((s,j)=>{const y=band.t+bh*(tall?.55+j*.14:.55+j*.135),bad=j===0,xt=xe-step;
+   {const ny=tall?y-Math.min(9,bh*.03):y+6;txt(s,gut,ny,fs,C.ink,bad?a*(1-end*.999):a);if(bad&&end>0)txt(s,gut,ny,fs,'#b9a4ff',end)}
+   if(pen>xs){const e=Math.min(pen,xe);seg([[xs,y],[bad?Math.min(e,xt):e,y]],C.soft,1.5,.9);if(bad&&e>xt)seg([[xt,y],[e-(pen>=xe?6:0),y]],C.accent,2.5);
+    for(let i=1;i<=n;i++){const x=xs+i*step,u=clamp((pen-x+1)/14+(still?1:0));if(u<=0||(bad&&i===n))continue;seg([[x,y-(tall?0:6)*u],[x,y+6*u]],C.ink,1.5,.95)}}
+   if(bad){if(end>0){const top=Y(xe)+rad;c.save();c.globalAlpha=end;c.strokeStyle=C.accent;c.lineWidth=2;c.beginPath();c.arc(xe,y,5.5,0,7);c.stroke();c.restore();
+     seg([[xe,y-6],[xe,mix(y-6,top,rev)]],C.accent,1.5)}}
+   const v=tall?[xe-(bad?14:0),y-Math.min(9,bh*.03),'right']:[xe+20,y+6,'left'];
+   txt(bad?'No longer true':'Still true',v[0],v[1],fs,bad?'#b9a4ff':C.soft,end,v[2],T,bad?500:400)});
+  txt('The position',tall?gut:gut,tall?band.t+bh*.055:Y(gut)-18,phone?14:15,C.ink,a*(tall?sm(.1,.25,still?1:q):1),'left',T,500,true)}
+ if(a<=0)return null;
+ const main=[[0,Y(0)]];for(let x=4;x<xe;x+=4)main.push([x,Y(x)]);main.push([xe,Y(xe)]);
+ const tip=ink(main,upTo(main,pen)),y=Y(xe);
+ if(rev>0){c.save();c.globalAlpha=rev;c.strokeStyle=C.ink;c.lineWidth=2;c.beginPath();c.arc(xe,y,rad*(.6+.4*rev),0,7);c.stroke();c.restore();
+  dot(xe,y,4.5+(still?0:Math.sin(time*2.4)*rev),C.ink);
+  if(tall)txt('Position reviewed',xe+rad,y-rad-11,phone?14:17,C.ink,rev,'right',T,500,true);else txt('Position reviewed',xe+rad+14,y+6,17,C.ink,rev,'left',T,500,true)}
+ return rev>=1?null:tip}];
+
+const draw=(i,q,ox,W,band,time,a=1,b=1,still=false)=>{OX=ox;tie=null;c.save();c.translate(ox,0);const tip=DRAW[i](q,W,band,time,a,b,still);c.restore();OX=0;return tip?[tip[0]+ox,tip[1],tip[2]??1]:null};
+
+/* ---------- scroll to steps ---------- */
+/* camera in step widths: holds on a step, then travels, easing at both ends. half(i): the scroll at which it is midway */
+const HOLD=[.6,.5,.6,.64,.6],cam=s=>{const i=Math.floor(s),f=s-i;if(i>=5)return 5;return i+sm(HOLD[i],1,f)},half=i=>i+(1+HOLD[i])/2;
+/* each drawing starts as it slides in and is finished well before the track moves again */
+const qOf=(i,s)=>i===2?clamp((s-1.95)/.52):clamp((s-(i-(i===4?.02:.2)))/(i===3?.62:i===4?.52:.56)),LAST=5.6;
+
+let W=0,H=0,band={t:150,b:625},sd=null,cur=-1;
+function layout(){
+ W=stage.clientWidth;H=stage.clientHeight;const v={};let cap;
+ if(W<=600){cap=H-266;band={t:136,b:cap-22}}
+ else if(W<=860){cap=H-246;band={t:142,b:cap-24}}
+ else{const f=Math.min(clamp(W*.056,40,84),H*.115);v['--h3']=f+'px';cap=H>=760?H-212:H-114-Math.max(f,78);band={t:H>=760?150:126,b:cap-24};v['--ht']=(H>=760?108:92)+'px'}
+ v['--cap']=cap+'px';for(const k of ['--h3','--ht','--cap'])v[k]?stage.style.setProperty(k,v[k]):stage.style.removeProperty(k);
+ build(W,band)}
+function pinned(F){
+ const r=root.getBoundingClientRect(),h=stage.clientHeight,y=r.top+(F.lag||0),p=clamp(-y/Math.max(1,r.height-h)),s=p*LAST,arrive=clamp(1-y/h);
+ sd=s;/* already glides: see PX.lag */
+ const changed=fit(cv,F.dpr),k=W+'x'+H;if(changed||stage.clientWidth!==W||stage.clientHeight!==H||key!=='pin'+k){layout();key='pin'+W+'x'+H}
+ g.setTransform(F.dpr,0,0,F.dpr,0,0);g.clearRect(0,0,W,H);c=g;
+ const cm=cam(sd),cx=Math.round(cm*W*F.dpr)/F.dpr;
+ turnExtra+=((performance.now()-pointer.last<900?pointer.nx*1.5:0)-turnExtra)*F.ease(4);if(Math.abs(turnExtra)<.002)turnExtra=0;
+ drain=sm(.02,.3,sd);
+ carry=cx>3*W?clamp((sd-3.68)/.29):-1;
+ /* state of each step: the flat stretches share the pause between one drawing and the next */
+ const st=[];for(let i=0;i<6;i++)st.push({q:i?qOf(i,sd):.56*sm(.25,1,arrive)+.44*clamp(sd/.38),a:i?0:1,b:0});
+ for(let i=0;i<5;i++){const gg=clamp((sd-(i+(i===3?.6:.56)))/(i===3?.33:.24));st[i].b=clamp(gg*2);st[i+1].a=clamp(gg*2-1)}
+ ride=sd>1+HOLD[1]&&sd<2?cm-1:-1;if(ride>0){st[1].b=Math.min(.99,ride*2.5);st[2].a=0}else if(sd>=2)st[2].a=1;
+ let tip=null;
+ for(let i=0;i<6;i++){const ox=i*W-cx;if(ox>=W||ox<=-W)continue;const t=draw(i,st[i].q,ox,W,band,F.t,st[i].a,st[i].b);if(t&&(st[i].b<1||i===5))tip=t}
+ if(tip)dot(tip[0],tip[1],4.5*tip[2],C.ink);
+ let now=0;while(now<5&&sd>=half(now))now++;
+ btns.forEach((b,i)=>{const from=i?half(i-1):0,to=i<5?half(i):LAST-.1;b.style.setProperty('--f',clamp((sd-from)/(to-from)).toFixed(3))});
+ /* the title and paragraph hold their place and change over halfway through the travel, so there is always exactly one to read */
+ if(now!==cur){if(cur>=0)root.classList.add('set'); /* the first caption is simply there; only later ones change over */
+  cur=now;lis.forEach((l,i)=>{l.classList.toggle('on',i===now);l.classList.toggle('past',i<now)});btns.forEach((b,i)=>i===now?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'))}
+}
+let stillKey='';
+function stillDraw(F){
+ const w=stills[0].clientWidth,h=stills[0].clientHeight,k=w+'x'+h+'x'+F.dpr+(document.fonts?document.fonts.status:'');
+ if(k===stillKey)return;stillKey=k;
+ const b={t:26,b:h-14};build(w,b);key='still';
+ stills.forEach((s,i)=>{fit(s,F.dpr);c=s.getContext('2d');c.setTransform(F.dpr,0,0,F.dpr,0,0);c.clearRect(0,0,w,h);draw(i,1,0,w,b,0,1,D.tall&&i<2?0:1,true)});c=g}
+/* a window too short for a pinned screen (a phone on its side) gets the finished drawings, stacked */
+const probe=root.querySelector('.probe'),want=()=>calm.matches||probe.clientHeight<(probe.clientWidth<=860?620:540)?'still':'pin';
+let mode='';
+function setMode(){
+ mode=want();root.classList.remove('set');root.classList.toggle('pin',mode==='pin');root.classList.toggle('still',mode==='still');
+ lis.forEach(l=>l.classList.remove('on','past'));sd=null;key='';stillKey='';cur=-1;
+ btns.forEach(b=>{b.removeAttribute('aria-current');b.style.removeProperty('--f')})}
+readColors();setMode();calm.addEventListener('change',setMode);
+if(document.fonts)document.fonts.ready.then(()=>{stillKey='';PX.redraw()});
+frame(root,F=>{if(want()!==mode){const at=cur,r=root.getBoundingClientRect(),inside=r.top<innerHeight*.5&&r.bottom>innerHeight*.5;setMode();if(inside&&at>=0)mode==='pin'?scrollTo({top:yFor(at),behavior:'instant'}):lis[at].scrollIntoView()}mode==='pin'?pinned(F):stillDraw(F)});
+
+/* ---------- buttons ---------- */
+const yFor=i=>{const r=root.getBoundingClientRect();return r.top+scrollY+(r.height-stage.clientHeight)*(i+.48)/LAST};
+let timer=0;
+btns.forEach((b,i)=>b.addEventListener('click',()=>{
+ if(mode==='still'){lis[i].scrollIntoView({behavior:'auto'});return}
+ const r=root.getBoundingClientRect(),inside=r.top<=1&&r.bottom>=stage.clientHeight-1;
+ clearTimeout(timer);stage.classList.remove('gone');
+ if(inside&&Math.abs(i-cur)<2){scrollTo({top:yFor(i),behavior:'smooth'});return}
+ stage.classList.add('gone');timer=setTimeout(()=>{scrollTo({top:yFor(i),behavior:'instant'});sd=i+.48;PX.redraw();requestAnimationFrame(()=>stage.classList.remove('gone'))},90)}));
+/* a button focused from outside the pinned stretch brings the stage into place */
+root.querySelector('nav').addEventListener('focusin',e=>{if(mode!=='pin'||!e.target.matches(':focus-visible'))return;const r=root.getBoundingClientRect();
+ if(r.top>1||r.bottom<stage.clientHeight-1)scrollTo({top:yFor(r.top>1?0:5),behavior:'instant'})});
+})();
+
+</script>
+<script>
+(()=>{'use strict';
+const sec=document.getElementById('build');if(!sec||!window.PX)return;
+const {clamp,mix,step,calm,seeded}=PX,NS='http://www.w3.org/2000/svg';
+const q=(s,e=sec)=>e.querySelector(s),pin=q('.pin'),inner=q('.in'),list=q('.cards'),h2=q('h2');
+
+/* When each drawing plays, in screen heights scrolled since the section reached the top.
+   They overlap on purpose: the next one starts while the last is still settling. */
+const RANGE=[[-.5,.55],[.31,1.34],[1.10,0]],OPEN=[-.46,-.02],RISE=1.88;/* 03 ends with the section, see measure() */
+const GW=168,SIDE=56;
+
+const f=n=>Math.round(n*100)/100,pt=p=>f(p[0])+' '+f(p[1]);
+const lp=(a,b,u,v=u)=>[mix(a[0],b[0],u),mix(a[1],b[1],v)];
+const attr=(e,o)=>{for(const k in o)e.setAttribute(k,o[k])};
+const make=(tag,parent,o={})=>{const e=document.createElementNS(NS,tag);attr(e,o);parent.append(e);return e};
+const tint=(a,b,t)=>t<=0?`var(--${a})`:t>=1?`var(--${b})`:`color-mix(in srgb,var(--${b}) ${f(t*100)}%,var(--${a}))`;
+const show=(e,on)=>{e.style.display=on?'':'none'};
+/* steady in the middle, soft at both ends */
+const glide=(a,b,v)=>{const t=clamp((v-a)/(b-a));return .55*t+.45*t*t*(3-2*t)};
+/* a smooth curve through points, sampled n times per span */
+const curve=(P,n,closed)=>{const o=[],L=P.length,at=i=>closed?P[(i+L)%L]:P[clamp(i,0,L-1)];
+ for(let i=0;i<(closed?L:L-1);i++){const a=at(i-1),b=at(i),c=at(i+1),d=at(i+2),k=closed?.36:.5;
+  for(let j=0;j<n;j++){const t=j/n,t2=t*t,t3=t2*t;o.push([0,1].map(z=>(2*t3-3*t2+1)*b[z]+(t3-2*t2+t)*k*(c[z]-a[z])+(-2*t3+3*t2)*c[z]+(t3-t2)*k*(d[z]-b[z])))}}
+ o.push(closed?o[0]:P[L-1]);return o};
+/* the stretch of a timed line between two moments: X are points, T their moments */
+const part=(X,T,a,b)=>{const n=T.length-1;a=Math.max(a,T[0]);b=Math.min(b,T[n]);if(b<=a)return'';
+ const at=(i,v)=>lp(X[i],X[i+1],(v-T[i])/((T[i+1]-T[i])||1));let i=0;while(i<n-1&&T[i+1]<=a)i++;let d='M'+pt(at(i,a));
+ for(i++;i<=n&&T[i]<b;i++)d+='L'+pt(X[i]);return d+'L'+pt(at(Math.min(i,n)-1,b))};
+const tip=(X,T,v)=>{const n=T.length-1;if(v>=T[n])return X[n];if(v<=T[0])return X[0];let i=0;while(T[i+1]<v)i++;return lp(X[i],X[i+1],(v-T[i])/((T[i+1]-T[i])||1))};
+/* a pen stroke as a filled shape, thinning to nothing at each end: from and to are lengths along X */
+const lens=X=>{const L=[0];for(let i=1;i<X.length;i++)L[i]=L[i-1]+Math.hypot(X[i][0]-X[i-1][0],X[i][1]-X[i-1][1]);return L};
+const brush=(X,from,to,w,la,lb,L=lens(X))=>{const n=X.length-1;from=Math.max(0,from);to=Math.min(L[n],to);if(to-from<.5)return'';
+ const half=(to-from)/2;la=Math.min(la,half);lb=Math.min(lb,half);const D=[from,from+la,to-lb,to];for(let i=0;i<=n;i++)if(L[i]>from&&L[i]<to)D.push(L[i]);D.sort((a,b)=>a-b);
+ const Q=[];let i=0,last=-1;for(const d of D){if(d-last<.05)continue;last=d;while(i<n-1&&L[i+1]<d)i++;Q.push([lp(X[i],X[i+1],(d-L[i])/((L[i+1]-L[i])||1)),w/2*Math.min(1,la?(d-from)/la:1,lb?(to-d)/lb:1)])}
+ const A=[],B=[];Q.forEach(([p,h],k)=>{const a=Q[Math.max(0,k-1)][0],b=Q[Math.min(Q.length-1,k+1)][0],x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y)||1;A.push([p[0]-y/l*h,p[1]+x/l*h]);B.push([p[0]+y/l*h,p[1]-x/l*h])});
+ return'M'+A.concat(B.reverse()).map(pt).join('L')+'Z'};
+/* fresh line is violet and cools behind its head */
+const HOT=12,hot=(els,parts,head,len,w)=>els.forEach((e,j)=>{const d=parts.map(([X,T,h=head])=>part(X,T,h-len*(j+1)/HOT,h-len*j/HOT)).join('');show(e,!!d);if(d)attr(e,{d,'stroke-width':w,'stroke-opacity':f(1-(j+.35)/HOT)})});
+
+/* three kinds of evidence, drawn: a page, a pair of price candles, an event. The same marks return as sources in 03. */
+const MARKS={page:'M-8-11H4L8-7V11H-8ZM4-11V-7H8M-4-2H4M-4 3H4',candle:'M-5-11V-7M-5 5V9M-9-7H-1V5H-9ZM5-8V-4M5 8V12M1-4H9V8H1Z',event:'M-9 0A9 9 0 1 1 9 0A9 9 0 1 1-9 0ZM-2.5 0A2.5 2.5 0 1 1 2.5 0A2.5 2.5 0 1 1-2.5 0Z'};
+const Mark=(parent,kind)=>{const m=make('path',parent,{d:MARKS[kind]}),o=make('circle',parent);m.style.fill='var(--bg)';
+ return(p,size,k,r,seen,ink)=>{/* k: 0 is the drawn mark, 1 is the small dot */
+  const s=size*(1-.75*k)*(.6+.4*seen),v=seen*(1-step(.35,.85,k));show(m,v>.01);attr(m,{transform:`translate(${pt(p)}) scale(${f(s)})`,'stroke-width':f(1.5/Math.max(.3,s))});m.style.stroke=ink;m.style.opacity=f(v);
+  const dr=r*step(.3,.9,k)*seen;show(o,dr>.05);attr(o,{cx:f(p[0]),cy:f(p[1]),r:f(dr)});o.style.fill=ink}};
+
+/* ===== 01 ===== one dot branches into evidence; a line gathers the evidence and becomes the card */
+const NET={hub:[.40,.52],hubS:[73,39],
+ big:[[.21,.34],[.15,.82],[.61,.30],[.67,.70],[.06,.17],[.055,.55],[.85,.15],[.945,.50],[.86,.84]],
+ small:[[31,20],[28,60],[112,17],[118,55],[3,11],[6,38],[140,8],[144,43],[140,70]],
+ from:[-1,-1,-1,-1,0,0,2,3,3],r:[7,5.5,8,6.5],kind:['page','candle','event','page','candle'],
+ bend:[.10,-.12,-.10,.10,-.12,.14,-.10,-.14,.12],
+ leaf:[[0,.30,.15],[0,.265,.55],[1,.255,.70],[-1,.375,.15],[-1,.465,.85],[2,.515,.11],[2,.735,.44],[3,.58,.87],[-1,.52,.56],[1,.315,.89],[2,.71,.10],[3,.745,.90]]};
+const Net=c=>{const g=c.art;c.twig=make('path',g);c.lines=make('path',g);
+ c.leaves=NET.leaf.map(()=>make('circle',g));c.dots=NET.r.map(()=>make('circle',g));c.marks=NET.kind.map(k=>Mark(g,k));c.hub=make('circle',g)};
+/* grow 0-1; mx,my fold it into the card */
+const net=(c,F,O,grow,mx,my,born=step(0,.12,grow))=>{
+ const m=(mx+my)/2,ink=tint('ink','soft',m),at=(b,s)=>[mix(F?F.x+b[0]*F.w-O[0]:s[0],s[0],mx),mix(F?F.y+b[1]*F.h-O[1]:s[1],s[1],my)],S=F?F.k:1;
+ const hub=at(NET.hub,NET.hubS),N=NET.big.map((b,i)=>at(b,NET.small[i]));
+ const gr=NET.from.map((p,i)=>p<0?step(.10+i*.025,.46+i*.025,grow):step(.38+(i-4)*.03,.70+(i-4)*.03,grow));
+ const limb=(a,b,bend,v)=>{const k=bend*(1-m),x=(a[0]+b[0])/2-(b[1]-a[1])*k,y=(a[1]+b[1])/2+(b[0]-a[0])*k,q1=lp(a,[x,y],v),q2=lp([x,y],b,v);return`M${pt(a)}Q${pt(q1)} ${pt(lp(q1,q2,v))}`};
+ let d='';gr.forEach((v,i)=>{if(v>.002)d+=limb(NET.from[i]<0?hub:N[NET.from[i]],N[i],NET.bend[i],v)});
+ show(c.lines,!!d);attr(c.lines,{d:d||'M0 0','stroke-width':f(mix(F?F.pen:1.25,1.25,m))});c.lines.style.stroke=ink;
+ c.dots.forEach((e,i)=>{const r=mix(NET.r[i]*S,3.2,m)*step(.86,1,gr[i]);show(e,r>.05);attr(e,{cx:f(N[i][0]),cy:f(N[i][1]),r:f(r)});e.style.fill=ink});
+ c.marks.forEach((k,i)=>k(N[i+4],1.35*S,step(0,.8,m),2.5,step(.84,1,gr[i+4]),ink));
+ let td='';c.leaves.forEach((e,i)=>{const [p,x,y]=NET.leaf[i],a=p<0?hub:N[p],b=at([x,y],p<0?NET.hubS:NET.small[p]),v=F?step(.62+i*.012,.86+i*.012,grow)*(1-step(.25,.8,m)):0,end=lp(a,b,v);
+  if(v>.01)td+=limb(a,b,(i%2?.14:-.14),v);const r=3.2*S*step(.6,1,v);show(e,r>.05);attr(e,{cx:f(end[0]),cy:f(end[1]),r:f(r)});e.style.fill=ink});
+ show(c.twig,!!td);attr(c.twig,{d:td||'M0 0','stroke-width':f(F?F.pen*.62:1)});c.twig.style.stroke=ink;
+ attr(c.hub,{cx:f(hub[0]),cy:f(hub[1]),r:f(mix(13*S,5.5,m)*born)});c.hub.style.fill='var(--accent)'};
+
+/* ===== 02 ===== loose threads go in, three hoops gather them, most are dropped, one line comes out */
+const HOOP=[[.27,.66],[.53,.42],[.77,.20]],SPARE=[0,0,1,1,0,0,1],OUT=.77,IN=.14;
+const THREAD=[
+ {p:[[0,-.96],[.12,-.86],[.24,-.90],[.36,-1]],drop:1},
+ {p:[[0,-.66],[.13,-.30],[.27,-.40],[.40,-.10],[.53,-.20],[.66,-.09],[.77,0]]},
+ {p:[[0,-.36],[.13,-.66],[.27,-.10],[.40,-.40],[.52,-.60],[.62,-.66]],drop:1},
+ {p:[[0,-.04],[.13,.16],[.27,.14],[.40,-.04],[.53,.03],[.66,.07],[.77,0]]},
+ {p:[[0,.28],[.13,-.06],[.27,.40],[.40,.10],[.53,.23],[.66,-.02],[.77,0]]},
+ {p:[[0,.50],[.13,.80],[.27,.52],[.40,.34],[.52,.56],[.63,.70]],drop:1},
+ {p:[[0,.84],[.12,.56],[.24,.84],[.37,1]],drop:1}];
+const tau=u=>IN+(1-IN)*u;
+THREAD.forEach(t=>{t.c=curve(t.p,9);t.T=t.c.map(p=>tau(p[0]));t.end=t.T[t.T.length-1]});
+const Pipe=c=>{const g=c.art;c.back=HOOP.map(()=>make('path',g));
+ c.th=THREAD.map(()=>({case:make('path',g,{'stroke-linecap':'butt'}),line:make('path',g)}));c.hot=Array.from({length:HOT},()=>make('path',g));
+ c.front=HOOP.map(()=>[make('path',g,{'stroke-linecap':'butt'}),make('path',g)]);
+ c.tips=THREAD.map(()=>make('circle',g));c.out=make('path',g);c.head=make('circle',g);
+ for(const e of [...c.back,...c.front.map(x=>x[1])])e.style.stroke='var(--ink)';
+ for(const e of [c.out,...c.hot])e.style.stroke='var(--accent)'};
+/* head and tail run 0-1 along the threads; a shrinks it, b drops it in */
+const pipe=(c,F,O,head,tail,a,b,feed)=>{const spare=f(1-step(.05,.6,a));/* the small drawing keeps four threads and two hoops */
+ const x0=mix(F?F.x-O[0]:0,0,a),w=mix(F?F.w:160,160,a),hh=mix(F?F.h/2:38,38,a),cy=mix(F?F.y+F.h/2-O[1]:40,40,b),S=mix(F?F.k:1,.62,a),pen=mix(F?F.pen:1.25,1.25,a),ink=tint('ink','soft',a),loose=mix(F&&F.k<.7?3.6:6,2.6,a),bare=tint('bg','surface',b);
+ const at=p=>[x0+p[0]*w,cy+p[1]*hh],lit=[];
+ HOOP.forEach(([u,r],i)=>{const v=step(tau(u)-.12,tau(u)+.01,head),X=x0+u*w,ry=mix(r,[.66,.42,.32][i],a)*hh*(.35+.65*v),rx=Math.max(ry*.30,2.6)*v;
+  c.front[i][0].style.stroke=bare;const half=s=>`M${f(X)} ${f(cy-ry)}A${f(rx)} ${f(ry)} 0 0 ${s} ${f(X)} ${f(cy+ry)}`,[k,l]=c.front[i];
+  for(const [e,s] of [[c.back[i],0],[l,1],[k,1]]){show(e,v>.002);attr(e,{d:half(s),'stroke-width':f(e===k?pen+loose:pen*1.15)});if(e!==k)e.style.stroke=ink;e.style.opacity=f(step(0,.35,v)*(i===1?spare:1))}});
+ THREAD.forEach((t,i)=>{const e=c.th[i],own=head-i*.02*(1-head);let X=t.c.map(at),T=t.T;
+  if(feed&&a<=0){const r=feed[i].map(p=>[p[0]-O[0],p[1]-O[1]]);X=[...r.slice(0,-1),...X];T=[...r.slice(0,-1).map((_,j)=>IN*j/(r.length-1)),...T]}
+  const d=part(X,T,Math.max(tail,feed?0:IN),own),gone=t.drop?step(t.end-.02,t.end+.16,own):0;
+  show(e.line,!!d);show(e.case,!!d&&loose>0);if(d){attr(e.case,{d,'stroke-width':f(pen+loose)});attr(e.line,{d,'stroke-width':f(pen)})}
+  e.line.style.stroke=ink;e.case.style.stroke=bare;const keep=SPARE[i]?spare:1;e.line.style.opacity=f((1-.42*gone)*keep);e.case.style.opacity=keep<1?0:1;if(own<T[T.length-1]+.2)lit.push([X,T,own]);
+  const p=tip(X,T,own),k=c.tips[i],alive=(feed?step(0,.03,own):step(IN,IN+.04,own))*(t.drop?1:1-step(tau(OUT)-.03,tau(OUT),own))*keep;
+  const r=(t.drop?mix(4,5,gone):4)*S*alive;show(k,r>.05);attr(k,{cx:f(p[0]),cy:f(p[1]),r:f(r),'stroke-width':f(pen)});
+  k.style.fill=t.drop?tint('accent',b>.5?'surface':'bg',step(.1,.5,gone)):'var(--accent)';k.style.stroke=t.drop?tint('accent','soft',gone):'none'});
+ hot(c.hot,a<1?lit.map(([X,T,h])=>[X,T,h+a*.2]):[],head,.17,f(pen));
+ const o0=at([OUT,0]),o1=at([1,0]),e=lp(o0,o1,clamp((head-tau(OUT))/(1-tau(OUT)))),on=head>tau(OUT);
+ show(c.out,on);attr(c.out,{d:'M'+pt(o0)+'L'+pt(e),'stroke-width':f(mix((F?F.pen:1.25)*1.7,2,a))});
+ const r=mix(8*(F?F.k:1),4.5,a)*step(tau(OUT)-.02,tau(OUT)+.03,head);show(c.head,r>.05);attr(c.head,{cx:f(e[0]),cy:f(e[1]),r:f(r)});c.head.style.fill='var(--accent)'};
+
+/* ===== 03 ===== a page is written by hand: one phrase struck out and replaced, claims tied to their sources */
+const ROW=[-.74,0,.74];
+/* [row, from, to, kind] in writing order */
+const INK=[[0,0,.70,'w'],[1,0,.18,'w'],[1,.24,.42,'x'],[1,.43,.232,'s'],[1,.48,.74,'w'],[2,0,.52,'w']];
+/* [after which piece, row, underline from, to, source height, kind] */
+const TIE=[[0,0,.44,.70,-.74,'page'],[4,1,.50,.74,0,'candle'],[5,2,.26,.52,.74,'event']],SRC=.94;
+/* a scrawl, not letters: ripples, arches and the odd tall or low stroke. [width, points up from the line] */
+const HAND=[[.78,[[0,.14],[.30,.66],[.52,.10]]],[.62,[[0,.20],[.26,.46],[.44,.18]]],[.66,[[0,.12],[.26,.88],[.42,.08]]],[.78,[[0,.14],[.30,.58],[.52,.12]]],[1.1,[[0,.20],[.55,.30]]],[.58,[[0,.12],[.22,.74],[.36,.12]]],
+ [.74,[[0,.1],[.40,1.75],[.36,.06]]],[.62,[[0,.20],[.26,.50],[.44,.14]]],[.84,[[0,.24],[.34,.70],[.30,-.85],[.56,.14]]],[.70,[[0,.12],[.28,.80],[.46,.10]]]];
+/* letters are made for the size at hand, then only stretched */
+const letters=(w,xh,long)=>{const rnd=seeded(412),out=[];let t=0;const adv=xh*1.12,add=(o,len)=>{o.t0=t;t+=len;o.t1=t;out.push(o);return o};
+ INK.forEach(([r,a,b,kind],n)=>{const prev=out[out.length-1];if(prev){const from=prev.to,to=[a,ROW[r]],dist=Math.hypot((to[0]-from[0])*w,(to[1]-from[1])*xh*5);add({kind:'j',from,to:[a,ROW[r]],n},dist/4.6)}
+  if(kind==='s'){const X=curve([[a,-.62],[mix(a,b,.5),-.35],[b,-.52]],10);add({kind,r,n,X,to:[b,ROW[r]]},Math.abs(b-a)*w/1.5);return}
+  let x=a*w;const end=b*w;while(x<end-adv*1.5){const many=long?4+Math.floor(rnd()*6):3+Math.floor(rnd()*3);let P=[],z=0;
+   for(let i=0;i<many;i++){const [wide,L]=HAND[Math.floor(rnd()*HAND.length)];for(const [px,py] of L)P.push([z+px*wide,py]);z+=wide}
+   P.push([z+.1,.06]);let k=adv;if(x+z*k>end-adv*2.5)k=(end-x)/z;if(k<adv*.62)k=adv*.62;
+   const X=curve(P,4).map(p=>[(x+p[0]*k+p[1]*xh*.34)/w,-p[1]]),len=z*k;add({kind,r,n,X,x0:x/w,x1:(x+len)/w,to:[(x+len)/w,ROW[r]]},len);x+=len+adv*.62;t+=adv*.2}});
+ for(const o of out){o.t0/=t;o.t1/=t;if(o.X)o.T=o.X.map((_,i)=>mix(o.t0,o.t1,i/(o.X.length-1)))}
+ const ends=[];out.forEach(o=>{if(o.kind!=='j')ends[o.n]=o.t1});
+ /* underlines start and stop with whole words */
+ const near=(n,v,k)=>out.filter(o=>o.n===n&&o.X).map(o=>o[k]).reduce((p,c)=>Math.abs(c-v)<Math.abs(p-v)?c:p);
+ return{out,ties:TIE.map(([n,,u0,u1])=>[ends[n]-.015,ends[n]+.17,near(n,u0,'x0'),near(n,u1,'x1')])}};
+const PAGES=[letters(1270,25,true),letters(300,14,false),letters(640,16,true)];/* a wide sheet, one with fewer, larger strokes for a narrow card, and one between */
+/* the small drawing is the same page in a plainer hand: a few loose waves a word */
+const WAVE=(()=>{const out=[];let t=0;for(const [r,a,b,kind] of INK){const cuts=kind==='w'&&b-a>.4?[[a,mix(a,b,.42)],[mix(a,b,.42)+.05,b]]:[[a,b]];
+ for(const [u,v] of cuts){const n=Math.max(2,Math.round(Math.abs(v-u)*GW/5.4)),m=n*6,X=kind==='s'?[[a+.012,-.05],[b-.012,.05]]:Array.from({length:m+1},(_,i)=>{const z=i/m;return[mix(u,v,z),-Math.sin(z*n*Math.PI)*(.68+.32*Math.sin(i/6*1.9+u*9))]});
+  const l=Math.abs(v-u);out.push({r,kind,X,t0:t,t1:t+=l});t+=.05}}
+ t-=.05;for(const o of out){o.t0/=t;o.t1/=t;o.T=o.X.map((_,i)=>mix(o.t0,o.t1,i/(o.X.length-1)))}return out})();
+const Doc=c=>{const g=c.art;c.rules=ROW.map(()=>make('path',g));for(const e of c.rules)e.style.stroke='var(--line)';c.tie=TIE.map(()=>make('path',g));c.old=make('path',g);c.pen=make('path',g);c.wOld=make('path',g);c.wPen=make('path',g);c.strike=make('path',g);c.wStrike=make('path',g);c.hot=Array.from({length:HOT},()=>make('path',g));
+ c.fly=make('path',g);c.fly.style.fill='var(--accent)';
+ c.src=TIE.map(t=>Mark(g,t[5]));c.nib=make('rect',g);for(const e of [c.strike,c.wStrike,...c.hot,...c.tie])e.style.stroke='var(--accent)';c.nib.style.fill='var(--accent)'};
+/* w writes the page; a folds it down to the small drawing, whose middle comes to rest at y = end */
+const doc=(c,F,O,w,a,lead,enter,end=40)=>{const D=c.doc||PAGES[0],x0=mix(F?F.x-O[0]:0,2,a),W=mix(F?F.w:GW,GW-4,a),hh=mix(F?F.h/2:34,34,a),cy=mix(F?F.y+F.h/2-O[1]:end,end,a);
+ const S=F?F.k:1,pen=mix(F?F.pen:1.3,1.3,a),ink=tint('ink','soft',a),xh=F?F.xh*mix(1,.36,step(0,.36,a))*mix(1,.6,a):0,row=r=>cy+ROW[r]*hh;
+ const fine=F?1-step(.24,.44,a):0,plain=F?step(.22,.42,a):1,struck=o=>f(1-.42*step(o.t0,o.t1,w));
+ let dw='',dx='',ds='';const lit=[];let nib=[x0,row(0)];
+ if(fine>0)for(const o of D.out){if(w<o.t0)break;const done=w>=o.t1;
+  if(o.kind==='j'){const z=step(o.t0,o.t1,w),p=lp([x0+o.from[0]*W,cy+o.from[1]*hh],[x0+o.to[0]*W,cy+o.to[1]*hh],z);if(!done||o===D.out[D.out.length-1])nib=p;continue}
+  const y=row(o.r),X=o.X.map(p=>[x0+p[0]*W,y+p[1]*xh]),d=part(X,o.T,0,w);
+  if(o.kind==='w')dw+=d;else if(o.kind==='x')dx+=d;else ds+=d;if(w+a*.1<o.t1+.09&&o.kind!=='s')lit.push([X,o.T]);nib=tip(X,o.T,w)}
+ for(const [e,d,v] of [[c.pen,dw,1],[c.old,dx,struck(D.out.find(o=>o.kind==='s'))],[c.strike,ds,1]]){show(e,!!d);if(d)attr(e,{d,'stroke-width':f(e===c.strike?pen*1.3:pen)});e.style.opacity=f(v*fine)}
+ let pw='',px='',ps='';
+ if(plain>0){const amp=mix(F?F.xh*.5:4.8,4.8,a);let now=[x0,row(0)];for(const o of WAVE){if(w<o.t0)break;const y=row(o.r),X=o.X.map(p=>[x0+p[0]*W,y+p[1]*(o.kind==='s'?amp*2:amp)]),d=part(X,o.T,0,w);if(o.kind==='w')pw+=d;else if(o.kind==='x')px+=d;else ps+=d;now=tip(X,o.T,w)}nib=F?lp(nib,now,plain):now}
+ for(const [e,d,v] of [[c.wPen,pw,1],[c.wOld,px,struck(WAVE.find(o=>o.kind==='s'))],[c.wStrike,ps,1]]){show(e,!!d);if(d)attr(e,{d,'stroke-width':f(e===c.wStrike?pen*1.25:pen)});e.style.opacity=f(v*plain)}
+ c.pen.style.stroke=c.old.style.stroke=c.wPen.style.stroke=c.wOld.style.stroke=ink;
+ hot(c.hot,lit,w+a*.1,.085,f(pen));
+ c.rules.forEach((e,i)=>{const v=lead?glide(.0+i*.10,.16+i*.10,lead.sheet):F?glide(i*.05,.12+i*.05,w):0,k=F?1-step(0,.4,a):0;show(e,v>0&&k>0);attr(e,{d:`M${f(x0)} ${f(row(i)+xh*.12)}H${f(x0+.76*W*v)}`,'stroke-width':1});e.style.opacity=f(k)});
+ const fl=lead?brush(lead.X,lead.tail,lead.head,pen*1.25,lead.tail>0?Math.min(260,lead.tail*2):0,0,lead.L):'';show(c.fly,!!fl);if(fl){c.fly.setAttribute('d',fl);if(w<=0)nib=tip(lead.X,lead.L,lead.head)}
+ TIE.forEach(([,r,,,sy],i)=>{const [t0,t1,u0,u1]=D.ties[i],v=F?glide(t0,t1,w):glide([.36,.76,1][i]-.02,[.36,.76,1][i]+.16,w*1.16),big=1-step(0,.5,a),y=row(r)+(F?F.xh*.62*big:0),b=mix(TIE[i][3]+(i>1?.09:.05),u1,big),A=[x0+mix(b,u0,big)*W,y],B=[x0+b*W,y],E=[x0+SRC*W,cy+sy*hh],gap=mix(15*S*1.2,2.4,a);
+  const X=[A];for(let j=0;j<=16;j++){const z=j/16,s=1-z,e=[E[0]-gap,E[1]],h=(e[0]-B[0])*.55;X.push([s*s*s*B[0]+3*s*s*z*(B[0]+h)+3*s*z*z*(e[0]-h)+z*z*z*e[0],s*s*s*B[1]+3*s*s*z*B[1]+3*s*z*z*e[1]+z*z*z*e[1]])}
+  const T=X.map((_,j)=>j?.38+.62*(j-1)/16:0),d=part(X,T,0,v),e=c.tie[i];show(e,!!d);if(d)attr(e,{d,'stroke-width':f(mix(pen*.75,1,a))});
+  c.src[i](E,1.35*S,step(0,.8,a),2.8,step(.82,1,v),ink)});
+ const nw=mix(9*S,2.6,a),nh=mix(9*S,14,a);nib=[nib[0]+(F?6*a:6),mix(nib[1],row(2)-1,F?a:step(.7,1,w))];
+ attr(c.nib,{x:f(nib[0]-nw/2),y:f(nib[1]-nh/2),width:f(nw*enter),height:f(nh*enter),rx:f(mix(4.5*S,1,a))})};
+
+/* ---------- cards ---------- */
+const cards=[...sec.querySelectorAll('.card')].map((li,i)=>({li,i,svg:q('.glyph',li),h3:q('h3',li),p:q('p',li),num:q('.num',li),state:'',key:null,replay:0,made:[]}));
+/* the card's outline: points clockwise from the left end of the top left corner, with their lengths */
+const rim=(W,H)=>{const r=15.5,x0=.5,y0=.5,x1=W-.5,y1=H-.5,P=[],arc=(cx,cy,a)=>{for(let i=0;i<=12;i++){const t=(a+i*7.5)*Math.PI/180;P.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}};
+ arc(x0+r,y0+r,180);arc(x1-r,y0+r,270);P.push([x1,H/2]);arc(x1-r,y1-r,0);arc(x0+r,y1-r,90);P.push([x0,H/2]);P.push(P[0]);
+ const L=lens(P),total=L[L.length-1],at=d=>{d=((d%total)+total)%total;let i=1;while(i<L.length-1&&L[i]<d)i++;return lp(P[i-1],P[i],(d-L[i-1])/((L[i]-L[i-1])||1))};
+ /* a stretch of it, either way around */
+ const run=(a,b)=>{const up=b>=a,D=[];for(let k=-2;k<=2;k++)for(let i=1;i<L.length;i++){const d=L[i]+k*total;if(up?d>a&&d<b:d<a&&d>b)D.push(d)}D.sort((x,y)=>up?x-y:y-x);return[a,...D,b].map(at)};
+ return{total,at,run,right:L[25],low:(L[39]+L[40])/2,foot:[L[33],L[46]],
+  /* six runs that match the six corners of the line around the network */
+  six:(A=>A.flatMap((a,k)=>{const b=k<5?A[k+1]:A[0]+total;return Array.from({length:SIDE},(_,j)=>at(mix(a,b,j/SIDE)))}))([L[6],L[19],L[26],L[33],L[46],L[53]])}};
+
+/* the line that gathers the network: one hand-drawn loop, with the same six runs as the card's outline */
+const lasso=F=>[[-135,90],[-45,45],[0,45],[45,90],[135,45],[180,45]].flatMap(([a,n])=>Array.from({length:SIDE},(_,j)=>{const t=(a+n*j/SIDE)*Math.PI/180,x=Math.cos(t),y=Math.sin(t),e=.58;
+ return[F.x+F.w*(.5+.497*Math.sign(x)*Math.abs(x)**e*(1+.012*Math.sin(t*2+1))),F.y+F.h*(.52+.475*Math.sign(y)*Math.abs(y)**e*(1+.05*Math.sin(t+.6)))]}));
+let G=null,stop=null,lastDrop=-1;
+const measure=()=>{
+ lastDrop=-1;let end=0;const vw=innerWidth,vh=innerHeight,wide=vw>=880;sec.classList.remove('pinned');sec.style.height='';list.style.transform='';
+ const hy=Math.round(clamp(vh*.095,48,88)),gap=parseFloat(getComputedStyle(list).marginTop),ch=list.offsetHeight,rest=hy+h2.offsetHeight+gap;
+ const drop=Math.min(470,vh-clamp(vh*.05,22,46)-rest-ch),pinned=wide&&drop+gap-34>=165;
+ if(pinned){sec.classList.add('pinned');pin.style.setProperty('--hy',hy+'px');/* the row closes up at about the speed of the page, so the next section never catches it */
+  end=RISE+Math.max(.27,drop/vh);sec.style.height=Math.round(rest+ch+vh*(end+.05))+'px'}
+ const base=(pinned?pin:sec).getBoundingClientRect(),cs=getComputedStyle(cards[0].li),pad=parseFloat(cs.paddingLeft)+1,padT=parseFloat(cs.paddingTop)+1;
+ G={pinned,vh,drop,end,pad,padT,cols:wide?3:1};
+ cards.forEach((c,i)=>{const r=c.li.getBoundingClientRect(),W=r.width,H=r.height;c.W=W;c.H=H;c.x=r.left-base.left;c.y=r.top-base.top;
+  c.rim=rim(W,H);c.hL=c.h3.offsetLeft;c.hW=c.h3.offsetWidth;attr(c.edge,{width:f(W),height:f(H)});attr(c.ring,{x:.5,y:.5,width:f(W-1),height:f(H-1),rx:15.5});
+  /* F: where the large drawing lives. Pinned: the space between heading and cards. Stacked: the top of the card. */
+  let F;if(pinned){const top=hy+h2.offsetHeight+18,ib=inner.getBoundingClientRect();F={x:ib.left+parseFloat(getComputedStyle(inner).paddingLeft)-base.left,y:top,w:ib.width,h:rest+drop-20-top}}
+  else F={x:pad-4,y:24,w:Math.min(W-pad-52,680),h:c.h3.offsetTop-24-8};
+  F.k=pinned?clamp(F.h/310,.72,1.1):F.w<420?.5:.62;F.pen=pinned?clamp(F.h/150,1.6,2.1):1.5;
+  const from=-base.left-24,top=rest+drop;/* loose lines come in from the edge of the window */
+  if(i===1&&pinned){F.w-=10;F.y+=4;F.h-=26;
+   c.feed=THREAD.map(th=>{const y=v=>F.y+F.h/2+v*F.h/2,e=[F.x,y(th.c[0][1])],s=[from,y(th.c[0][1]*.92)],dx=e[0]-s[0],k=(th.c[1][1]-th.c[0][1])/(th.c[1][0]-th.c[0][0])*F.h/2/F.w,p1=[s[0]+dx*.4,s[1]],p2=[e[0]-dx*.4,e[1]-dx*.4*k];
+    return Array.from({length:15},(_,j)=>{const z=j/14,o=1-z;return[0,1].map(v=>o*o*o*s[v]+3*o*o*z*p1[v]+3*o*z*z*p2[v]+z*z*z*e[v])})});
+   /* one more line runs under them, turns down beside the card and becomes its outline */
+   c.lead=[[from,top-24]];for(let j=0;j<=12;j++){const q=j/12*Math.PI/2;c.lead.push([c.x+.5-26+26*Math.sin(q),top-24+40*(1-Math.cos(q))])}}
+  else if(i===1){c.feed=null;F.y+=4;F.h-=8}
+  if(i===2){c.doc=PAGES[pinned?0:F.w>520?2:1];if(pinned){F.y+=16;F.h-=40;F.xh=Math.min(F.h*.105,F.w/50)}else{F.y+=10;F.h-=22;F.pen=F.w<420?1.3:1.4;F.xh=Math.min(F.h*.17,F.w/(F.w>520?40:21))}}
+  c.F=F;
+  if(i===0){c.runs=c.rim.six;c.lasso=lasso(F);
+   c.gaps.forEach((set,k)=>set.forEach((e,n)=>{const o=cards[n>>1];if(!pinned&&n>1)return show(e,false);show(e,true);const z=k?-1:0,dx=o.li.offsetLeft-c.li.offsetLeft+z*pad+1,dy=z*padT+1,t=n%2?o.num:o.h3,g=n%2?7:9;
+    attr(e,{x:f(t.offsetLeft+dx-g),y:f(t.offsetTop+dy-4),width:f(t.offsetWidth+g*2),height:f(t.offsetHeight+(n%2?8:2))})}))}
+  c.key=null})};
+
+/* ---------- each card, from its own 0 to 1 ---------- */
+const title=(c,u)=>{c.h3.style.background='';c.h3.style.backgroundPosition=f((1-u)*100)+'% 0'};
+/* one or two pen strokes, or the finished border */
+const outline=(c,d,cold)=>{show(c.ring,d===true);show(c.morph,!!d&&d!==true);if(d===true){c.ring.style.stroke=tint('accent','line',cold);c.ring.style.strokeWidth=f(mix(1.5,1,cold))}else if(d)attr(c.morph,{d})};
+const fall=t=>step(.70,.94,t),SOFT=70;
+const opened=s=>G.pinned?glide(OPEN[0],OPEN[1],s):1,risen=s=>G.pinned?glide(RISE,G.end,s):0;
+/* how far drawing 02 is folded: across, down */
+const fold=t=>[step(.70,.90,t),step(.74,.95,t)];
+const PLAY=[
+ (c,O,t,s)=>{/* the dot starts where the small drawing will end, and the row moves down to make room for it */
+  const up=G.pinned?step(0,.52,opened(s)):1,mx=step(.60,.84,t),my=fall(t);net(c,c.F,O,glide(.15,.54,t),1-up*(1-mx),1-up*(1-my),step(0,G.pinned?.07:.1,t));
+  const j=glide(.44,.64,t),k=step(.94,1,t),o=[O[0]-G.pad,O[1]-G.padT],n=c.lasso.length;
+  /* the line opens underneath before it comes down, so it never crosses a title, and closes under the card */
+  const gap=step(.63,.74,t)*(1-step(.89,.99,t));let d='';
+  if(j>0){const w=mix(c.F.pen*.85,1.5,my),P=c.lasso.map((p,i)=>lp([p[0]-o[0],p[1]-o[1]],c.runs[i],mx,my));
+   if(j<1){const L=j*n,z=Math.floor(L),X=P.slice(0,z+1);X.push(lp(P[z%n],P[(z+1)%n],L-z));d=brush(X,0,1e5,w,0,SOFT)}
+   else if(gap>0){const a=SIDE*(3.5+.5*gap),b=n+SIDE*(3.5-.5*gap),X=[];const at=v=>{const z=Math.floor(v);return lp(P[z%n],P[(z+1)%n],v-z)};X.push(at(a));for(let i=Math.floor(a)+1;i<b;i++)X.push(P[i%n]);X.push(at(b));d=brush(X,0,1e5,w,SOFT*Math.min(1,gap*3),SOFT*Math.min(1,gap*3))}
+   else if(my>=1)d=true;else d=brush([...P,...P.slice(0,4)],0,1e5,w,0,0)}
+  outline(c,d,k);
+  c.li.style.setProperty('--fill',f(step(.86,1,t)));title(c,step(.86,1,t));c.p.style.opacity=f(step(.86,1,t))},
+ (c,O,t)=>{const [a,b]=fold(t),head=mix(G.pinned?0:IN,1,glide(0,.67,t)),leave=step(.54,.72,t),R=c.rim;
+  pipe(c,c.F,O,head,G.pinned?IN*leave:0,a,b,c.feed);
+  /* down the side, along the foot under the threads, up the other side: the top stays open until the drawing is in */
+  const lead=G.pinned?c.lead.map(p=>[p[0]-c.x,p[1]-O[1]+G.padT]).slice(0,-1):[],back=R.total-R.right,X=[...lead,...R.run(0,-(R.total+SOFT))],L=lens(X),l0=lead.length?L[lead.length]:0;
+  const k=clamp(G.pinned?(head-.09)/.85:(head-IN)/(1-IN)/.95),shut=G.pinned?step(.83,.985,t):step(.55,.80,t),drawn=mix(0,l0+back,k)+shut*(R.total-back+SOFT),tail=l0*(G.pinned?leave:0);
+  outline(c,shut>=1?true:brush(X,tail,drawn,1.5,(tail>0||!G.pinned?SOFT:0)*(1-shut),SOFT,L),step(.94,1,t));
+  const foot=clamp((drawn-l0-(R.total-R.foot[1]))/(R.foot[1]-R.foot[0]));/* how far along the bottom edge it is */
+  c.li.style.setProperty('--fill',f(step(0,1,foot)));c.li.style.setProperty('--lid',f(G.pinned?shut:1));c.p.style.opacity=f(step(.15,1,foot));
+  const tx=foot*c.W*1.1-30;if(tx<=0)title(c,0);else if(tx>=c.hW+60)title(c,1);else{const s=tint('ga','gb',clamp(tx/c.hW)),e=step(0,60,tx);c.h3.style.background=`linear-gradient(90deg,${tint('ink','ga',e)},${tint('ink',tx/c.hW>.5?'gb':'ga',e)} ${f(Math.max(0,tx-50))}px,var(--ink) ${f(tx+30)}px)`;c.h3.style.webkitBackgroundClip=c.h3.style.backgroundClip='text'}},
+ (c,O,t,s)=>{const R=c.rim,pinned=G.pinned,q=pinned?(s-RANGE[2][0])/(RISE-RANGE[2][0]):0,up=risen(s);
+  const w=pinned?glide(.15,.98,q)*1.16:glide(.02,.72,t)*1.16,a=pinned?step(0,.78,up):step(.74,.95,t);let lead=null;
+  if(pinned){/* the line that came out of 02 carries on from its dot, still attached, and becomes the first written word */
+   const p=cards[1],F=p.F,[ax,by]=fold((s-RANGE[1][0])/(RANGE[1][1]-RANGE[1][0])),e=[c.F.x-O[0],c.F.y+c.F.h/2*(1+ROW[0])-O[1]],
+    d=[mix(F.x,p.x+G.pad,ax)+mix(F.w,160,ax)-O[0],mix(F.y+F.h/2,p.y+G.drop+G.padT+40,by)-O[1]],y=c.F.y-14-O[1],c1=[d[0]+mix(150,60,ax),y-10],c2=[e[0]-14,y-8];
+   const X=Array.from({length:49},(_,j)=>{const z=j/48,o=1-z;return[0,1].map(v=>o*o*o*d[v]+3*o*o*z*c1[v]+3*o*z*z*c2[v]+z*z*z*e[v])}),L=lens(X),T=L[48];lead={X,L,head:T*glide(0,.16,q),tail:T*step(.17,.34,q),sheet:q*2.2-.1}}
+  doc(c,c.F,O,w,a,lead,lead?1:step(0,.04,t),pinned?40-O[1]+c.y+G.padT:40);
+  /* both sides run down with the writing and meet at the foot; the top closes over the page once it is in */
+  const k=pinned?glide(.06,.90,q):glide(0,.72,t),down=k*(R.total-R.low+SOFT*.6),shut=pinned?step(.80,1,up):1,over=shut*(R.right+SOFT);
+  outline(c,k<=0?false:k>=1&&(shut>=1||!pinned)?true:pinned?brush(R.run(0,-down),0,1e5,1.5*step(0,.16,k),SOFT*(1-shut),SOFT*(1-step(.9,1,k)))+brush(R.run(R.right-over,R.right+down),0,1e5,1.5*step(0,.16,k),SOFT,SOFT*(1-step(.9,1,k)))
+   :brush(R.run(R.right/2+4,-down),0,1e5,1.5,0,SOFT*(1-step(.9,1,k)))+brush(R.run(R.right/2-4,R.right+down),0,1e5,1.5,0,SOFT*(1-step(.9,1,k))),step(.93,1,pinned?up:t));
+  c.li.style.setProperty('--fill',f(step(0,.5,k)));c.li.style.setProperty('--lid',f(shut));c.p.style.opacity=f(step(.50,.95,k));title(c,step(.42,.92,k))}];
+
+const tidy=c=>{for(const k of ['--fill','--lid'])c.li.style.removeProperty(k);c.p.removeAttribute('style');c.h3.removeAttribute('style');show(c.ring,false);show(c.morph,false)};
+const enterState=(c,s)=>{if(c.state===s)return;c.state=s;c.replay=0;tidy(c);c.li.classList.toggle('waiting',s==='wait');c.li.classList.toggle('drawing',s==='draw');
+ if(s==='rest'){c.li.classList.add('done');void c.li.offsetWidth;c.li.classList.add('ready');c.li.setAttribute('data-cursor','card')}
+ else{c.li.classList.remove('done','ready');c.li.removeAttribute('data-cursor')}
+ if(s==='wait'){title(c,0);c.p.style.opacity=0}};
+
+/* ---------- the finished small drawing, and its replay on hover ----------
+   The drawings in section.html (class "still") are this function's output at e = 1. If a drawing changes here, copy it over again. */
+const still=(c,e)=>{const O=[0,0];if(c.i===0)net(c,null,O,e,1,1);if(c.i===1)pipe(c,null,O,mix(IN,1,e),0,1,1,null);if(c.i===2)doc(c,null,O,e,1,null,1)};
+const enter=e=>{if(e.pointerType!=='mouse'||calm.matches)return;const c=cards.find(c=>c.li===e.currentTarget);if(c.state==='rest'&&!c.replay){c.replay=performance.now();PX.redraw()}};
+
+/* ---------- the loop ---------- */
+
+const tick=F=>{
+ /* glides with PX.lag, except while the row closes up: there it must keep pace with the page itself */
+ const top=sec.getBoundingClientRect().top,h=G.vh,lag=G.pinned&&F?(F.lag||0)*(1-step(RISE-.35,RISE-.02,-top/h)):0,s=-(top+lag)/h;let drop=0;
+ if(G.pinned){drop=G.drop*opened(s)*(1-risen(s));if(drop!==lastDrop){list.style.transform=drop?`translateY(${f(drop)}px)`:'';lastDrop=drop}}
+ const maxY=G.pinned?0:document.documentElement.scrollHeight-innerHeight;
+ cards.forEach((c,i)=>{let t,O;const a=RANGE[i][0],b=RANGE[i][1]||G.end;
+  if(G.pinned){t=clamp((s-a)/(b-a));O=[c.x+G.pad,c.y+drop+G.padT]}
+  else{/* builds while its top climbs from near the bottom of the screen to a little past the middle; cards in a row take turns */
+   const y=top+c.y,row=G.cols>1,span=row?Math.max(h*.30,180):Math.max(h*.44,240),col=row?i*.35*span:0,first=h*.95-col,room=y+scrollY-maxY+4,end=Math.max(first-span,room),start=Math.max(first,end+span*.5);t=clamp((start-y)/(start-end));O=[G.pad,G.padT]}
+  if(c.replay&&t>=1){const u=(performance.now()-c.replay)/1300;if(u<1){c.li.classList.add('drawing');still(c,glide(0,1,u))}else{c.replay=0;c.li.classList.remove('drawing')}return}
+  const key=t<=0?'wait':t>=1?'rest':t+':'+drop+':'+s*(G.pinned?1:0);if(key===c.key)return;c.key=key;
+  if(t<=0)return enterState(c,'wait');if(t>=1)return enterState(c,'rest');
+  enterState(c,'draw');PLAY[i](c,O,t,s)})};
+
+/* ---------- set up and take down ---------- */
+const teardown=()=>{if(stop)stop();stop=null;G=null;lastDrop=-1;
+ for(const c of cards){if(c.edge)c.edge.remove();if(c.art)c.art.remove();c.made.forEach(e=>e.remove());c.made=[];c.edge=c.art=null;for(const k of ['--fill','--lid'])c.li.style.removeProperty(k);c.p.removeAttribute('style');c.h3.removeAttribute('style');
+  c.li.classList.remove('done','ready','drawing','waiting');c.li.setAttribute('data-cursor','card');c.state='';c.key=null;c.replay=0;c.li.removeEventListener('pointerenter',enter)}
+ list.style.transform='';sec.classList.remove('live','pinned');sec.style.height=''};
+const setup=()=>{teardown();if(calm.matches)return;
+ try{
+  sec.classList.add('live');
+  cards.forEach((c,i)=>{c.art=make('g',c.svg,{class:'art'});[Net,Pipe,Doc][i](c);
+   c.edge=make('svg',c.li,{class:'edge','aria-hidden':'true'});c.ring=make('rect',c.edge);
+   if(i===0){/* the line passes around the title and the number, never through them */c.gaps=[[c.edge,'build-gap'],[c.svg,'build-gap2']].map(([at,id])=>{const m=make('mask',at,{id,maskUnits:'userSpaceOnUse',x:-3000,y:-3000,width:8000,height:8000});c.made.push(m);make('rect',m,{x:-3000,y:-3000,width:8000,height:8000,fill:'#fff'});return[0,1,2,3,4,5].map(()=>make('rect',m,{rx:6,fill:'#000'}))});c.art.setAttribute('mask','url(#build-gap2)')}
+   c.morph=make('path',c.edge);if(i===0)c.morph.setAttribute('mask','url(#build-gap)');c.morph.style.fill='var(--accent)';show(c.ring,false);show(c.morph,false);
+   c.li.addEventListener('pointerenter',enter)});
+  measure();tick();
+  stop=PX.frame(sec,F=>{try{tick(F)}catch(e){teardown();console.error('build',e)}});PX.redraw();
+ }catch(e){teardown();console.error('build',e)}};
+let timer=0,size=innerWidth+'x'+innerHeight;
+addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{const now=innerWidth+'x'+innerHeight;
+ /* a phone's address bar changes only the height; the stacked layout does not need rebuilding for that */
+ const barOnly=G&&!G.pinned&&innerWidth<880&&now.split('x')[0]===size.split('x')[0];size=now;if(!barOnly)setup()},120)},{passive:true});
+calm.addEventListener('change',setup);
+setup();
+if(document.fonts)document.fonts.ready.then(()=>{if(G){measure();tick();PX.redraw()}});
+})();
+
+</script>
+<script>
+(()=>{'use strict';
+const root=document.getElementById('candles');if(!root)return;
+const cv=root.querySelector('canvas'),own=cv.getContext('2d'),lines=[...root.querySelectorAll('.say p')],{clamp,mix,step,calm,seeded}=PX;if(!own)return;let g=own;
+const INK='#17151c',SOFT='#5f5c69',VIOLET='#6c4fd6',PAPER='#fbfafc',N=63,MID=31,GROUP=21;
+
+/* The story, in screens of scrolling after the section reaches the top. Everything follows from this one number,
+   so scrolling back up plays it backwards. The CSS height is 100vh plus END. */
+const T={draw:[-.55,.22],fold:[.26,.66],back:[.68,1.26],part:[1.44,1.90]},END=2.05;
+const at=(s,[a,b])=>clamp((s-a)/(b-a)),glide=t=>t*t*t*(t*(t*6-15)+10);
+
+/* 63 made-up trading days. The level wanders up and down and ends near where it began. */
+const R=seeded(29),bell=()=>(R()+R()+R()+R()-2)/.58,days=[];
+{let last=0;for(let i=0;i<N;i++){const target=2.7*Math.sin(i/N*Math.PI*2*1.5+.2)-1.1*Math.sin(i/N*Math.PI*2*3.1+.5)+.9*Math.sin(i*.83),open=last+bell()*.12,close=mix(open,target,.42)+bell()*.62;
+ days.push({o:open,c:close,h:Math.max(open,close)+Math.abs(bell())*.42+.08,l:Math.min(open,close)-Math.abs(bell())*.42-.08});last=close}}
+/* the middle day, minute by minute: a walk from its open to its close that touches its high and its low once */
+const PATH=[];{const d=days[MID];d.c=d.o+1.15;d.h=d.c+.52;d.l=d.o-.60;days[MID+1].o=d.c+.05;const e=days[MID+1];e.h=Math.max(e.h,e.o+.1);e.l=Math.min(e.l,e.o-.1);
+ const M=340,key=[[0,d.o],[.10,d.o+.22],[.27,d.l],[.40,d.o+.35],[.50,d.o+.12],[.74,d.h],[.86,d.c-.28],[1,d.c]];let w=0;
+ for(let i=0;i<=M;i++){const t=i/M;let k=0;while(k<key.length-2&&t>key[k+1][0])k++;const [a,b]=[key[k],key[k+1]],q=(t-a[0])/(b[0]-a[0]);w=w*.86+bell()*.055;
+  PATH.push([t,mix(a[1],b[1],q*q*(3-2*q))+w*Math.min(1,Math.sin(Math.PI*q)*1.6+.25*(t>.02&&t<.98?1:0))])}
+ d.h=Math.max(...PATH.map(p=>p[1]));d.l=Math.min(...PATH.map(p=>p[1]))}
+const range=a=>{const h=Math.max(...a.map(d=>d.h)),l=Math.min(...a.map(d=>d.l));return{r:h-l,m:(h+l)/2}};
+const ALL=range(days),DAY=range([days[MID]]),PART=[0,1,2].map(k=>range(days.slice(k*GROUP,(k+1)*GROUP)));
+
+const next=document.getElementById('pods')?.hasAttribute('data-follows');let mode='';
+const setMode=()=>{const m=calm.matches?'still':'on';if(m===mode)return;mode=m;root.classList.toggle('on',m==='on');root.classList.toggle('still',m==='still');PX.redraw()};
+setMode();calm.addEventListener('change',setMode);
+
+const gutter=()=>parseFloat(getComputedStyle(root.querySelector('.note')).paddingLeft);
+const candle=(x,yo,yc,yh,yl,w,up,a)=>{
+ const top=Math.min(yo,yc),h=Math.max(1,Math.abs(yo-yc)),line=clamp(w*.055,1.15,2.5);g.globalAlpha=a;
+ g.strokeStyle=up?VIOLET:INK;g.lineWidth=line;g.beginPath();g.moveTo(x,yh);g.lineTo(x,yl);g.stroke();
+ if(up){g.fillStyle=VIOLET;g.fillRect(x-w/2,top,w,h)}else{g.fillStyle=PAPER;g.fillRect(x-w/2,top,w,h);const i=line/2;g.strokeRect(x-w/2+i,top+i,Math.max(.5,w-line),Math.max(.5,h-line))}
+ g.globalAlpha=1};
+
+/* one frame of the story, on any canvas of the same size */
+function paint(ctx,W,H,s,time){g=ctx;
+ const phone=W<=700,foot=phone?150:140,cy=(H-foot)/2+(phone?18:14),room=(H-foot)*(phone?.72:.74),cx=W/2;
+ const drawn=step(0,1,at(s,T.draw)),fold=glide(at(s,T.fold)),z=at(s,T.back),zoom=glide(z),part=glide(at(s,T.part));
+
+ /* the view: from one day to all of them. Both directions shrink by a steady ratio, as a camera pulling back would */
+ const gut=gutter(),slot0=Math.min(W*.42,230),slot1=(W-2*gut)/N,slot=slot0*(slot1/slot0)**zoom;
+ const k0=room/DAY.r,k1=room/ALL.r,k=k0*(k1/k0)**zoom,q=k0===k1?zoom:(1/k-1/k0)/(1/k1-1/k0),mid=mix(DAY.m,ALL.m,q);
+ /* three columns, on the same grid as the cards */
+ const inner=Math.min(1280,W-2*gut),gap=phone?26:Math.min(120,W*.08),col=(inner-2*gap)/3,slot2=col/GROUP;
+ const place=i=>{const n=Math.floor(i/GROUP),x1=cx+(i-MID)*slot,x2=cx+(n-1)*(col+gap)+(i-n*GROUP-10)*slot2;return mix(x1,x2,part)};
+ const Y=(v,i)=>{const n=PART[Math.floor(i/GROUP)],y1=cy-(v-mid)*k;return part?mix(y1,cy-(v-n.m)*room*.62/n.r,part):y1};
+ const body=mix(slot,slot2,part)*.62;
+
+ /* the other days, from the middle outward */
+ if(z>0)for(let i=0;i<N;i++){if(i===MID)continue;const x=place(i);if(x<-slot||x>W+slot)continue;
+  const n=Math.abs(i-MID),a=step(0,1,clamp((z-.04-n*.0125)/.2));if(a<=0)continue;let {o,c,h,l}=days[i];
+  /* the last day of the chart, and later of each group, is still trading */
+  const live=i===N-1?1:(i+1)%GROUP===0?part:0;if(live){c+=live*(.34*Math.sin(time*1.1+i)+.20*Math.sin(time*2.7+i*2));h=Math.max(h,c+.05);l=Math.min(l,c-.05)}
+  const m=(o+c)/2,e=v=>Y(mix(m,v,a),i);candle(x,e(o),e(c),e(h),e(l),body,c>=o,a)}
+
+ /* the middle day: a line, then a candle */
+ const d=days[MID],x=place(MID),y=v=>Y(v,MID),shut=step(.62,1,fold);
+ if(shut>0)candle(x,y(d.o),y(d.c),y(d.h),y(d.l),Math.max(1,body*shut),true,step(.55,.9,fold));
+ if(fold<1&&drawn>0){const span=mix(W-2*gut-(phone?0:120),0,fold),n=drawn*(PATH.length-1),e=Math.floor(n);
+  g.globalAlpha=1-step(.86,1,fold);g.strokeStyle=VIOLET;g.lineWidth=phone?2:2.75;g.lineJoin=g.lineCap='round';g.beginPath();
+  let px=0,py=0;for(let i=0;i<=Math.min(e+1,PATH.length-1);i++){const last=i>e,r=last?n-e:1,p=PATH[i],b=PATH[Math.max(0,i-1)];px=x+(mix(b[0],p[0],r)-.5)*span;py=y(mix(b[1],p[1],r));i?g.lineTo(px,py):g.moveTo(px,py)}g.stroke();
+  g.fillStyle=VIOLET;g.globalAlpha*=1-step(.1,.5,fold);g.beginPath();g.arc(px,py,phone?4.5:6,0,7);g.fill();g.globalAlpha=1}
+
+ /* what the parts of a candle are, while it is large */
+ const tag=step(.70,1,fold)*(1-step(.02,.20,z));
+ if(tag>0){g.font=`400 ${phone?14:16}px Inter,system-ui,sans-serif`;g.textBaseline='middle';g.globalAlpha=tag;g.lineWidth=1;g.strokeStyle='#bdb8c9';g.fillStyle=SOFT;
+  for(const [word,v,side] of [['High',d.h,1],['Close',d.c,1],['Open',d.o,-1],['Low',d.l,-1]]){const wick=word==='High'||word==='Low',x0=x+side*(wick?10:body/2+10),x1=x+side*(body/2+(phone?26:44));g.beginPath();g.moveTo(x0,y(v));g.lineTo(x1,y(v));g.stroke();g.textAlign=side>0?'left':'right';g.fillText(word,x1+side*8,y(v))}
+  g.globalAlpha=1}
+
+ /* the drawing thins out above the words, so nothing ever runs through them */
+ const e0=H-foot+(phone?6:0);g.save();g.globalCompositeOperation='destination-out';const fade=g.createLinearGradient(0,e0-46,0,e0+6);fade.addColorStop(0,'rgba(0,0,0,0)');fade.addColorStop(1,'#000');g.fillStyle=fade;g.fillRect(0,e0-46,W,H-e0+46);g.restore()}
+
+/* where the 63 candles stand once they have parted, for the section that follows */
+const parted=(W,H,time)=>{const phone=W<=700,foot=phone?150:140,cy=(H-foot)/2+(phone?18:14),room=(H-foot)*(phone?.72:.74),inner=Math.min(1280,W-2*gutter()),gap=phone?26:Math.min(120,W*.08),col=(inner-2*gap)/3,sl=col/GROUP;
+ return days.map((d,i)=>{const n=Math.floor(i/GROUP);let {o,c,h,l}=d;if(i===N-1||(i+1)%GROUP===0){c+=.34*Math.sin(time*1.1+i)+.20*Math.sin(time*2.7+i*2);h=Math.max(h,c+.05);l=Math.min(l,c-.05)}
+  const y=v=>cy-(v-PART[n].m)*room*.62/PART[n].r;return{x:W/2+(n-1)*(col+gap)+(i-n*GROUP-10)*sl,y0:Math.min(y(o),y(c)),y1:Math.max(y(o),y(c)),h0:y(h),h1:y(l),w:sl*.62,r:0,v:c>=o?1:0}})};
+PX.quarter={paint,parted,END,gutter};
+
+PX.frame(root,f=>{
+ const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;PX.fit(cv,f.dpr);own.setTransform(f.dpr,0,0,f.dpr,0,0);own.clearRect(0,0,W,H);
+ const s=mode==='still'?1.35:-(root.getBoundingClientRect().top+f.lag)/innerHeight;paint(own,W,H,s,mode==='still'?0:performance.now()/1000);
+
+ const now=s<T.fold[0]+.24?0:s<T.back[0]+.26?1:next&&s>1.64?3:2;if(next)root.classList.toggle('left',now===3);if(mode==='on')lines.forEach((p,i)=>p.classList.toggle('now',i===now))});
+})();
+
+</script>
+<script>
+/* Three pictures made of the same bars, and the hand-over from the candlesticks. */
+const PODS=(()=>{'use strict';const {clamp,mix,step,calm}=PX,INK='#17151c',VIOLET='#6c4fd6',PAPER='#fbfafc',glide=t=>{t=clamp(t);return t*t*t*(t*(t*6-15)+10)};
+/* one bar of a picture. b: the box {x: left, y: bottom, w, h}. live 0..1 and time set it moving */
+const worth=u=>.40+.16*u,price=(u,m)=>worth(u)+.30*Math.sin(u*7.6+.5+m)*(.55+.45*u);
+const POSE=[
+ /* Frontier: few use it, then everyone does. The early ones are violet */
+ (i,n,b,time,live)=>{const u=i/(n-1),s=1/(1+Math.exp(-(u-.56)*10.5)),e=.36+.13*Math.sin(time*1.1)*live,y0=b.y-b.h*(.035+.93*s);return{x:b.x+b.w*(i+.5)/n,y0,y1:b.y,w:b.w/n*.62,r:0,v:1-step(e-.03,e+.03,u)}},
+ /* Value macro: bars measure the gap between a price and what it is worth. Below worth is violet */
+ (i,n,b,time,live)=>{const u=i/(n-1),p=price(u,live*Math.sin(time*.7)*.9),q=worth(u),lo=Math.min(p,q),hi=Math.max(p,q,lo+.012);return{x:b.x+b.w*(i+.5)/n,y0:b.y-b.h*hi,y1:b.y-b.h*lo,w:b.w/n*.62,r:0,v:step(.004,-.004,p-q)}},
+ /* Social arbitrage: people, and how far something has spread among them */
+ (i,n,b,time,live)=>{const R=Math.min(b.w,b.h)/2*.94,k=Math.sqrt((i+.5)/n),a=i*2.39996,e=.52+.34*Math.sin(time*1.1)*live,d=R*1.77/Math.sqrt(n)*.62,x=b.x+(b.left?R/.94:b.w/2)+R*k*Math.cos(a)*(b.left?1:Math.min(1.35,b.w/b.h)),y=b.y-b.h/2+R*k*Math.sin(a);return{x,y0:y-d/2,y1:y+d/2,w:d,r:1,v:1-step(e-.08,e+.08,k)}}];
+const blend=(a,b,t)=>{const o={};for(const k of ['x','y0','y1','w','r','v'])o[k]=mix(a[k],b[k],t);o.h0=mix(a.h0??a.y0,b.h0??b.y0,t);o.h1=mix(a.h1??a.y1,b.h1??b.y1,t);return o};
+const bar=(g,o,al=1)=>{const h=Math.max(1,o.y1-o.y0),line=clamp(o.w*.09,1.15,2),r=Math.min(o.w,h)/2*o.r;
+ const box=(x,y,w,h,r)=>{g.beginPath();r>.3?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h)};
+ if(o.h0<o.y0-.5||o.h1>o.y1+.5){g.globalAlpha=al;g.strokeStyle=o.v>.5?VIOLET:INK;g.lineWidth=line;g.beginPath();g.moveTo(o.x,o.h0);g.lineTo(o.x,o.h1);g.stroke()}
+ if(o.v<1){g.globalAlpha=al;box(o.x-o.w/2+line/2,o.y0+line/2,Math.max(.5,o.w-line),Math.max(.5,h-line),r);g.fillStyle=PAPER;g.fill();g.globalAlpha=al*(1-o.v);g.strokeStyle=INK;g.lineWidth=line;g.stroke()}
+ if(o.v>0){g.globalAlpha=al*o.v;box(o.x-o.w/2,o.y0,o.w,h,r);g.fillStyle=VIOLET;g.fill()}g.globalAlpha=1};
+/* the line that belongs to a picture: the ground, or what the price is worth */
+const rule=(g,kind,b,al,w=1.5)=>{if(al<=0||kind===2)return;g.globalAlpha=al;g.strokeStyle=INK;g.lineWidth=w;g.lineCap='round';g.beginPath();if(kind===0){g.moveTo(b.x,b.y);g.lineTo(b.x+b.w*al,b.y)}else{g.moveTo(b.x,b.y-b.h*worth(0));g.lineTo(b.x+b.w*al,b.y-b.h*worth(al))}g.stroke();g.globalAlpha=1};
+/* run(end, layout, draw): draw(g,W,H,s,time,f) with s in screens since the candlesticks stopped */
+const run=(end,layout,draw,id='pods',before=(g,W,H,s,time)=>PX.quarter.paint(g,W,H,PX.quarter.END+s,time))=>{const root=document.getElementById(id),cv=root.querySelector('canvas'),g=cv.getContext('2d');let mode='',size='';
+ const set=()=>{const m=calm.matches?'still':'on';if(m===mode)return;mode=m;size='';root.classList.toggle('on',m==='on');root.classList.toggle('still',m==='still');root.style.height=m==='on'?`calc(${end*100}vh + 100svh)`:'';PX.redraw()};set();calm.addEventListener('change',set);
+ if(document.fonts)document.fonts.ready.then(()=>{size='';PX.redraw()});
+ PX.frame(root,f=>{const W=cv.clientWidth,H=cv.clientHeight,top=root.getBoundingClientRect().top,on=mode==='on';if(!W)return;
+  if(on){const live=top<=.5;root.classList.toggle('live',live);if(!live)return}
+  if(size!==W+'x'+H){size=W+'x'+H;layout(W,H)}
+  PX.fit(cv,f.dpr);g.setTransform(f.dpr,0,0,f.dpr,0,0);g.clearRect(0,0,W,H);const s=on?-(top+f.lag)/innerHeight:end,time=on?performance.now()/1000:0;
+  if(s<0)before(g,W,H,s,time);draw(g,W,H,s,time,f,on)})};
+return{POSE,blend,bar,rule,run,glide}})();
+
+</script>
+<script>
+
+(()=>{'use strict';
+const {POSE,blend,bar,rule,run,glide}=PODS,{clamp}=PX,root=document.getElementById('pods'),li=[...root.querySelectorAll('li')],head=root.querySelector('.head .in');
+let box=[];const hot=[0,0,0];let over=-1;
+const layout=(W,H)=>{const phone=W<=700,gut=PX.quarter.gutter(),inner=Math.min(1280,W-2*gut),x0=(W-inner)/2;
+ if(phone){const y0=head.parentElement.offsetTop+head.offsetHeight+22,rh=(H-y0-14)/3;box=[0,1,2].map(i=>{const th=li[i].offsetHeight,h=Math.max(44,Math.min(120,rh-th-22)),y=y0+i*rh+h;Object.assign(li[i].style,{left:x0+'px',top:y+8+'px',width:inner+'px'});return{x:x0,y,w:inner,h,left:true,hit:[0,y0+i*rh,W,rh]}})}
+ else{const gap=Math.min(120,W*.08),col=(inner-2*gap)/3,y=H*.67,h=Math.min(H*.36,col*1.05,340);box=[0,1,2].map(i=>{const x=x0+i*(col+gap);Object.assign(li[i].style,{left:x+'px',top:y+30+'px',width:col+'px'});return{x,y,w:col,h,hit:[x,y-h,col,h+150]}})}};
+root.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=root.querySelector('.pin').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;over=box.findIndex(({hit:[a,b,w,h]})=>x>a&&x<a+w&&y>b&&y<b+h)});root.addEventListener('pointerleave',()=>over=-1);
+/* phones: the groups have to pass each other to reach their rows, so they go nearly together and the words wait */
+const start=i=>.16+i*(innerWidth<=700?.05:.26),say=i=>innerWidth<=700?.62+i*.16:start(i)+.24;
+/* when the ending follows, the words leave first and the pictures stay for it to pick up */
+const ends=!!document.getElementById('end'),END=ends?1.8:1.36;
+PX.pods={pieces:(W,H,time)=>{if(!box.length)layout(W,H);return Array.from({length:63},(_,i)=>POSE[i/21|0](i%21,21,box[i/21|0],time,hot[i/21|0]))},rules:(g,al)=>box.forEach((b,k)=>rule(g,k,b,al))};
+run(END,layout,(g,W,H,s,time,f,on)=>{
+ const here=!on||!ends||s<1.46;head.classList.toggle('now',s>.22&&here);li.forEach((l,i)=>l.classList.toggle('now',s>say(i)&&here));if(s<0)return;
+ const C=on?PX.quarter.parted(W,H,time):null;
+ for(let k=0;k<3;k++){hot[k]+=((over===k&&on?1:0)-hot[k])*f.ease(5);const t0=start(k);rule(g,k,box[k],glide((s-t0-.22)/.32));
+  for(let i=0;i<21;i++){const p=POSE[k](i,21,box[k],time,hot[k]);bar(g,C?blend(C[k*21+i],p,glide((s-t0-i*.006)/.42)):p)}}});
+})();
+
+</script>
+<script>
+/* The ending: the 63 bars and dots of the three pods become the bricks of the logo. */
+(()=>{'use strict';
+const {run,glide}=PODS,{clamp,mix,step,MARK,pointer}=PX,root=document.getElementById('end'),talk=root.querySelector('.fade');
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),PAPER=hex('#fbfafc'),VIOLET=hex('#6c4fd6'),rgb=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(mix(v,b[i],t)))})`;
+/* the faces of the logo as four-sided shapes (corners from top left, clockwise), cut across their longer side into 63 bricks */
+const face=(n,...p)=>({p,c:hex(MARK[n][1])});
+const FACES=[face(4,[22,28],[34,28],[34,92],[22,92]),face(4,[34,80],[70,80],[70,92],[34,92]),face(7,[30,8],[78,8],[78,20],[30,20]),face(7,[66,20],[78,20],[78,72],[66,72]),face(0,[34,28],[40,22],[40,74],[34,80]),face(1,[70,80],[76,74],[76,86],[70,92]),face(2,[28,22],[40,22],[34,28],[22,28]),face(3,[40,74],[76,74],[70,80],[34,80]),face(5,[78,8],[84,2],[84,66],[78,72]),face(6,[36,2],[84,2],[78,8],[30,8])];
+const BRICKS=(()=>{const size=f=>{const [a,b,c,d]=f.p;return Math.abs((a[0]-c[0])*(b[1]-d[1])-(b[0]-d[0])*(a[1]-c[1]))/2},all=FACES.reduce((s,f)=>s+size(f),0),want=FACES.map(f=>size(f)/all*63),n=want.map(v=>Math.max(1,Math.floor(v)));
+ while(n.reduce((a,b)=>a+b)<63){let k=0;want.forEach((v,i)=>{if(v-n[i]>want[k]-n[k])k=i});n[k]++}while(n.reduce((a,b)=>a+b)>63)n[n.indexOf(Math.max(...n))]--;
+ const at=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t)],out=[];
+ FACES.forEach((f,i)=>{const [a,b,c,d]=f.p,wide=Math.hypot(b[0]-a[0],b[1]-a[1])>Math.hypot(d[0]-a[0],d[1]-a[1]);for(let k=0;k<n[i];k++){const t=k/n[i],u=(k+1)/n[i];out.push({c:f.c,p:wide?[at(a,b,t),at(a,b,u),at(d,c,u),at(d,c,t)]:[at(a,d,t),at(b,c,t),at(b,c,u),at(a,d,u)]})}});
+ return out.map(o=>({...o,x:o.p.reduce((s,q)=>s+q[0],0)/4,y:o.p.reduce((s,q)=>s+q[1],0)/4}))})();
+let L,order=null,lean=0,rise=0;
+const layout=(W,H)=>{const phone=W<=700,gut=PX.quarter.gutter(),inner=Math.min(1280,W-2*gut),x1=(W+inner)/2;order=null;
+ if(phone){const top=56,h=Math.min(H-talk.offsetHeight-max(48,H*.07)-top-44,W*1.05);L={k:h/90,x:gut,y:top}}
+ else{const h=Math.min(H*.66,inner*.42),k=h/90;L={k,x:x1-62*k-inner*.04,y:(H-h)/2}}};
+const max=Math.max,spot=p=>[L.x+(p[0]-22)*L.k,L.y+(p[1]-2)*L.k];
+/* a shape with softened corners; with the full radius a square becomes a dot */
+const shape=(g,p,r)=>{g.beginPath();if(r<.4){p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q))}else{const m=[(p[0][0]+p[3][0])/2,(p[0][1]+p[3][1])/2];g.moveTo(...m);for(let i=0;i<4;i++)g.arcTo(...p[i],...p[(i+1)%4],r)}g.closePath()};
+/* reached with the keyboard before it has appeared: go to it */
+talk.addEventListener('focusin',()=>{if(!talk.classList.contains('now')&&root.classList.contains('on'))document.getElementById('contact').scrollIntoView({behavior:'instant'})});
+const FLY=[.10,.52],SPREAD=.36;
+run(1.3,layout,(g,W,H,s,time,f,on)=>{
+ talk.classList.toggle('now',s>.74);if(s<0)return;
+ const done=on?step(.985,1.03,s):1;
+ if(done<1){const from=PX.pods.pieces(W,H,time);
+  /* left goes to left and right to right, so few paths cross. Fixed once per layout */
+  if(!order){const a=from.map((o,i)=>i).sort((i,j)=>from[i].x-from[j].x),b=BRICKS.map((o,i)=>i).sort((i,j)=>BRICKS[i].x-BRICKS[j].x||BRICKS[i].y-BRICKS[j].y);order=[];a.forEach((i,k)=>order[i]=b[k])}
+  PX.pods.rules(g,1-step(.02,.16,s));
+  from.forEach((o,i)=>{const b=BRICKS[order[i]],t=glide((s-FLY[0]-SPREAD*(1-(b.y-2)/90))/FLY[1]),cx=o.x,cy=(o.y0+o.y1)/2,hw=o.w/2,hh=max(.5,(o.y1-o.y0)/2),to=b.p.map(spot),tx=spot([b.x,b.y]);
+   const away=Math.sin(Math.PI*t),turn=away*(tx[0]>cx?.32:-.32)*(.7+.6*(i*7%10)/10),z=glide(t*1.55),ca=Math.cos(turn),sa=Math.sin(turn),X=mix(cx,tx[0],t),Y=mix(cy,tx[1],t)-away*H*.05;
+   const p=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map((q,j)=>{const x=mix(q[0],to[j][0]-tx[0],z),y=mix(q[1],to[j][1]-tx[1],z);return[X+x*ca-y*sa,Y+x*sa+y*ca]});
+   const r=Math.min(hw,hh)*o.r*(1-clamp(t*1.6)),base=PAPER.map((v,j)=>mix(v,VIOLET[j],o.v)),line=clamp(o.w*.09,1.15,2),edge=(1-o.v)*(1-step(.15,.75,t));
+   shape(g,p,r);g.fillStyle=rgb(base,b.c,clamp(t*1.25));g.fill();if(t>.8){/* closes the seams between settled bricks */g.globalAlpha=step(.8,1,t);g.strokeStyle=g.fillStyle;g.lineWidth=.9;g.stroke();g.globalAlpha=1}if(edge>.01){g.globalAlpha=edge;g.strokeStyle='#17151c';g.lineWidth=line;g.stroke();g.globalAlpha=1}})}
+ /* whole, its two parts sit at two depths and shift a little with the pointer */
+ if(done>0){const go=on&&pointer.active?1:0;lean+=(pointer.nx*go-lean)*f.ease(4);rise+=(pointer.ny*go-rise)*f.ease(4);g.globalAlpha=done;
+  MARK.map((m,i)=>[m,i]).sort((a,b)=>(b[1]>4)-(a[1]>4)).forEach(([m,i])=>{const d=(i>4?-1:1)*L.k*.55*done;g.beginPath();m[0].split(' ').forEach((q,j)=>{const [x,y]=spot(q.split(',').map(Number));j?g.lineTo(x+lean*d,y-rise*d):g.moveTo(x+lean*d,y-rise*d)});g.closePath();g.fillStyle=m[1];g.fill()});g.globalAlpha=1}
+},'end',(g,W,H,s,time)=>{PX.pods.rules(g,1);for(const o of PX.pods.pieces(W,H,time))PODS.bar(g,o)});
+})();
+
+</script>
+<script>
+/* Solid arrow: a pointer with real depth, seen from a different side wherever it is on the screen.
+   Everything drawn is a function of position and of what is under the pointer. No trails, no lag. */
+(()=>{'use strict';
+const {clamp,mix}=PX,NS='http://www.w3.org/2000/svg',RAD=Math.PI/180;
+const PRESS='a[href],button:not(:disabled),summary,label[for],[role=button],input[type=button]:not(:disabled),input[type=submit]:not(:disabled),input[type=reset]:not(:disabled),input[type=checkbox]:not(:disabled),input[type=radio]:not(:disabled)';
+const FIELD='input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio]),textarea,select,[contenteditable]:not([contenteditable=false])';
+/* the arrow: tip, lower left, notch, right. Symmetrical about its own axis. */
+const T=[0,0],L=[0,24],N=[7.3,18],R=[17,17];
+const f=n=>Math.round(n*100)/100;
+const poly=(...p)=>'M'+p.map(q=>f(q[0])+' '+f(q[1])).join('L')+'Z';
+const FACE=poly(T,L,N,R);
+const el=(tag,at,parent)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(parent)parent.appendChild(e);return e};
+const set=(e,k,v)=>{v=String(v);if(e.getAttribute(k)!==v)e.setAttribute(k,v)};
+
+/* A value that follows its target exactly, except right after a change of state (key), when the jump is eased
+   away. So position never lags, and state changes are still soft. */
+const soft=()=>{let key=null,shown=null,res=null,rate=16;
+ const fn=(target,k,nk,r)=>{if(key!==null&&nk!==key){res=target.map((v,i)=>shown[i]-v);rate=r}res||=target.map(()=>0);key=nk;
+  const s=1-k(rate);res=res.map(v=>Math.abs(v*s)<.04?0:v*s);return shown=target.map((v,i)=>v+res[i])};
+ fn.moving=()=>!!res&&res.some(v=>v);fn.reset=()=>{key=shown=res=null};return fn};
+
+/* ------------------------------------------------------------------ the arrow
+   The white face is an ordinary pointer and its tip is the exact hot spot. Behind it is a block, drawn in the logo's
+   violets, running back toward a point below the middle of the screen (or of the card under the pointer). Because that
+   point is always below, the depth never closes up: in the middle you look at the underside, and moving sideways
+   swings one flank or the other into view. Nothing is ever drawn above the tip. */
+function solid(svg){
+ const join={'stroke-linejoin':'round','stroke-linecap':'round'};
+ /* the outline of the whole block: a pale rim (only over filled controls), then ink, then flat faces with no seams */
+ const rim=el('path',{...join,fill:'none',stroke:'#ffffff','stroke-width':6.6,visibility:'hidden'},svg);
+ const ink=el('path',{...join,fill:'#17151c',stroke:'#17151c','stroke-width':2.7},svg);
+ const walls=[0,1,2].map(()=>el('path',{...join,'stroke-width':.5},svg));
+ el('path',{...join,fill:'#ffffff',stroke:'#ffffff','stroke-width':.3,d:FACE},svg);
+ /* each edge with its outward normal and its color from the logo */
+ const EDGES=[[T,L,-1,0,'#9d82f0'],[L,N,.63,.77,'#5a3fc4'],[N,R,.1,.99,'#8b6ff2'],[R,T,.71,-.71,'#bba7ff']];
+ const E=soft();let card=null,was=false;
+ return{moving:E.moving,reset(){E.reset();card=null;was=false},
+  draw(s,k){
+   const box=s.card||s.chart,boxEl=s.cardEl||s.chartEl;let a=22*RAD,deep=8;
+   if(!s.calm){
+    /* u: -1 at the right edge, 1 at the left. v: 0 at the top, 1 at the bottom, where the point is nearest. */
+    const u=clamp(((box?box.left+box.width/2:s.w/2)-s.x)/((box?box.width:s.w)/2),-1,1),
+     v=clamp((s.y-(box?box.top:0))/(box?box.height:s.h));
+    a=Math.sin(u*Math.PI/2)*(u>0?66:48)*mix(.8,1.1,v)*RAD;deep=mix(8,13,Math.abs(u)**1.5)+mix(1.5,0,v)}
+   if(s.press)deep=box?Math.max(11,deep):s.calm?14:Math.max(16,deep*1.35);if(s.down)deep=2;
+   const state=s.press+'|'+s.down+'|'+(boxEl?s.id(boxEl):0),rate=s.down?43:was?19:boxEl!==card?12:16;
+   const [ex,ey]=E([Math.sin(a)*deep,Math.cos(a)*deep],k,state,rate);card=boxEl;was=s.down;
+   /* the walls that face us, farthest first */
+   const far=e=>(e[0][0]+e[1][0])*ex+(e[0][1]+e[1][1])*ey,seen=EDGES.filter(e=>e[2]*ex+e[3]*ey>.02).sort((p,q)=>far(p)-far(q));
+   let all=FACE;
+   walls.forEach((w,i)=>{const e=seen[i];if(!e)return set(w,'d','');const[P,Q]=e,d=poly(P,Q,[Q[0]+ex,Q[1]+ey],[P[0]+ex,P[1]+ey]);all+=d;set(w,'fill',e[4]);set(w,'stroke',e[4]);set(w,'d',d)});
+   set(ink,'d',all);set(rim,'d',s.filled?all:'');
+   /* never "visible": that would show through a hidden parent */
+   set(rim,'visibility',s.filled?'inherit':'hidden');
+  }};
+}
+
+/* ------------------------------------------------------------------ shared plumbing */
+function make(name,build){
+ let live=null;
+ const stop=()=>{if(!live)return;const l=live;live=null;l.ac.abort();l.off();l.root.remove();document.documentElement.classList.remove('pxc','pxc-on')};
+ const start=()=>{
+  if(live||!matchMedia('(hover:hover) and (pointer:fine)').matches||matchMedia('(forced-colors: active)').matches)return;
+  const html=document.documentElement,root=document.createElement('div');root.id='pxc';root.setAttribute('aria-hidden','true');
+  const svg=el('svg',{focusable:'false'},root);document.body.appendChild(root);html.classList.add('pxc');
+  const view=build(svg),ac=new AbortController(),o={signal:ac.signal,capture:true,passive:true};
+  const ids=new WeakMap();let nid=0;
+  const s={x:0,y:0,w:innerWidth,h:innerHeight,press:false,down:false,card:null,chart:null,cardEl:null,chartEl:null,field:false,filled:false,calm:false,
+   id:n=>{if(!ids.has(n))ids.set(n,++nid);return ids.get(n)}};
+  let target=null,control=null,shown=false,has=false,canSelect=false,selecting=false,stale=false;
+  const hide=()=>{if(!shown&&!html.classList.contains('pxc-on'))return;shown=false;root.style.visibility='hidden';html.classList.remove('pxc-on');view.reset()};
+  const move=()=>{svg.style.transform=`translate3d(${s.x}px,${s.y}px,0)`};
+  const look=()=>{const t=target&&target.closest?target:document.body;
+   s.field=!!t.closest(FIELD);const hit=s.field?null:t.closest(PRESS);s.press=!!hit;
+   if(hit!==control){control=hit;const c=hit&&getComputedStyle(hit);s.filled=!!c&&(c.backgroundImage!=='none'||!/^(transparent|rgba\(.*, 0\))$/.test(c.backgroundColor))}
+   s.cardEl=t.closest('[data-cursor=card]');s.chartEl=t.closest('[data-cursor=chart]')};
+  const paint=k=>{try{
+    if(!has||selecting)return;
+    html.classList.add('pxc-on');
+    if(s.field){if(shown){shown=false;root.style.visibility='hidden';view.reset()}return}
+    s.w=html.clientWidth;s.h=innerHeight;s.calm=PX.calm.matches;
+    s.card=s.cardEl&&s.cardEl.getBoundingClientRect();s.chart=s.chartEl&&s.chartEl.getBoundingClientRect();
+    move();view.draw(s,s.calm?()=>1:k);
+    if(!shown){shown=true;root.style.visibility='visible'}
+   }catch(e){stop();console.error('cursor',e)}};
+  const still=()=>0;
+  const on=(t,type,fn)=>t.addEventListener(type,fn,o);
+  const at=e=>{s.x=e.clientX;s.y=e.clientY;target=e.target;has=true;look()};
+  on(window,'pointermove',e=>{
+   if(e.pointerType==='touch'){has=false;hide();return}
+   at(e);
+   if(!(e.buttons&1)){s.down=false;canSelect=false;selecting=false}
+   else if(canSelect&&!selecting){const sel=getSelection();if(sel&&!sel.isCollapsed){selecting=true;hide()}}
+   paint(still)});
+  on(window,'pointerdown',e=>{
+   if(e.pointerType==='touch'){has=false;hide();return}
+   at(e);if(e.button===0){s.down=true;canSelect=!s.press&&!s.field}paint(still);PX.redraw()});
+  const up=e=>{if(e.pointerType==='touch')return;s.down=false;canSelect=false;const was=selecting;selecting=false;if(was)at(e);paint(still);PX.redraw()};
+  on(window,'pointerup',up);
+  on(window,'pointercancel',()=>{s.down=false;has=false;hide()});
+  on(window,'dragstart',()=>{s.down=false;has=false;hide()});
+  on(window,'contextmenu',()=>{s.down=false;canSelect=false;paint(still)});
+  const gone=()=>{has=false;s.down=false;selecting=false;hide()};
+  on(html,'pointerleave',e=>{if(e.target===html)gone()});on(window,'blur',e=>{if(e.target===window)gone()});
+  on(window,'scroll',()=>{stale=true;PX.redraw()});
+  on(window,'resize',()=>{stale=true;PX.redraw()});
+  /* the page can change under a mouse that is not moving: a card becomes ready, a control appears or is switched off */
+  const again=()=>{stale=true;PX.redraw()};
+  on(window,'pointerover',e=>{if(e.pointerType!=='touch')again()});
+  const watch=new MutationObserver(again);watch.observe(document.body,{subtree:true,attributes:true,attributeFilter:['data-cursor','disabled']});
+  const off=PX.frame(root,q=>{
+   if(!has||selecting)return;
+   if(stale){stale=false;target=document.elementFromPoint(s.x,s.y)||document.body;look()}
+   else if(!view.moving())return;
+   paint(q.ease)});
+  live={ac,off:()=>{off();watch.disconnect()},root};
+  /* if the mouse was just here (a switch made by click), carry on from the same spot */
+  if(PX.pointer.active){s.x=PX.pointer.x;s.y=PX.pointer.y;target=document.elementFromPoint(s.x,s.y);has=true;look();paint(still)}
+ };
+ return{name,start,stop};
+}
+PX.cursors.solid=make('Solid arrow',solid);
+})();
+
+</script>
+<script>
+if(PX.cursors.solid)PX.cursors.solid.start();
+</script>
+</body>
+</html>

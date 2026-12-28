@@ -1,0 +1,15 @@
+#pods{position:relative}
+#pods h2{font-weight:500;font-size:clamp(32px,4.2vw,64px);line-height:1.04;letter-spacing:-.035em}
+#pods .lead{color:var(--soft);font:400 17px/1.5 var(--text);max-width:34em;text-wrap:pretty}
+#pods h3{font-weight:500;letter-spacing:-.03em}
+#pods li p{color:var(--soft);font:400 17px/1.5 var(--text);text-wrap:pretty}
+/* it lies over the last screen of the candlesticks, so it must be see-through until it takes over */
+#pods.on{margin-top:-100vh;margin-top:-100svh;background:none;box-shadow:none;pointer-events:none}#pods.on.live{pointer-events:auto}
+/* on.live: this section has taken over from the candlesticks, on the very frame where they stop */
+#pods.on .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;visibility:hidden}
+#pods.on.live .pin{visibility:visible;background:var(--bg)}
+#pods .pin{position:relative}
+#pods.still .pin{height:max(100vh,640px)}
+#pods canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pods .fade{opacity:0;transform:translateY(10px);transition:opacity .3s ease-out,transform .3s ease-out}
+#pods .fade.now,#pods.still .fade{opacity:1;transform:none}
