@@ -6,10 +6,11 @@
 /* it lies over the last screen of the candlesticks, so it must be see-through until it takes over */
 #pods.on{margin-top:-100vh;margin-top:-100svh;background:none;box-shadow:none;pointer-events:none}#pods.on.live{pointer-events:auto}
 /* on.live: this section has taken over from the candlesticks, on the very frame where they stop */
-#pods.on .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;visibility:hidden}
-#pods.on.live .pin{visibility:visible;background:var(--bg)}
+#pods.on .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;opacity:0}
+/* Hidden Words: opacity keeps the text available to screen readers before the section takes over. */
+#pods.on.live .pin{opacity:1;background:var(--bg)}
 #pods .pin{position:relative}
 #pods.still .pin{height:max(100vh,640px)}
-#pods canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#pods .fade{opacity:0;transform:translateY(10px);transition:opacity .3s ease-out,transform .3s ease-out}
-#pods .fade.now,#pods.still .fade{opacity:1;transform:none}
+#pods canvas{display:none}#pods:is(.on,.still) canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pods.on .fade{opacity:0;transform:translateY(10px);transition:opacity .3s ease-out,transform .3s ease-out}
+#pods.on .fade.now{opacity:1;transform:none}

@@ -260,36 +260,41 @@ a{color:inherit;text-decoration:none}
 /* it lies over the last screen of the candlesticks, so it must be see-through until it takes over */
 #pods.on{margin-top:-100vh;margin-top:-100svh;background:none;box-shadow:none;pointer-events:none}#pods.on.live{pointer-events:auto}
 /* on.live: this section has taken over from the candlesticks, on the very frame where they stop */
-#pods.on .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;visibility:hidden}
-#pods.on.live .pin{visibility:visible;background:var(--bg)}
+#pods.on .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;opacity:0}
+/* Hidden Words: opacity keeps the text available to screen readers before the section takes over. */
+#pods.on.live .pin{opacity:1;background:var(--bg)}
 #pods .pin{position:relative}
 #pods.still .pin{height:max(100vh,640px)}
-#pods canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#pods .fade{opacity:0;transform:translateY(10px);transition:opacity .3s ease-out,transform .3s ease-out}
-#pods .fade.now,#pods.still .fade{opacity:1;transform:none}
+#pods canvas{display:none}#pods:is(.on,.still) canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pods.on .fade{opacity:0;transform:translateY(10px);transition:opacity .3s ease-out,transform .3s ease-out}
+#pods.on .fade.now{opacity:1;transform:none}
 
-#pods .head{position:absolute;inset:clamp(52px,9vh,88px) 0 auto}
+/* Script Fallback: without scripts the text stacks as an ordinary page. */
+#pods:not(.on,.still) .pin{padding:72px var(--gut)}#pods:not(.on,.still) .head{padding:0 0 32px}#pods:not(.on,.still) ul{display:grid;gap:28px;max-width:1280px;margin-inline:auto}
+#pods:is(.on,.still) .head{position:absolute;inset:clamp(52px,9vh,88px) 0 auto}
 #pods .head .in{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 48px}
-#pods li{position:absolute}
+#pods:is(.on,.still) li{position:absolute}
 #pods h3{font-size:clamp(23px,2.1vw,32px);line-height:1.15;margin-bottom:8px}
-@media(max-width:700px){#pods li p,#pods .lead{font-size:16px;line-height:1.4}#pods h3{font-size:21px;margin-bottom:2px}#pods .head{top:44px}}
+@media(max-width:700px){#pods li p,#pods .lead{font-size:16px;line-height:1.4}#pods h3{font-size:21px;margin-bottom:2px}#pods:is(.on,.still) .head{top:44px}}
 
 #end{position:relative}
 #contact{position:absolute;padding:0;left:0;top:0}
 #end.on{margin-top:-100vh;margin-top:-100svh;background:none;box-shadow:none;pointer-events:none}#end.on.live{pointer-events:auto}
 #end.on #contact{top:118vh}
-#end.on .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;visibility:hidden}
-#end.on.live .pin{visibility:visible;background:var(--bg)}
+#end.on .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;opacity:0}
+/* Keyboard Access: opacity keeps the links reachable with Tab before the section takes over. */
+#end.on.live .pin{opacity:1;background:var(--bg)}
 #end .pin{position:relative}#end.still .pin{height:max(86vh,560px)}
-#end canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#end .talk{position:absolute;inset:0;display:grid;align-items:center;pointer-events:none}
+#end canvas{display:none}#end:is(.on,.still) canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#end .talk{padding-block:72px}
+#end:is(.on,.still) .talk{position:absolute;inset:0;display:grid;align-items:center;padding-block:0;pointer-events:none}
 #end .talk .in{width:100%}
 #end h2{font-weight:500;font-size:clamp(44px,6.4vw,104px);line-height:.98;letter-spacing:-.05em;max-width:6.2em;text-wrap:balance}
 #end .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:clamp(24px,4vh,40px)}
 #end .mail{min-height:44px;display:inline-flex;align-items:center}#end .mail:hover{color:var(--accent)}
-#end .fade{opacity:0;transform:translateY(14px);transition:opacity .35s ease-out,transform .35s ease-out}
-#end .fade.now,#end.still .fade{opacity:1;transform:none;pointer-events:auto}
-@media(max-width:700px){#end .talk{align-items:end;padding-bottom:max(48px,7vh)}}
+#end.on .fade{opacity:0;transform:translateY(14px);transition:opacity .35s ease-out,transform .35s ease-out}
+#end.on .fade.now,#end.still .fade{opacity:1;transform:none;pointer-events:auto}
+@media(max-width:700px){#end:is(.on,.still) .talk{align-items:end;padding-bottom:max(48px,7vh)}}
 
 /* Solid arrow: the drawn cursor. Everything here is inert until a cursor is started. */
 #pxc{position:fixed;inset:0;pointer-events:none;z-index:2147483000;contain:strict;visibility:hidden}

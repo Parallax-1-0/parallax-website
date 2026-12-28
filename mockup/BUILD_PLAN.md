@@ -10,7 +10,8 @@
 - **How we keep the live site safe:** each section gets its own small branch, is tested there, and only then joins this branch. This branch reaches `main` once, at launch.
 - **Not finished:**
   - The mockup has only been tested in Chrome. Safari, Firefox and real phones are untested.
-  - The mockup is one large file for review. It still has to be moved into proper site files.
+  - The mockup is one large file for review. It still has to be moved into proper site files, and its code is dense and uses short names.
+  - There are no automatic tests for each section yet, only the checks in this folder.
 - **What you need to decide or do:** see the next section.
 
 ## Decisions for the founders
@@ -75,7 +76,7 @@ A section joins this branch only when all of these are true:
 - **What:** the mockup's source, its checks and this plan, in one folder.
 - **How:** copied only the approved version of each section. Earlier drafts stay on the private review page.
 - **Why:** the mockup was in temporary storage, which can be cleared at any time.
-- **Tests:** rebuilt the page from the saved files. It ran without errors at 1440x860 and 390x844, and both smoothness checks passed.
+- **Tests:** rebuilt the page from the saved files. It ran without errors at 1440x860 and 390x844, and both smoothness checks passed. The code review found three problems, now fixed: the contact links could not be reached with the Tab key, the last two sections were blank with scripts off, and the check scripts could time out without reporting it.
 - **Done when:** the mockup can be rebuilt from this branch with one command.
 - **Needs first:** nothing.
 - **Depends on:** nothing.
@@ -84,7 +85,7 @@ A section joins this branch only when all of these are true:
 
 ### 1. Build the page frame
 - **What:** the parts every section shares: header and menu, NVIDIA badge strip, footer, colors, fonts and the shared drawing loop.
-- **How:** plain web files with no build step, as the live site uses today. Each section gets its own style file and script. Add a title, description and preview picture for shared links. Remove the light and dark switch, because the page itself moves from dark to light.
+- **How:** plain web files with no build step, as the live site uses today. Each section gets its own style file and script. Add a title, description and preview picture for shared links. Remove the light and dark switch, because the page itself moves from dark to light. Keep the live site's "Skip to content" link, which the mockup does not have.
 - **Why:** with the frame in place, each section can be added and checked alone.
 - **Tests:** the shared checks, plus the old contact address leads to the new contact section.
 - **Done when:** the page opens with its header, badge strip and footer, and empty places for the sections.

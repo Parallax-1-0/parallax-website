@@ -7,5 +7,5 @@ const S=1.42,E=2.5;await ev("(()=>{const r=document.querySelector('#how').getBou
 const px=await ev("(document.querySelector('#how').offsetHeight-innerHeight)*"+(E-S)+"/5.6"),n=Math.round(px/100);
 for(let k=0;k<n;k++){await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:700,y:500,deltaX:0,deltaY:100});await zz(120)}await zz(700);
 const r=JSON.parse(await ev('JSON.stringify(__a)')),v=r.slice(1).map((q,j)=>q&&r[j]?(q[1]-r[j][1])/Math.max(1,(q[0]-r[j][0])/16.7):0),abs=v.map(Math.abs).sort((a,b)=>a-b);let turns=0,s=0;for(const x of v)if(Math.abs(x)>.6){const g=Math.sign(x);if(s&&g!==s)turns++;s=g}
-console.log(process.argv[2],{wheelClicks:n,frames:r.length,fastestTipPxPerFrame:Math.round(abs.at(-1)),typicalFast95:Math.round(abs[Math.floor(abs.length*.95)]),timesTheTipReverses:turns});end();`;
+console.log(process.argv[2],{wheelClicks:n,frames:r.length,fastestTipPxPerFrame:Math.round(abs.at(-1)),typicalFast95:Math.round(abs[Math.floor(abs.length*.95)]),timesTheTipReverses:turns});const ok=turns<=2;console.log(ok?'PASS':'FAIL: the line reversed more than twice');end(ok);`;
 const f=new URL('./.smooth-how-run.mjs',import.meta.url);(await import('node:fs')).writeFileSync(f,head+body);await import(f);

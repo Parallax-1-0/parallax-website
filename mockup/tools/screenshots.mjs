@@ -27,4 +27,4 @@ for(const s of stops){const [w,...acts]=s.split('+');
  const im=await send('Page.captureScreenshot',{format:'png',clip:{x:0,y:await ev('scrollY'),width:W,height:H,scale:scale/2*1}});const f=`shots/${prefix}-${++n}.png`;writeFileSync(join(R,f),Buffer.from(im.result.data,'base64'));console.log(f,s,'scrollY',y)}
 await ev('window.PX&&(PX.ms.length=0)');await zz(1500);
 console.log('page',await ev(`JSON.stringify({scrollWidth:document.documentElement.scrollWidth,innerWidth,heightInScreens:+(document.documentElement.scrollHeight/innerHeight).toFixed(1),scriptMsPerFrame:window.PX&&PX.ms.length?[...PX.ms].sort((a,b)=>a-b).map(x=>+x.toFixed(2)).filter((x,i,a)=>i===(a.length>>1)||i===Math.floor(a.length*.95)):null,frames:window.PX?.ms.length})`));
-console.log(logs.length?'CONSOLE:\n'+[...new Set(logs)].slice(0,12).join('\n'):'console clean');bye(0)}catch(e){console.log('FAILED',e.stack);bye(1)}
+console.log(logs.length?'CONSOLE:\n'+[...new Set(logs)].slice(0,12).join('\n'):'console clean');bye(logs.length?1:0)}catch(e){console.log('FAILED',e.stack);bye(1)}

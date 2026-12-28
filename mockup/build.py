@@ -38,11 +38,13 @@ FOOTER = """<footer class="foot light gutter"><div class="in"><span>© 2026 Para
 """
 
 
-def read(path):
+def read(path: str) -> str:
+    """Return one part of the mockup as text."""
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-def build():
+def build() -> str:
+    """Return the whole page. Raises FileNotFoundError if a part is missing."""
     css = [read("base.css")]
     scripts = [read("px.js")]
     body = []
