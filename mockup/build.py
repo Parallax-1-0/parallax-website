@@ -30,10 +30,6 @@ HEAD = """<!DOCTYPE html>
 <style>
 """
 
-# NVIDIA's official badge, used unaltered. Do not recolor, crop or redraw it.
-NVIDIA_STRIP = """<div class="strip light gutter"><div class="member"><span>A Member of</span><img src="../assets/nvidia-inception.svg" alt="NVIDIA Inception Program" width="167" height="72"></div></div>
-"""
-
 FOOTER = """<footer class="foot light gutter"><div class="in"><span>© 2026 Parallax Fund</span><p class="legal">NVIDIA and the NVIDIA logo are trademarks and/or registered trademarks of NVIDIA Corporation in the U.S. and other countries.</p></div></footer>
 """
 
@@ -55,8 +51,6 @@ def build() -> str:
         css.append(read(f"sections/{name}/section.css"))
         scripts.append(read(f"sections/{name}/section.js"))
         body.append(read(f"sections/{name}/section.html"))
-        if name == "how":
-            body.append(NVIDIA_STRIP)
     css.append(read("cursor/cursor.css"))
     scripts.append(read("cursor/cursor.js"))
     scripts.append("if(PX.cursors.solid)PX.cursors.solid.start();")

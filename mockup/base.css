@@ -15,8 +15,7 @@ a{color:inherit;text-decoration:none}
 .btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--soft)}
 .btn.line:hover{box-shadow:inset 0 0 0 1px var(--ink)}
 .light .btn{background:linear-gradient(90deg,var(--ga),var(--gb));color:#fff}.light .btn:hover{filter:brightness(.9)}
-.strip{padding-block:clamp(28px,4vw,48px);border-bottom:1px solid var(--line)}
-.member{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 8px;font-size:14px;color:var(--soft)}
+.member{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:14px;color:var(--soft)}
 .member img{height:72px;width:auto;flex:none}
 /* fractional heights otherwise let the dark page show through as a hairline between two light sections */
 .light+.light,.foot{position:relative;box-shadow:0 -2px 0 var(--bg)}

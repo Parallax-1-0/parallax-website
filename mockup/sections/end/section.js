@@ -29,7 +29,7 @@ run(1.3,layout,(g,W,H,s,time,f,on)=>{
   PX.pods.rules(g,1-step(.02,.16,s));
   from.forEach((o,i)=>{const b=BRICKS[order[i]],t=glide((s-FLY[0]-SPREAD*(1-(b.y-2)/90))/FLY[1]),cx=o.x,cy=(o.y0+o.y1)/2,hw=o.w/2,hh=max(.5,(o.y1-o.y0)/2),to=b.p.map(spot),tx=spot([b.x,b.y]);
    const away=Math.sin(Math.PI*t),turn=away*(tx[0]>cx?.32:-.32)*(.7+.6*(i*7%10)/10),z=glide(t*1.55),ca=Math.cos(turn),sa=Math.sin(turn),X=mix(cx,tx[0],t),Y=mix(cy,tx[1],t)-away*H*.05;
-   const p=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map((q,j)=>{const x=mix(q[0],to[j][0]-tx[0],z),y=mix(q[1],to[j][1]-tx[1],z);return[X+x*ca-y*sa,Y+x*sa+y*ca]});
+   const c0=Math.cos(o.a||0),s0=Math.sin(o.a||0),p=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([x,y])=>[x*c0-y*s0,x*s0+y*c0]).map((q,j)=>{const x=mix(q[0],to[j][0]-tx[0],z),y=mix(q[1],to[j][1]-tx[1],z);return[X+x*ca-y*sa,Y+x*sa+y*ca]});
    const r=Math.min(hw,hh)*o.r*(1-clamp(t*1.6)),base=PAPER.map((v,j)=>mix(v,VIOLET[j],o.v)),line=clamp(o.w*.09,1.15,2),edge=(1-o.v)*(1-step(.15,.75,t));
    shape(g,p,r);g.fillStyle=rgb(base,b.c,clamp(t*1.25));g.fill();if(t>.8){/* closes the seams between settled bricks */g.globalAlpha=step(.8,1,t);g.strokeStyle=g.fillStyle;g.lineWidth=.9;g.stroke();g.globalAlpha=1}if(edge>.01){g.globalAlpha=edge;g.strokeStyle='#17151c';g.lineWidth=line;g.stroke();g.globalAlpha=1}})}
  /* whole, its two parts sit at two depths and shift a little with the pointer */

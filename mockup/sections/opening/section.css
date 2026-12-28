@@ -49,7 +49,7 @@
 #opening .bigmark{position:absolute;left:74%;top:52%;translate:-50% -50%;height:64%;width:auto}
 
 /* pinned version */
-#opening.on{height:394vh}
+#opening.on{height:500vh}
 #opening.on .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 #opening.on .one{position:absolute;inset:0;height:auto;min-height:0}
 #opening.on .say{position:absolute;inset:0;min-height:0;clip-path:inset(100% 0 0 0)}
@@ -64,7 +64,7 @@
 @media(max-height:759px){#opening .words{top:112px}#opening .row{margin-top:20px}#opening .btns{margin-top:18px}}
 @media(min-width:901px) and (max-width:1100px){#opening .lead,#opening .say p{font-size:17px}}
 @media(max-width:900px){
- #opening.on{height:374vh}
+ #opening.on{height:472vh}
  #opening .words{top:112px}
  #opening h1{font-size:min(76px,calc((100vw - 2 * var(--gut)) / 8.3));line-height:.98}
  #opening .fit,#opening .fit span{display:block}

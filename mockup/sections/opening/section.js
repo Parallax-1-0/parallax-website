@@ -9,9 +9,12 @@ pin.append(cv);
 
 /* The story, in hundredths of a screen of scrolling. Everything below is read from the scroll position alone,
    so scrolling back up plays it backwards. The two lengths, for wide and for narrow
-   screens, must match the 394vh and 374vh heights in the CSS. */
-const LEN=[294,274],T={loosen:[0,40],apart:[2,100],win:[86,110],rest:[98,176],open:[172,202],squeeze:[206,229],rise:[220,255],words:[227,237],wordsTall:[213,223],violet:[235,278],violetTall:[215,269]};
+   screens, must match the 500vh and 472vh heights in the CSS. Each stage lasts several clicks of a mouse wheel:
+   shorter than about 0.5 screens and it jumps instead of moving. */
+const LEN=[400,372],T={loosen:[0,40],apart:[2,100],win:[84,124],rest:[104,176],open:[168,226],squeeze:[222,290],rise:[268,338],words:[280,304],wordsTall:[256,280],violet:[318,386],violetTall:[262,356]};
 const at=(v,[a,b])=>clamp((v-a)/(b-a)),ease=(v,k)=>step(0,1,at(v,k));
+/* like ease, but steady through the middle half, so the fastest moment is slower */
+const even=(v,k)=>{const x=at(v,k),r=.25,m=1/(1-r);return x<r?m*x*x/(2*r):x>1-r?1-m*(1-x)*(1-x)/(2*r):m*(x-r/2)};
 
 const VS=`#version 300 es
 precision highp float;
@@ -147,7 +150,7 @@ PX.frame(root,f=>{if(lost)return;
  tilt=[tilt[0]+((live?(P.x/innerWidth*2-1)*.012:0)-tilt[0])*f.ease(4),tilt[1]+((live?(P.y/innerHeight*2-1)*.005:0)-tilt[1])*f.ease(4)];
 
  /* the window: it crosses the market as you scroll, or goes where the pointer is */
- const half0=geo.half,lo=Math.min(half0+(W>600?24:0),W/2),hi=W-lo,open=calm?0:ease(v,T.open),come=calm?1:ease(v,T.win),past=half0*.45+40;
+ const half0=geo.half,lo=Math.min(half0+(W>600?24:0),W/2),hi=W-lo,open=calm?0:even(v,T.open),come=calm?1:ease(v,T.win),past=half0*.45+40;
  const auto=calm?.62*W:clamp(W*mix(.30,.68,ease(v,T.rest))+.012*W*Math.sin(time*.6),lo,hi);
  if(hx==null)hx=auto;
  hx+=((live?clamp(px,lo,hi):auto)-hx)*f.ease(live?7:2.2);hand=clamp(hand+(live?1:-1)*f.dt/.7);
@@ -160,7 +163,7 @@ PX.frame(root,f=>{if(lost)return;
  noise.style.opacity=so*step(gut+44,gut+66,L)*(1-step(0,.6,open));noise.style.transform=`translate(${(L-14-noise.offsetWidth).toFixed(1)}px,${(mt+3).toFixed(1)}px)`;
 
  /* violet: one straight level that comes up from the foot of the screen and brings the statement with it */
- const level=on?mix(H+4,-4,ease(v,geo.wide?T.violet:T.violetTall)):H+99;
+ const level=on?mix(H+4,-4,even(v,geo.wide?T.violet:T.violetTall)):H+99;
  if(on){
   say.style.clipPath=`inset(${clamp(level,0,H).toFixed(1)}px 0 0 0)`;
   /* the statement rides up just under the edge and eases to a stop at its place, so the edge never cuts a letter */
@@ -170,7 +173,7 @@ PX.frame(root,f=>{if(lost)return;
   white.style.clipPath=`inset(${cut}px 0 0 0)`;own.style.clipPath=`inset(0 0 ${(geo.brandH-cut).toFixed(1)}px 0)`;
   root.classList.toggle('lit',level<48);
   const go=ease(v,geo.wide?T.words:T.wordsTall);words.style.opacity=1-go;words.style.transform=`translateY(${(-18*go).toFixed(1)}px)`;words.style.visibility=go>=1?'hidden':'';
-  cue.style.opacity=1-ease(v,[5,20]);cap.style.opacity=ease(v,[76,90])*(1-ease(v,[206,214]));
+  cue.style.opacity=1-ease(v,[5,20]);cap.style.opacity=ease(v,[76,90])*(1-ease(v,[222,240]));
  }
 
  PX.fit(cv,dpr);gl.viewport(0,0,cv.width,cv.height);
@@ -178,7 +181,7 @@ PX.frame(root,f=>{if(lost)return;
  /* nothing is ever drawn in the header's 96px */
  gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,cv.width,Math.max(0,cv.height-Math.round(96*dpr)));
  U('res',W,H);U('dpr',dpr);U('sway',2.6*Math.sin(time*.25));U('time',time);
- const lo1=at(v,T.loosen);U('loosen',Math.sin(lo1*Math.PI/2));U('apart',at(v,T.apart));U('squeeze',ease(v,T.squeeze));U('rise',ease(v,T.rise));U('level',level);
+ const lo1=at(v,T.loosen);U('loosen',Math.sin(lo1*Math.PI/2));U('apart',at(v,T.apart));U('squeeze',even(v,T.squeeze));U('rise',even(v,T.rise));U('level',level);
  U('touch',tx,ty);U('loose',mix(.42,1,touched));U('reach',lh*mix(.2,.3,touched));U('tilt',...tilt);U('pack',Math.sqrt(21000/N)/560);
  U('win',L,Rr,come>0?Math.max(soft,.6):0);U('band',geo.c,geo.a,0);U('spread',geo.up,geo.down);U('logo0',...geo.logo0);U('logo1',...geo.logo1);
  gl.drawArrays(gl.POINTS,0,N);

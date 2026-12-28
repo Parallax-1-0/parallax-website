@@ -1,6 +1,6 @@
 // Scrolls the wheel through Map -> Write and records the line's tip and the slide, frame by frame. node smooth-how.mjs PAGE
 import {readFileSync} from 'node:fs';
-let src=readFileSync(new URL('./smooth-logo.mjs',import.meta.url),'utf8');const i=src.indexOf("await send('Page.addScriptToEvaluateOnNewDocument'");const head=src.slice(src.indexOf('\n')+1,i);
+let src=readFileSync(new URL('./smooth-opening.mjs',import.meta.url),'utf8');const i=src.indexOf("await send('Page.addScriptToEvaluateOnNewDocument'");const head=src.slice(src.indexOf('\n')+1,i);
 const body=`await send('Page.addScriptToEvaluateOnNewDocument',{source:"window.__a=[];const P=CanvasRenderingContext2D.prototype,ar=P.arc,cl=P.clearRect;let last=null,t0=0;P.clearRect=function(...a){if(this.canvas.closest('#how')){__a.push(last);last=null}return cl.apply(this,a)};P.arc=function(x,y,r,...b){if(r===4.5&&this.canvas.closest('#how')){const m=this.getTransform();last=[performance.now(),(m.a*x+m.e)/m.a,y]}return ar.call(this,x,y,r,...b)}"});
 await send('Page.navigate',{url:'file://'+resolve(process.argv[2])});await zz(1800);
 const S=1.42,E=2.5;await ev("(()=>{const r=document.querySelector('#how').getBoundingClientRect();scrollTo({top:r.top+scrollY+(r.height-innerHeight)*"+S+"/5.6,behavior:'instant'})})()");await zz(600);await ev('__a.length=0');

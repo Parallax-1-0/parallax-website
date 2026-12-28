@@ -12,6 +12,7 @@
 #end .talk .in{width:100%}
 #end h2{font-weight:500;font-size:clamp(44px,6.4vw,104px);line-height:.98;letter-spacing:-.05em;max-width:6.2em;text-wrap:balance}
 #end .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:clamp(24px,4vh,40px)}
+#end .member{margin-top:clamp(28px,5.5vh,56px)}
 #end .mail{min-height:44px;display:inline-flex;align-items:center}#end .mail:hover{color:var(--accent)}
 #end.on .fade{opacity:0;transform:translateY(14px);transition:opacity .35s ease-out,transform .35s ease-out}
 #end.on .fade.now,#end.still .fade{opacity:1;transform:none;pointer-events:auto}

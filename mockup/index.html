@@ -27,8 +27,7 @@ a{color:inherit;text-decoration:none}
 .btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--soft)}
 .btn.line:hover{box-shadow:inset 0 0 0 1px var(--ink)}
 .light .btn{background:linear-gradient(90deg,var(--ga),var(--gb));color:#fff}.light .btn:hover{filter:brightness(.9)}
-.strip{padding-block:clamp(28px,4vw,48px);border-bottom:1px solid var(--line)}
-.member{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 8px;font-size:14px;color:var(--soft)}
+.member{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:14px;color:var(--soft)}
 .member img{height:72px;width:auto;flex:none}
 /* fractional heights otherwise let the dark page show through as a hairline between two light sections */
 .light+.light,.foot{position:relative;box-shadow:0 -2px 0 var(--bg)}
@@ -90,7 +89,7 @@ a{color:inherit;text-decoration:none}
 #opening .bigmark{position:absolute;left:74%;top:52%;translate:-50% -50%;height:64%;width:auto}
 
 /* pinned version */
-#opening.on{height:394vh}
+#opening.on{height:500vh}
 #opening.on .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 #opening.on .one{position:absolute;inset:0;height:auto;min-height:0}
 #opening.on .say{position:absolute;inset:0;min-height:0;clip-path:inset(100% 0 0 0)}
@@ -105,7 +104,7 @@ a{color:inherit;text-decoration:none}
 @media(max-height:759px){#opening .words{top:112px}#opening .row{margin-top:20px}#opening .btns{margin-top:18px}}
 @media(min-width:901px) and (max-width:1100px){#opening .lead,#opening .say p{font-size:17px}}
 @media(max-width:900px){
- #opening.on{height:374vh}
+ #opening.on{height:472vh}
  #opening .words{top:112px}
  #opening h1{font-size:min(76px,calc((100vw - 2 * var(--gut)) / 8.3));line-height:.98}
  #opening .fit,#opening .fit span{display:block}
@@ -291,6 +290,7 @@ a{color:inherit;text-decoration:none}
 #end .talk .in{width:100%}
 #end h2{font-weight:500;font-size:clamp(44px,6.4vw,104px);line-height:.98;letter-spacing:-.05em;max-width:6.2em;text-wrap:balance}
 #end .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:clamp(24px,4vh,40px)}
+#end .member{margin-top:clamp(28px,5.5vh,56px)}
 #end .mail{min-height:44px;display:inline-flex;align-items:center}#end .mail:hover{color:var(--accent)}
 #end.on .fade{opacity:0;transform:translateY(14px);transition:opacity .35s ease-out,transform .35s ease-out}
 #end.on .fade.now,#end.still .fade{opacity:1;transform:none;pointer-events:auto}
@@ -396,8 +396,6 @@ html.pxc-on :is(select,input[type=range]){cursor:default!important}
 </div>
 </section>
 
-<div class="strip light gutter"><div class="member"><span>A Member of</span><img src="../assets/nvidia-inception-program-badge-rgb-for-screen.svg" alt="NVIDIA Inception Program" width="167" height="72"></div></div>
-
 <section id="build" class="light gutter" aria-labelledby="build-t">
 <div class="pin"><div class="in">
   <h2 id="build-t">What we build</h2>
@@ -439,7 +437,9 @@ html.pxc-on :is(select,input[type=range]){cursor:default!important}
 <section id="end" class="light" aria-labelledby="end-t">
 <span id="contact"></span>
 <div class="pin"><canvas role="img" aria-label="The Parallax logo"></canvas>
- <div class="talk gutter"><div class="in"><div class="fade"><h2 id="end-t">Interested? Let’s talk.</h2><p class="go"><a class="btn" href="mailto:info@parallaxfundai.com">Contact us</a><a class="mail" href="mailto:info@parallaxfundai.com">info@parallaxfundai.com</a></p></div></div></div>
+ <div class="talk gutter"><div class="in"><div class="fade"><h2 id="end-t">Interested? Let’s talk.</h2><p class="go"><a class="btn" href="mailto:info@parallaxfundai.com">Contact us</a><a class="mail" href="mailto:info@parallaxfundai.com">info@parallaxfundai.com</a></p>
+  <!-- NVIDIA's official badge, used unaltered. Do not recolor, crop or redraw it. -->
+  <p class="member"><span>A Member of</span><img src="../assets/nvidia-inception-program-badge-rgb-for-screen.svg" alt="NVIDIA Inception Program" width="167" height="72"></p></div></div></div>
 </div></section>
 </main>
 <footer class="foot light gutter"><div class="in"><span>© 2026 Parallax Fund</span><p class="legal">NVIDIA and the NVIDIA logo are trademarks and/or registered trademarks of NVIDIA Corporation in the U.S. and other countries.</p></div></footer>
@@ -493,9 +493,12 @@ pin.append(cv);
 
 /* The story, in hundredths of a screen of scrolling. Everything below is read from the scroll position alone,
    so scrolling back up plays it backwards. The two lengths, for wide and for narrow
-   screens, must match the 394vh and 374vh heights in the CSS. */
-const LEN=[294,274],T={loosen:[0,40],apart:[2,100],win:[86,110],rest:[98,176],open:[172,202],squeeze:[206,229],rise:[220,255],words:[227,237],wordsTall:[213,223],violet:[235,278],violetTall:[215,269]};
+   screens, must match the 500vh and 472vh heights in the CSS. Each stage lasts several clicks of a mouse wheel:
+   shorter than about 0.5 screens and it jumps instead of moving. */
+const LEN=[400,372],T={loosen:[0,40],apart:[2,100],win:[84,124],rest:[104,176],open:[168,226],squeeze:[222,290],rise:[268,338],words:[280,304],wordsTall:[256,280],violet:[318,386],violetTall:[262,356]};
 const at=(v,[a,b])=>clamp((v-a)/(b-a)),ease=(v,k)=>step(0,1,at(v,k));
+/* like ease, but steady through the middle half, so the fastest moment is slower */
+const even=(v,k)=>{const x=at(v,k),r=.25,m=1/(1-r);return x<r?m*x*x/(2*r):x>1-r?1-m*(1-x)*(1-x)/(2*r):m*(x-r/2)};
 
 const VS=`#version 300 es
 precision highp float;
@@ -631,7 +634,7 @@ PX.frame(root,f=>{if(lost)return;
  tilt=[tilt[0]+((live?(P.x/innerWidth*2-1)*.012:0)-tilt[0])*f.ease(4),tilt[1]+((live?(P.y/innerHeight*2-1)*.005:0)-tilt[1])*f.ease(4)];
 
  /* the window: it crosses the market as you scroll, or goes where the pointer is */
- const half0=geo.half,lo=Math.min(half0+(W>600?24:0),W/2),hi=W-lo,open=calm?0:ease(v,T.open),come=calm?1:ease(v,T.win),past=half0*.45+40;
+ const half0=geo.half,lo=Math.min(half0+(W>600?24:0),W/2),hi=W-lo,open=calm?0:even(v,T.open),come=calm?1:ease(v,T.win),past=half0*.45+40;
  const auto=calm?.62*W:clamp(W*mix(.30,.68,ease(v,T.rest))+.012*W*Math.sin(time*.6),lo,hi);
  if(hx==null)hx=auto;
  hx+=((live?clamp(px,lo,hi):auto)-hx)*f.ease(live?7:2.2);hand=clamp(hand+(live?1:-1)*f.dt/.7);
@@ -644,7 +647,7 @@ PX.frame(root,f=>{if(lost)return;
  noise.style.opacity=so*step(gut+44,gut+66,L)*(1-step(0,.6,open));noise.style.transform=`translate(${(L-14-noise.offsetWidth).toFixed(1)}px,${(mt+3).toFixed(1)}px)`;
 
  /* violet: one straight level that comes up from the foot of the screen and brings the statement with it */
- const level=on?mix(H+4,-4,ease(v,geo.wide?T.violet:T.violetTall)):H+99;
+ const level=on?mix(H+4,-4,even(v,geo.wide?T.violet:T.violetTall)):H+99;
  if(on){
   say.style.clipPath=`inset(${clamp(level,0,H).toFixed(1)}px 0 0 0)`;
   /* the statement rides up just under the edge and eases to a stop at its place, so the edge never cuts a letter */
@@ -654,7 +657,7 @@ PX.frame(root,f=>{if(lost)return;
   white.style.clipPath=`inset(${cut}px 0 0 0)`;own.style.clipPath=`inset(0 0 ${(geo.brandH-cut).toFixed(1)}px 0)`;
   root.classList.toggle('lit',level<48);
   const go=ease(v,geo.wide?T.words:T.wordsTall);words.style.opacity=1-go;words.style.transform=`translateY(${(-18*go).toFixed(1)}px)`;words.style.visibility=go>=1?'hidden':'';
-  cue.style.opacity=1-ease(v,[5,20]);cap.style.opacity=ease(v,[76,90])*(1-ease(v,[206,214]));
+  cue.style.opacity=1-ease(v,[5,20]);cap.style.opacity=ease(v,[76,90])*(1-ease(v,[222,240]));
  }
 
  PX.fit(cv,dpr);gl.viewport(0,0,cv.width,cv.height);
@@ -662,7 +665,7 @@ PX.frame(root,f=>{if(lost)return;
  /* nothing is ever drawn in the header's 96px */
  gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,cv.width,Math.max(0,cv.height-Math.round(96*dpr)));
  U('res',W,H);U('dpr',dpr);U('sway',2.6*Math.sin(time*.25));U('time',time);
- const lo1=at(v,T.loosen);U('loosen',Math.sin(lo1*Math.PI/2));U('apart',at(v,T.apart));U('squeeze',ease(v,T.squeeze));U('rise',ease(v,T.rise));U('level',level);
+ const lo1=at(v,T.loosen);U('loosen',Math.sin(lo1*Math.PI/2));U('apart',at(v,T.apart));U('squeeze',even(v,T.squeeze));U('rise',even(v,T.rise));U('level',level);
  U('touch',tx,ty);U('loose',mix(.42,1,touched));U('reach',lh*mix(.2,.3,touched));U('tilt',...tilt);U('pack',Math.sqrt(21000/N)/560);
  U('win',L,Rr,come>0?Math.max(soft,.6):0);U('band',geo.c,geo.a,0);U('spread',geo.up,geo.down);U('logo0',...geo.logo0);U('logo1',...geo.logo1);
  gl.drawArrays(gl.POINTS,0,N);
@@ -1402,15 +1405,37 @@ PX.frame(root,f=>{
 const PODS=(()=>{'use strict';const {clamp,mix,step,calm}=PX,INK='#17151c',VIOLET='#6c4fd6',PAPER='#fbfafc',glide=t=>{t=clamp(t);return t*t*t*(t*(t*6-15)+10)};
 /* one bar of a picture. b: the box {x: left, y: bottom, w, h}. live 0..1 and time set it moving */
 const worth=u=>.40+.16*u,price=(u,m)=>worth(u)+.30*Math.sin(u*7.6+.5+m)*(.55+.45*u);
+/* Robotic Arm: 21 pieces in units of the picture's height, x from its left edge and y up from the ground.
+   Two violet blocks move among three stacks, always to the empty one, so the motion never has to start over with a jump. */
+const ARM=(()=>{const S=.12,L1=.50,L2=.46,FOOT=[.17,.29],AT=[.50,.72,.94],HIGH=.76,GRIP=.13,TURN=6.4;
+ const top=k=>S*(k+1),smooth=(a,b,t)=>glide((t-a)/(b-a));
+ /* one move: [from, to, the block that travels, where the other one waits]. Six moves bring both blocks home */
+ const MOVES=[[1,2,0,0],[0,1,1,2],[2,0,0,1],[1,2,1,0],[0,1,0,2],[2,0,1,1]];
+ const state=time=>{const n=time/TURN,k=((Math.floor(n)%6)+6)%6,t=(n-Math.floor(n))*TURN,[from,to,block,rest]=MOVES[k],last=MOVES[(k+5)%6][1];
+  /* over to the block, down, close, up, across, down, open, up */
+  const x=mix(mix(AT[last],AT[from],smooth(0,1.3,t)),AT[to],smooth(2.9,4.5,t)),dip=smooth(1.1,2,t)*(1-smooth(2.3,3.1,t)),drop=smooth(4.3,5.2,t)*(1-smooth(5.5,6.4,t));
+  const y=HIGH-dip*(HIGH-top(from)-S/2-GRIP)-drop*(HIGH-top(to)-S/2-GRIP),shut=smooth(2,2.3,t)*(1-smooth(5.2,5.5,t)),held=t>2.15&&t<5.35;
+  const blocks=[];blocks[block]=held?[x,y-GRIP]:t<=2.15?[AT[from],top(from)+S/2]:[AT[to],top(to)+S/2];blocks[1-block]=[AT[rest],top(rest)+S/2];return{x,y,shut,blocks}};
+ const link=(p,q,w)=>({x:(p[0]+q[0])/2,y:(p[1]+q[1])/2,w,h:Math.hypot(q[0]-p[0],q[1]-p[1]),a:Math.atan2(q[0]-p[0],q[1]-p[1]),r:1,v:0}),disc=(p,d,v)=>({x:p[0],y:p[1],w:d,h:d,r:1,v}),block=(x,y,v)=>({x,y,w:S*.94,h:S*.94,r:0,v});
+ const pose=time=>{const {x,y,shut,blocks}=state(time),[fx,fy]=FOOT,dx=x-fx,dy=y-fy,d=Math.min(L1+L2-.002,Math.hypot(dx,dy)),u=(d*d+L1*L1-L2*L2)/(2*d),h=Math.sqrt(Math.max(0,L1*L1-u*u)),elbow=[fx+(dx*u-dy*h)/d,fy+(dy*u+dx*h)/d],wrist=[x,y],open=S*mix(.72,.56,shut);
+  return[...AT.flatMap((q,k)=>Array.from({length:k+1},(_,j)=>block(q,S*(j+.5),0))),block(...blocks[0],1),block(...blocks[1],1),
+   {x:fx,y:.025,w:.34,h:.05,r:0,v:0},{x:fx,y:.16,w:.15,h:.22,r:0,v:0},link(FOOT,elbow,.115),link(elbow,wrist,.085),
+   disc(FOOT,.17,0),disc(FOOT,.07,1),disc(elbow,.14,0),disc(elbow,.055,1),disc(wrist,.10,0),
+   {x,y:y-.055,w:S*1.6,h:.032,r:0,v:0},{x:x-open,y:y-.105,w:.026,h:.10,r:0,v:0},{x:x+open,y:y-.105,w:.026,h:.10,r:0,v:0},disc(wrist,.04,1)]};
+ let kept=null,at=NaN;
+ return{REST:4,piece:(i,b,time)=>{if(at!==time){kept=pose(time);at=time}const o=kept[i],k=Math.min(b.h,b.w/1.02),x0=b.left?b.x:b.x+(b.w-k*1.02)/2,y=b.y-o.y*k;return{x:x0+o.x*k,y0:y-o.h*k/2,y1:y+o.h*k/2,w:o.w*k,r:o.r,v:o.v,a:o.a||0}},
+  /* which candle becomes which piece: left stays left, so few paths cross */
+  take:(()=>{const p=pose(4),out=[];p.map((o,i)=>i).sort((i,j)=>p[i].x-p[j].x).forEach((i,k)=>out[i]=k);return out})()}})();
 const POSE=[
- /* Frontier: few use it, then everyone does. The early ones are violet */
- (i,n,b,time,live)=>{const u=i/(n-1),s=1/(1+Math.exp(-(u-.56)*10.5)),e=.36+.13*Math.sin(time*1.1)*live,y0=b.y-b.h*(.035+.93*s);return{x:b.x+b.w*(i+.5)/n,y0,y1:b.y,w:b.w/n*.62,r:0,v:1-step(e-.03,e+.03,u)}},
+ /* Frontier: a robotic arm that sorts blocks. See ARM */
+ (i,n,b,time)=>ARM.piece(i,b,time),
  /* Value macro: bars measure the gap between a price and what it is worth. Below worth is violet */
  (i,n,b,time,live)=>{const u=i/(n-1),p=price(u,live*Math.sin(time*.7)*.9),q=worth(u),lo=Math.min(p,q),hi=Math.max(p,q,lo+.012);return{x:b.x+b.w*(i+.5)/n,y0:b.y-b.h*hi,y1:b.y-b.h*lo,w:b.w/n*.62,r:0,v:step(.004,-.004,p-q)}},
  /* Social arbitrage: people, and how far something has spread among them */
  (i,n,b,time,live)=>{const R=Math.min(b.w,b.h)/2*.94,k=Math.sqrt((i+.5)/n),a=i*2.39996,e=.52+.34*Math.sin(time*1.1)*live,d=R*1.77/Math.sqrt(n)*.62,x=b.x+(b.left?R/.94:b.w/2)+R*k*Math.cos(a)*(b.left?1:Math.min(1.35,b.w/b.h)),y=b.y-b.h/2+R*k*Math.sin(a);return{x,y0:y-d/2,y1:y+d/2,w:d,r:1,v:1-step(e-.08,e+.08,k)}}];
-const blend=(a,b,t)=>{const o={};for(const k of ['x','y0','y1','w','r','v'])o[k]=mix(a[k],b[k],t);o.h0=mix(a.h0??a.y0,b.h0??b.y0,t);o.h1=mix(a.h1??a.y1,b.h1??b.y1,t);return o};
+const blend=(a,b,t)=>{const o={};for(const k of ['x','y0','y1','w','r','v'])o[k]=mix(a[k],b[k],t);o.h0=mix(a.h0??a.y0,b.h0??b.y0,t);o.h1=mix(a.h1??a.y1,b.h1??b.y1,t);o.a=mix(a.a||0,b.a||0,t);return o};
 const bar=(g,o,al=1)=>{const h=Math.max(1,o.y1-o.y0),line=clamp(o.w*.09,1.15,2),r=Math.min(o.w,h)/2*o.r;
+ if(o.a){const y=(o.y0+o.y1)/2;g.save();g.translate(o.x,y);g.rotate(o.a);g.translate(-o.x,-y);bar(g,{...o,a:0},al);g.restore();return}
  const box=(x,y,w,h,r)=>{g.beginPath();r>.3?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h)};
  if(o.h0<o.y0-.5||o.h1>o.y1+.5){g.globalAlpha=al;g.strokeStyle=o.v>.5?VIOLET:INK;g.lineWidth=line;g.beginPath();g.moveTo(o.x,o.h0);g.lineTo(o.x,o.h1);g.stroke()}
  if(o.v<1){g.globalAlpha=al;box(o.x-o.w/2+line/2,o.y0+line/2,Math.max(.5,o.w-line),Math.max(.5,h-line),r);g.fillStyle=PAPER;g.fill();g.globalAlpha=al*(1-o.v);g.strokeStyle=INK;g.lineWidth=line;g.stroke()}
@@ -1426,13 +1451,13 @@ const run=(end,layout,draw,id='pods',before=(g,W,H,s,time)=>PX.quarter.paint(g,W
   if(size!==W+'x'+H){size=W+'x'+H;layout(W,H)}
   PX.fit(cv,f.dpr);g.setTransform(f.dpr,0,0,f.dpr,0,0);g.clearRect(0,0,W,H);const s=on?-(top+f.lag)/innerHeight:end,time=on?performance.now()/1000:0;
   if(s<0)before(g,W,H,s,time);draw(g,W,H,s,time,f,on)})};
-return{POSE,blend,bar,rule,run,glide}})();
+return{ARM,POSE,blend,bar,rule,run,glide}})();
 
 </script>
 <script>
 
 (()=>{'use strict';
-const {POSE,blend,bar,rule,run,glide}=PODS,{clamp}=PX,root=document.getElementById('pods'),li=[...root.querySelectorAll('li')],head=root.querySelector('.head .in');
+const {ARM,POSE,blend,bar,rule,run,glide}=PODS,{clamp}=PX,root=document.getElementById('pods'),li=[...root.querySelectorAll('li')],head=root.querySelector('.head .in');
 let box=[];const hot=[0,0,0];let over=-1;
 const layout=(W,H)=>{const phone=W<=700,gut=PX.quarter.gutter(),inner=Math.min(1280,W-2*gut),x0=(W-inner)/2;
  if(phone){const y0=head.parentElement.offsetTop+head.offsetHeight+22,rh=(H-y0-14)/3;box=[0,1,2].map(i=>{const th=li[i].offsetHeight,h=Math.max(44,Math.min(120,rh-th-22)),y=y0+i*rh+h;Object.assign(li[i].style,{left:x0+'px',top:y+8+'px',width:inner+'px'});return{x:x0,y,w:inner,h,left:true,hit:[0,y0+i*rh,W,rh]}})}
@@ -1442,12 +1467,13 @@ root.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const 
 const start=i=>.16+i*(innerWidth<=700?.05:.26),say=i=>innerWidth<=700?.62+i*.16:start(i)+.24;
 /* when the ending follows, the words leave first and the pictures stay for it to pick up */
 const ends=!!document.getElementById('end'),END=ends?1.8:1.36;
-PX.pods={pieces:(W,H,time)=>{if(!box.length)layout(W,H);return Array.from({length:63},(_,i)=>POSE[i/21|0](i%21,21,box[i/21|0],time,hot[i/21|0]))},rules:(g,al)=>box.forEach((b,k)=>rule(g,k,b,al))};
+let turned=ARM.REST,before=null;const clock=time=>{if(!time)return ARM.REST;if(before!==null)turned+=clamp(time-before,0,.1)*(1+hot[0]*.8);before=time;return turned};
+PX.pods={pieces:(W,H,time)=>{if(!box.length)layout(W,H);const arm=clock(time);return Array.from({length:63},(_,i)=>POSE[i/21|0](i%21,21,box[i/21|0],i<21?arm:time,hot[i/21|0]))},rules:(g,al)=>box.forEach((b,k)=>rule(g,k,b,al))};
 run(END,layout,(g,W,H,s,time,f,on)=>{
  const here=!on||!ends||s<1.46;head.classList.toggle('now',s>.22&&here);li.forEach((l,i)=>l.classList.toggle('now',s>say(i)&&here));if(s<0)return;
- const C=on?PX.quarter.parted(W,H,time):null;
+ const C=on?PX.quarter.parted(W,H,time):null,arm=clock(time);
  for(let k=0;k<3;k++){hot[k]+=((over===k&&on?1:0)-hot[k])*f.ease(5);const t0=start(k);rule(g,k,box[k],glide((s-t0-.22)/.32));
-  for(let i=0;i<21;i++){const p=POSE[k](i,21,box[k],time,hot[k]);bar(g,C?blend(C[k*21+i],p,glide((s-t0-i*.006)/.42)):p)}}});
+  for(let i=0;i<21;i++){const p=POSE[k](i,21,box[k],k?time:arm,hot[k]);bar(g,C?blend(C[k*21+(k?i:ARM.take[i])],p,glide((s-t0-i*.006)/.42)):p)}}});
 })();
 
 </script>
@@ -1483,7 +1509,7 @@ run(1.3,layout,(g,W,H,s,time,f,on)=>{
   PX.pods.rules(g,1-step(.02,.16,s));
   from.forEach((o,i)=>{const b=BRICKS[order[i]],t=glide((s-FLY[0]-SPREAD*(1-(b.y-2)/90))/FLY[1]),cx=o.x,cy=(o.y0+o.y1)/2,hw=o.w/2,hh=max(.5,(o.y1-o.y0)/2),to=b.p.map(spot),tx=spot([b.x,b.y]);
    const away=Math.sin(Math.PI*t),turn=away*(tx[0]>cx?.32:-.32)*(.7+.6*(i*7%10)/10),z=glide(t*1.55),ca=Math.cos(turn),sa=Math.sin(turn),X=mix(cx,tx[0],t),Y=mix(cy,tx[1],t)-away*H*.05;
-   const p=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map((q,j)=>{const x=mix(q[0],to[j][0]-tx[0],z),y=mix(q[1],to[j][1]-tx[1],z);return[X+x*ca-y*sa,Y+x*sa+y*ca]});
+   const c0=Math.cos(o.a||0),s0=Math.sin(o.a||0),p=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([x,y])=>[x*c0-y*s0,x*s0+y*c0]).map((q,j)=>{const x=mix(q[0],to[j][0]-tx[0],z),y=mix(q[1],to[j][1]-tx[1],z);return[X+x*ca-y*sa,Y+x*sa+y*ca]});
    const r=Math.min(hw,hh)*o.r*(1-clamp(t*1.6)),base=PAPER.map((v,j)=>mix(v,VIOLET[j],o.v)),line=clamp(o.w*.09,1.15,2),edge=(1-o.v)*(1-step(.15,.75,t));
    shape(g,p,r);g.fillStyle=rgb(base,b.c,clamp(t*1.25));g.fill();if(t>.8){/* closes the seams between settled bricks */g.globalAlpha=step(.8,1,t);g.strokeStyle=g.fillStyle;g.lineWidth=.9;g.stroke();g.globalAlpha=1}if(edge>.01){g.globalAlpha=edge;g.strokeStyle='#17151c';g.lineWidth=line;g.stroke();g.globalAlpha=1}})}
  /* whole, its two parts sit at two depths and shift a little with the pointer */

@@ -28,11 +28,11 @@
 | Phase | In one line | Status |
 |---|---|---|
 | 0 | Save the approved mockup and this plan | Done |
-| 1 | Build the page frame: header, badge strip, footer and shared code | Next |
+| 1 | Build the page frame: header, footer and shared code | Next |
 | 2 | Opening: logo to signal and back | Planned |
 | 3 | How it works: six steps on a sideways track | Planned |
 | 4 | What we build: three cards that draw themselves | Planned |
-| 5 | Closing sequence: candlesticks, three pods, logo ending | Planned |
+| 5 | Closing sequence: candlesticks, three pods, logo ending with the NVIDIA badge | Planned |
 | 6 | Solid arrow cursor | Planned |
 | 7 | Test on Safari, Firefox and real phones | Planned |
 | 8 | Launch | Planned |
@@ -84,11 +84,11 @@ A section joins this branch only when all of these are true:
 - **Status:** Done, 2026-12-28.
 
 ### 1. Build the page frame
-- **What:** the parts every section shares: header and menu, NVIDIA badge strip, footer, colors, fonts and the shared drawing loop.
+- **What:** the parts every section shares: header and menu, footer, colors, fonts and the shared drawing loop.
 - **How:** plain web files with no build step, as the live site uses today. Each section gets its own style file and script. Add a title, description and preview picture for shared links. Remove the light and dark switch, because the page itself moves from dark to light. Keep the live site's "Skip to content" link, which the mockup does not have.
 - **Why:** with the frame in place, each section can be added and checked alone.
 - **Tests:** the shared checks, plus the old contact address leads to the new contact section.
-- **Done when:** the page opens with its header, badge strip and footer, and empty places for the sections.
+- **Done when:** the page opens with its header and footer, and empty places for the sections.
 - **Needs first:** the decision on the contact page.
 - **Depends on:** Phase 0.
 - **Risks:** old links to the contact page could break. The forwarding page prevents that.
@@ -98,13 +98,13 @@ A section joins this branch only when all of these are true:
 ![The logo made of points, the noisy signal with a clear window, the line forming the logo, and the violet screen](stills/opening.jpg)
 
 - **What:** the logo, made of points, breaks into a noisy signal. A window clears the noise, the clean line forms the logo again, and the screen turns violet.
-- **How:** move the approved drawing code over, keep its timing, and give its settings readable names. Scrolling back up rebuilds the logo.
+- **How:** move the approved drawing code over, keep its timing, and give its settings readable names. The opening takes four screens of scrolling, so each stage has room to move smoothly. Scrolling back up rebuilds the logo.
 - **Why:** it shows the idea behind Parallax, finding the signal in noise, before a visitor reads much.
-- **Tests:** the shared checks and the opening smoothness check. No single frame may move the animation more than 3%. The mockup measures 1.6%.
+- **Tests:** the shared checks and the opening smoothness check, which turns a mouse wheel through every stage. In one frame, the logo breaking apart may move at most 3% of its full movement, and every other stage at most 4%. The mockup's largest steps are 1.6% and 3.4%.
 - **Done when:** it matches the mockup in both directions and a still picture appears if WebGL is missing.
 - **Needs first:** nothing.
 - **Depends on:** Phase 1.
-- **Risks:** this is the heaviest drawing on the page. Older phones may need fewer points.
+- **Risks:** this is the heaviest drawing on the page. Older phones may need fewer points. It is also a long scroll before "How it works", so watch whether early readers leave.
 - **Status:** Planned.
 
 ### 3. How it works
@@ -136,10 +136,10 @@ A section joins this branch only when all of these are true:
 ### 5. Closing sequence
 ![A day's price line becomes candlesticks, then three pods, then the logo](stills/closing.jpg)
 
-- **What:** one day's price line becomes a quarter of candlesticks. Those split into the three pods, and the pods' pieces build the logo beside "Interested? Let's talk."
+- **What:** one day's price line becomes a quarter of candlesticks. Those split into the three pods: a robotic arm sorting blocks for Frontier, prices drifting from a trend line for Value macro, and a spreading crowd for Social arbitrage. The pods' pieces then build the logo beside "Interested? Let's talk.", with the NVIDIA Inception badge under the contact links.
 - **How:** move all three sections over together, because each one starts from the last picture of the one before.
 - **Why:** it shows where the system is pointed, and ends on a clear way to reach us.
-- **Tests:** the shared checks, a frame-by-frame look at both hand-overs in both directions, and the Contact menu link landing on the finished logo.
+- **Tests:** the shared checks, a frame-by-frame look at both hand-overs in both directions, a full cycle of the robotic arm with no jumps, and the Contact menu link landing on the finished logo.
 - **Done when:** nothing jumps between the three sections, and the email links open a new message.
 - **Needs first:** the decisions on the pod wording and the captions.
 - **Depends on:** Phase 1.
@@ -183,4 +183,5 @@ A section joins this branch only when all of these are true:
 
 ## History
 
+- **2026-12-28, second version:** three changes from Moulik. The NVIDIA badge moved from its own strip to the contact section. Frontier's picture became a moving robotic arm, because the old bars looked too much like Value macro's. The opening was retimed because it felt choppy: some stages finished in two or three clicks of a mouse wheel. The largest step in one frame fell from 10.1% to 3.4%.
 - **2026-12-28:** first version. The approved drawings are kept and moved over, not rewritten, because their timing was already corrected several times. The frame around them is rebuilt.
