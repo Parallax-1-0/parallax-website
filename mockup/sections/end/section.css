@@ -1,0 +1,19 @@
+#end{position:relative}
+#contact{position:absolute;padding:0;left:0;top:0}
+#end.on{margin-top:-100vh;margin-top:-100svh;background:none;box-shadow:none;pointer-events:none}#end.on.live{pointer-events:auto}
+#end.on #contact{top:118vh}
+#end.on .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;opacity:0}
+/* Keyboard Access: opacity keeps the links reachable with Tab before the section takes over. */
+#end.on.live .pin{opacity:1;background:var(--bg)}
+#end .pin{position:relative}#end.still .pin{height:max(86vh,560px)}
+#end canvas{display:none}#end:is(.on,.still) canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#end .talk{padding-block:72px}
+#end:is(.on,.still) .talk{position:absolute;inset:0;display:grid;align-items:center;padding-block:0;pointer-events:none}
+#end .talk .in{width:100%}
+#end h2{font-weight:500;font-size:clamp(44px,6.4vw,104px);line-height:.98;letter-spacing:-.05em;max-width:6.2em;text-wrap:balance}
+#end .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:clamp(24px,4vh,40px)}
+#end .member{margin-top:clamp(28px,5.5vh,56px)}
+#end .mail{min-height:44px;display:inline-flex;align-items:center}#end .mail:hover{color:var(--accent)}
+#end.on .fade{opacity:0;transform:translateY(14px);transition:opacity .35s ease-out,transform .35s ease-out}
+#end.on .fade.now,#end.still .fade{opacity:1;transform:none;pointer-events:auto}
+@media(max-width:700px){#end:is(.on,.still) .talk{align-items:end;padding-bottom:max(48px,7vh)}}

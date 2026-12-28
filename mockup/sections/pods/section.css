@@ -1,0 +1,7 @@
+/* Script Fallback: without scripts the text stacks as an ordinary page. */
+#pods:not(.on,.still) .pin{padding:72px var(--gut)}#pods:not(.on,.still) .head{padding:0 0 32px}#pods:not(.on,.still) ul{display:grid;gap:28px;max-width:1280px;margin-inline:auto}
+#pods:is(.on,.still) .head{position:absolute;inset:clamp(52px,9vh,88px) 0 auto}
+#pods .head .in{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 48px}
+#pods:is(.on,.still) li{position:absolute}
+#pods h3{font-size:clamp(23px,2.1vw,32px);line-height:1.15;margin-bottom:8px}
+@media(max-width:700px){#pods li p,#pods .lead{font-size:16px;line-height:1.4}#pods h3{font-size:21px;margin-bottom:2px}#pods:is(.on,.still) .head{top:44px}}

@@ -1,0 +1,18 @@
+// Turns the mouse wheel through the whole opening and measures how far each stage moves in one frame. node smooth-opening.mjs PAGE
+import {spawn} from 'node:child_process';import {mkdtempSync,readFileSync,existsSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join,resolve} from 'node:path';
+const dir=mkdtempSync(join(tmpdir(),'px-')),ch=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--remote-debugging-port=0','--user-data-dir='+dir,'--no-first-run','--hide-scrollbars','--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist','--allow-file-access-from-files','--disable-smooth-scrolling','about:blank'],{stdio:'ignore'}),zz=t=>new Promise(r=>setTimeout(r,t));
+const end=(ok=true)=>{ch.kill();setTimeout(()=>{rmSync(dir,{recursive:true,force:true});process.exit(ok?0:1)},400)};setTimeout(()=>{console.error('FAIL: timed out');end(false)},50000);
+const pf=join(dir,'DevToolsActivePort');while(!existsSync(pf))await zz(100);await zz(200);const port=readFileSync(pf,'utf8').split('\n')[0],tg=(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t=>t.type==='page'),ws=new WebSocket(tg.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const w={};ws.onmessage=m=>{const d=JSON.parse(m.data);w[d.id]?.(d)};const send=(method,params={})=>new Promise(r=>{w[++id]=r;ws.send(JSON.stringify({id,method,params}))}),ev=async e=>(await send('Runtime.evaluate',{expression:e,returnByValue:true,awaitPromise:true})).result?.result?.value;
+await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:1440,height:860,deviceScaleFactor:2,mobile:false});
+await send('Page.addScriptToEvaluateOnNewDocument',{source:`window.__a=[];window.__g=[];const g=WebGL2RenderingContext.prototype,gu=g.getUniformLocation,dr=g.drawArrays,names=new Map(),cur={};
+g.getUniformLocation=function(p,n){const l=gu.call(this,p,n);names.set(l,n);return l};
+for(const k of [1,3]){const f='uniform'+k+'f',o=g[f];g[f]=function(l,...v){const n=names.get(l);if(n==='win'){cur.left=v[0];cur.right=v[1]}else if(['apart','squeeze','rise','level'].includes(n))cur[n]=v[0];return o.call(this,l,...v)}}
+g.drawArrays=function(...a){__a.push({...cur});dr.apply(this,a);if(window.__time){const t=performance.now();this.readPixels(0,0,1,1,this.RGBA,this.UNSIGNED_BYTE,new Uint8Array(4));__g.push(performance.now()-t)}}`});
+await send('Page.navigate',{url:'file://'+resolve(process.argv[2])});await zz(2000);
+const clicks=Math.ceil(await ev("(document.querySelector('#opening').offsetHeight-innerHeight)/100"));await ev('__a.length=0');
+for(let k=0;k<clicks;k++){await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:700,y:700,deltaX:0,deltaY:100});await zz(110)}await zz(900);
+/* each stage, and what counts as its whole movement: 1, or the size of the screen in px */
+const LIMIT={apart:.03},WHOLE={apart:1,left:1440,right:1440,squeeze:1,rise:1,level:860},r=JSON.parse(await ev('JSON.stringify(__a)'));let ok=r.length>100;
+for(const k in WHOLE){const worst=Math.max(...r.slice(1).map((x,j)=>Math.abs(x[k]-r[j][k])/WHOLE[k]));if(!(worst<=(LIMIT[k]||.04)))ok=false;console.log(k.padEnd(8),'largest step in one frame',(worst*100).toFixed(1)+'%')}
+await ev("scrollTo({top:0,behavior:'instant'})");await zz(300);await ev('window.__time=1');await zz(700);const g=JSON.parse(await ev('JSON.stringify(__g)')).sort((a,b)=>a-b);console.log('frames',r.length,' graphics ms a frame, median and 95%:',g[g.length>>1]?.toFixed(2),g[Math.floor(g.length*.95)]?.toFixed(2));
+console.log(ok?'PASS':'FAIL: a stage moved too far in one frame. The limit is 3% for apart and 4% for the rest');end(ok);
