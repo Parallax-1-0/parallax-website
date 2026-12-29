@@ -310,6 +310,17 @@ void main() {
   screenRuler.style.cssText = 'position: absolute; top: 0; width: 0; visibility: hidden; height: 100vh; height: 100svh';
   opening.append(screenRuler);
 
+  const spoken = Parallax.spokenWords(opening);
+  const firstWords = [...words.querySelectorAll('h1, .intro-text')];
+  const lastWords = [...statementText.querySelectorAll('h2, p')];
+  const placeSpokenWords = () => {
+    const screenHeight = screenRuler.offsetHeight;
+    spoken.place([
+      ...firstWords.map((part) => ({ words: part, at: 0, isFirst: true })),
+      ...lastWords.map((part) => ({ words: part, at: opening.offsetHeight - screenHeight })),
+    ], screenHeight);
+  };
+
   /** Pick the version of the opening that suits the screen and the visitor. Runs again when either changes. */
   const chooseMode = () => {
     const isTallEnough = screenRuler.offsetHeight >= SHORTEST_PINNED;
@@ -327,6 +338,7 @@ void main() {
       for (const element of scriptStyled) element.removeAttribute('style');
       for (const piece of [logoFront, logoBack]) piece.removeAttribute('transform');
     }
+    if (isPinned) placeSpokenWords(); else spoken.remove();
     measureAgain();
   };
   chooseMode();
@@ -482,7 +494,7 @@ void main() {
     const x = source.x - box.left;
     const y = source.y - box.top;
     const isThere = !frame.still && (isFinger || pointer.active) && y > HEADER_HEIGHT && y < height && source.y > 0;
-    return isThere ? { x, y, screenX: source.x, screenY: source.y } : null;
+    return isThere ? { x, y, screenX: source.x, screenY: source.y, isFinger } : null;
   };
 
   /** Loosened points: around the pointer, or a small spot wandering over the logo by itself.
@@ -502,10 +514,12 @@ void main() {
 
   const POINTER_LEADS_AFTER = 4;   // pixels
   /** Whether the visitor moved the pointer since the page last scrolled. A pointer that only rests on the market must not
-      hold the window: then scrolling would move nothing for almost half a screen.
+      hold the window: then scrolling would move nothing for almost half a screen. A finger never rests there: it counts only
+      for a moment after a tap or a sideways drag, so it always leads.
       @param {object | null} visitor @param {number} story @returns {boolean} */
   const isPointerLeading = (visitor, story) => {
     if (!visitor) return false;
+    if (visitor.isFinger) return true;
     if (story !== scrolledAt.story) scrolledAt = { story, x: visitor.screenX, y: visitor.screenY };
     return Math.hypot(visitor.screenX - scrolledAt.x, visitor.screenY - scrolledAt.y) > POINTER_LEADS_AFTER;
   };

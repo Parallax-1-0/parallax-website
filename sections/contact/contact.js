@@ -171,8 +171,8 @@
   const SHAPES = LOGO_SHAPES.map(([corners, color], i) => ({ color, isFront: i < FRONT_SHAPES, corners: corners.split(' ').map((corner) => corner.split(',').map(Number)) }));
   const BACK_TO_FRONT = [...SHAPES.filter(({ isFront }) => !isFront), ...SHAPES.filter(({ isFront }) => isFront)];
   /** @param {CanvasRenderingContext2D} context @param {number} opacity @param {Moment} moment */
-  const drawLogo = (context, opacity, { isPinned, ease }) => {
-    const follows = isPinned && pointer.active ? 1 : 0;
+  const drawLogo = (context, opacity, { isMoving, ease }) => {
+    const follows = isMoving && pointer.active ? 1 : 0;
     shiftX += (pointer.fromCenterX * follows - shiftX) * ease(4);
     shiftY += (pointer.fromCenterY * follows - shiftY) * ease(4);
     context.globalAlpha = opacity;
@@ -185,15 +185,26 @@
     context.globalAlpha = 1;
   };
 
+  const GATHERED_SIZE = .6;
+  /** On a short screen the words already stand beside the logo. There the pieces start close together where the logo will
+      be, so none flies across the words. @param {Piece} piece @param {Moment} moment @returns {Piece} */
+  const gatherPiece = (piece, { width, height }) => {
+    const x = logo.left + clamp(piece.x / width) * LOGO.width * logo.scale;
+    const middle = logo.top + clamp((piece.top + piece.bottom) / 2 / height) * LOGO.height * logo.scale;
+    const half = (piece.bottom - piece.top) / 2 * GATHERED_SIZE;
+    return { ...piece, x, top: middle - half, bottom: middle + half, width: piece.width * GATHERED_SIZE };
+  };
+
   /** @param {CanvasRenderingContext2D} context @param {Moment} moment */
   const draw = (context, moment) => {
-    const { story, seconds, isPinned, height } = moment;
+    const { story, seconds, isPinned, isMoving, height } = moment;
     words.classList.toggle('is-shown', story > WORDS_APPEAR);
-    const whole = isPinned ? smoothStep(...LOGO_WHOLE, story) : 1;
+    const whole = isMoving ? smoothStep(...LOGO_WHOLE, story) : 1;
     if (whole < 1) {
-      const pieces = closingSequence.podPieces(seconds);
+      const pods = closingSequence.podPieces(seconds);
+      const pieces = isPinned ? pods : pods.map((piece) => gatherPiece(piece, moment));
       brickFor ??= matchBricks(pieces);
-      closingSequence.drawPodLines(context, 1 - smoothStep(...LINES_LEAVE, story));
+      if (isPinned) closingSequence.drawPodLines(context, 1 - smoothStep(...LINES_LEAVE, story));
       pieces.forEach((piece, i) => drawFlight(context, piece, i, story, height));
     }
     if (whole > 0) drawLogo(context, whole, moment);
@@ -206,5 +217,6 @@
     if (section.classList.contains('is-pinned') && story <= WORDS_APPEAR) section.scrollIntoView({ behavior: 'instant' });
   });
 
-  closingSequence.addScene({ section, length: STORY_LENGTH, restsAt: RESTS_AT, draw, measure, clear: () => words.classList.remove('is-shown') });
+  const spoken = [{ words: words.querySelector('h2'), at: RESTS_AT, isFirst: true }];   // the links after it are then on the screen
+  closingSequence.addScene({ section, length: STORY_LENGTH, restsAt: RESTS_AT, spoken, draw, measure, clear: () => words.classList.remove('is-shown') });
 })();

@@ -165,3 +165,13 @@ main:focus { outline: none; }   /* "Skip to content" lands here; it is not a con
   font-size: 14px;
 }
 .site-footer-legal { max-width: 640px; margin-top: 12px; }
+
+/* ---------- Spoken words ---------- */
+/* Copies of a pinned section's words for screen readers; shared/spoken-words.js explains them and sets their top. They
+   have to win over each section's own styles for headings and lists. */
+.spoken-words :is(h1, h2, h3, p, li) { position: static !important; opacity: 1 !important; transform: none !important; }
+.spoken-words > :not(ol, ul), .spoken-words li {
+  position: absolute !important; left: 50% !important; right: auto !important; bottom: auto !important;
+  width: 1px !important; height: 1px !important; margin: 0 !important; padding: 0 !important;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; pointer-events: none; user-select: none; -webkit-user-select: none;
+}

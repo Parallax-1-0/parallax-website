@@ -115,7 +115,9 @@
     const longestLag = window.innerHeight * LONGEST_TOUCH_LAG;
     if (isTouch && Math.abs(target - glidePosition) > longestLag) {
       glidePosition = target - Math.sign(target - glidePosition) * longestLag;
-      glideSpeed = deltaSeconds > 0 ? moved / deltaSeconds : 0;
+      /* Any faster, and the spring would carry the drawing past the page when the page stops, and then back. */
+      const fastest = spring * longestLag;
+      glideSpeed = deltaSeconds > 0 ? Math.max(-fastest, Math.min(fastest, moved / deltaSeconds)) : 0;
     }
     if (Math.abs(glidePosition - target) < 0.08 && Math.abs(glideSpeed) < 2) {
       glidePosition = target;
@@ -174,6 +176,23 @@
       ? -(box.top + scrollLag) / pinnedDistance
       : (screenHeight - box.top - scrollLag) / (screenHeight + box.height);
     return clamp(share);
+  };
+
+  /* A screen too short to pin a picture, such as a phone on its side, scrolls past it instead. There the picture draws
+     itself while it climbs from near the foot of the screen to the middle, and backward on the way down. */
+  const CLIMB_STARTS = .85;      // of the screen's height
+  /** @param {number} quickest the fewest seconds the picture takes, however fast the page scrolls
+      @returns {(box: DOMRect, frame: Frame) => number} how far the picture has drawn, 0 to 1; call it on every frame */
+  const drawnByClimbing = (quickest) => {
+    let drawn = null;
+    return (box, { height, deltaSeconds, scrollLag: lag }) => {
+      const start = height * CLIMB_STARTS;
+      const wanted = clamp((start - box.top - lag) / (start - (height - box.height) / 2));
+      const isSeen = box.bottom > 0 && box.top < height;
+      const longest = isSeen && drawn !== null ? deltaSeconds / quickest : 1;
+      drawn = (drawn ?? wanted) + clamp(wanted - (drawn ?? wanted), -longest, longest);
+      return drawn;
+    };
   };
 
   const drawFrame = (now) => {
@@ -252,7 +271,7 @@
   window.Parallax = {
     clamp, mix, smoothStep, seededRandom,
     reducedMotion, isSmallScreen, pointer,
-    onFrame, redraw, frameTimes,
+    onFrame, redraw, frameTimes, drawnByClimbing,
     fitCanvas, LOGO_SHAPES,
   };
 })();

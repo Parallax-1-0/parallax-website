@@ -8,7 +8,8 @@
 //                                                 build-lines-2, build-still,
 //                                                 build-changes, closing-words, closing-words-2,
 //                                                 closing-still, closing-changes, cursor,
-//                                                 cursor-changes, timing, or
+//                                                 cursor-changes, sideways, sideways-closing,
+//                                                 spoken, spoken-phone, timing, or
 //                                                 opening-1440x860, how-1440x860, build-1440x860
 //                                                 and closing-1440x860 (or another size)
 //
@@ -257,7 +258,7 @@ const checkLayout = async (browser, home, width, height, mode) => {
   const page = await browser.inPage(`({
     order: [...document.querySelectorAll('main > section')].map((section) => section.id),
     unnamed: [...document.querySelectorAll('main > section')].filter((section) => !section.getAttribute('aria-label') && !document.getElementById(section.getAttribute('aria-labelledby'))?.textContent.trim()).map((section) => section.id),
-    titles: document.querySelectorAll('h1').length,
+    titles: document.querySelectorAll('h1:not([aria-hidden])').length,   // that are read; shared/spoken-words.js can make a copy
     contentWidth: document.documentElement.scrollWidth,
     fonts: [...document.fonts].filter(({ status }) => status === 'loaded').map(({ family }) => family.replaceAll('"', '')),
     trademark: document.querySelector('footer').innerText.includes('NVIDIA Corporation'),
@@ -548,7 +549,7 @@ const checkStatementLogo = async (browser, home) => {
       const box = (item) => { const { left, right, top, bottom } = item.getBoundingClientRect(); return { left, right, top, bottom }; };
       const textBox = (item) => { const range = document.createRange(); range.selectNodeContents(item); return box(range); };   // the letters, not the empty space beside them
       const logo = box(document.querySelector('#opening .statement-logo'));
-      const words = [...document.querySelectorAll('#opening h2 span, #opening .statement p')].map(textBox);
+      const words = [...document.querySelectorAll('#opening .statement :is(h2 span, p)')].map(textBox);
       return {
         logo,
         overWords: words.filter((word) => logo.left < word.right && logo.right > word.left && logo.top < word.bottom && logo.bottom > word.top).length,
@@ -704,8 +705,9 @@ const checkHowLabels = async (browser, home) => {
 
 /** What the six still pictures show. */
 const readStillPictures = async (browser) => {
-  await browser.inPage(`document.getElementById('how-it-works').scrollIntoView({ behavior: 'instant' })`);
-  await sleep(100);   // with reduced motion the page draws once, so there is no motion to wait for
+  // Just past all six: with reduced motion they are drawn once, and on a short screen a picture that has passed is finished.
+  await browser.inPage(`scrollBy({ top: document.getElementById('how-it-works').getBoundingClientRect().bottom - 5, behavior: 'instant' })`);
+  await sleep(200);
   return browser.inPage(`[...document.querySelectorAll('#how-it-works .still-picture canvas')].map((canvas) => ({ labels: [], calls: 0, ...canvas.painted, width: canvas.clientWidth }))`);
 };
 /** Every heading and paragraph, one under the other, with nothing pinned. */
@@ -1388,7 +1390,7 @@ const checkClosingStill = async (browser, home) => {
     return {
       links: [...contact.querySelectorAll('a')].map((link) => link.getAttribute('href')),
       tall: [...contact.querySelectorAll('a')].every((link) => link.getBoundingClientRect().height >= 44),
-      pods: [...document.querySelectorAll('#pods h3')].map((item) => item.textContent).join(),
+      pods: [...document.querySelectorAll('#pods .pods h3')].map((item) => item.textContent).join(),
       badgeBelow: box.top > contact.querySelector('.links').getBoundingClientRect().bottom,
       badgeShape: Math.abs(box.width / box.height / (badge.naturalWidth / badge.naturalHeight) - 1),
       badgeLoaded: badge.complete && badge.naturalWidth > 0,
@@ -1657,7 +1659,7 @@ const checkCursorChanges = async (browser, home) => {
   check('arrow: the normal pointer shows while a link is dragged', dragged.pointer === 'normal', JSON.stringify(dragged));
   await checkGivesWay('after a link was dragged');
 
-  const [titleX, titleY] = await browser.inPage(`(() => { const { left, top } = document.querySelector('#opening h1').getBoundingClientRect(); return [left + 20, top + 40]; })()`);
+  const [titleX, titleY] = await browser.inPage(`(() => { const { left, top } = document.querySelector('#opening .words h1').getBoundingClientRect(); return [left + 20, top + 40]; })()`);
   await browser.moveMouse(titleX, titleY);
   const overWords = await browser.inPage(READ_ARROW);
   await browser.pressMouse(titleX, titleY);
@@ -1824,6 +1826,23 @@ const checkTouchGlide = async (browser, home) => {
     stop();
     return { lags, steps: travel.slice(1).map((position, index) => position - travel[index]), screen: innerHeight };
   })()`);
+  // Faster still, and then the page stops at once: the drawings must come to it, not run past it and return.
+  const past = await browser.inPage(`(async () => {
+    scrollTo({ top: 0, behavior: 'instant' });
+    await new Promise((done) => setTimeout(done, 1000));
+    let furthest = 0;
+    const stop = Parallax.onFrame(document.querySelector('main'), ({ scrollLag }) => { furthest = Math.max(furthest, -scrollLag); });
+    const started = performance.now();
+    for (let passed = 0; passed < 400;) {
+      await new Promise(requestAnimationFrame);
+      passed = Math.min(400, performance.now() - started);
+      scrollTo({ top: 16 * passed, behavior: 'instant' });
+    }
+    await new Promise((done) => setTimeout(done, 1200));
+    stop();
+    return furthest;
+  })()`);
+  check('a very fast flick that stops at once: the drawings do not run past the page', past < 1, `${past.toFixed(1)}px past`);
   check('a flick glides: the drawings trail the page', Math.max(...lags) > 50, Math.max(...lags));
   check('a flick glides: the drawings stay within a screen of the page', Math.max(...lags) <= screen, Math.max(...lags));
   check('a flick glides: the drawings never go back, and arrive', steps.every((step) => step >= -0.01) && lags.at(-1) === 0, `${Math.min(...steps)}, ${lags.at(-1)}`);
@@ -1872,6 +1891,7 @@ const checkHowPace = async (browser, home, width, height) => {
       const distance = (section.offsetHeight - section.querySelector('.pinned-area').clientHeight) * ${howShareAt(step + HOW_FINISHED) - howShareAt(step - 1 + HOW_FINISHED)};
       const moments = [];
       const play = async (duration, placeAt) => {
+        dispatchEvent(new WheelEvent('wheel'));   // a person scrolls; without one it would pass for a screen reader
         const started = performance.now();
         for (let passed = 0; passed < duration;) {
           await new Promise(requestAnimationFrame);
@@ -1922,6 +1942,107 @@ const checkRestingMouse = async (browser, home) => {
   await sleep(1500);
   const led = await browser.inPage(readWindow);
   check('opening: a moving mouse leads the clear window', led < seen.at(-1) - 200, `${Math.round(led)} from ${Math.round(seen.at(-1))}`);
+
+  await browser.setScreen(390, 844);
+  await browser.visit(home);
+  await browser.inPage(`scrollTo({ top: innerHeight * 1.6, behavior: 'instant' })`);
+  await sleep(1100);
+  const before = await browser.inPage(readWindow);
+  await browser.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 350, y: 420 }] });
+  await browser.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(1300);
+  const tapped = await browser.inPage(readWindow);
+  check('opening: a tap brings the clear window to the finger', tapped > before + 50, `${Math.round(tapped)} from ${Math.round(before)}`);
+  await browser.setScreen(1440, 860);
+};
+
+/** On a phone on its side the pictures cannot be pinned, so each draws itself as it comes up, and undraws on the way back. */
+const checkSideways = async (browser, home, pictures) => {
+  const EARLY_MS = 700;      // after a jump to the picture, when it must not be finished yet
+  const FINISHED_MS = 2600;
+  await browser.setScreen(844, 390);
+  await browser.visit(home);
+  await browser.inPage(`(() => {
+    const small = document.createElement('canvas');
+    small.width = 200; small.height = 100;
+    const context = small.getContext('2d', { willReadFrequently: true });
+    window.readPicture = (canvas) => { context.clearRect(0, 0, 200, 100); context.drawImage(canvas, 0, 0, 200, 100); return context.getImageData(0, 0, 200, 100).data.slice(); };
+    window.changeOf = (one, other) => Math.round(one.reduce((sum, value, i) => sum + Math.abs(value - other[i]), 0) / 255);
+  })()`);
+  const seen = [];
+  for (const picture of pictures) {
+    seen.push(await browser.inPage(`(async () => {
+      const wait = (time) => new Promise((done) => setTimeout(done, time));
+      const canvas = document.querySelector('${picture}');
+      const box = canvas.getBoundingClientRect();
+      const pageTop = box.top + scrollY;
+      const goTo = (top) => scrollTo({ top: pageTop - top, behavior: 'instant' });   // the picture's top, from the top of the screen
+      goTo(innerHeight + 20); await wait(150);
+      const start = readPicture(canvas);
+      goTo((innerHeight - box.height) / 2); await wait(${EARLY_MS});
+      const early = readPicture(canvas);
+      await wait(${FINISHED_MS - EARLY_MS});
+      const end = readPicture(canvas);
+      goTo(innerHeight * .8); await wait(${EARLY_MS * 2});
+      return { drawn: changeOf(start, end), left: changeOf(early, end), back: changeOf(readPicture(canvas), end) };
+    })()`));
+  }
+  const name = `phone on its side, ${pictures[0].split(' ')[0]}`;
+  const facts = JSON.stringify(seen);
+  check(`${name}: every picture draws itself as it comes up`, seen.every(({ drawn }) => drawn > 60), facts);
+  check(`${name}: a flick does not rush them`, seen.every(({ left, drawn }) => left > drawn * .05), facts);
+  check(`${name}: scrolling back undraws them`, seen.every(({ back, drawn }) => back > drawn * .15), facts);
+  check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
+  await browser.setScreen(1440, 860);
+};
+
+/** A screen reader scrolls to the text it reads if that is off the screen. The page must then show the same words. */
+const checkSpokenWords = async (browser, home, width, height) => {
+  const SHOWN_WITHIN_MS = 1500;
+  const COPIED = { opening: 4, 'how-it-works': 6, 'what-we-build': width < PHONE_WIDTH ? 0 : 3, candlesticks: 3, pods: 5, contact: 1 };
+  const countCopies = `Object.fromEntries([...document.querySelectorAll('main > section')].map((section) => [section.id, section.querySelectorAll('.spoken-words > :not(ol, ul), .spoken-words li').length]))`;
+  await browser.setScreen(width, height);
+  await browser.visit(home);
+  const copies = await browser.inPage(countCopies);
+  check(`spoken words ${width}x${height}: every pinned section has them`, JSON.stringify(copies) === JSON.stringify(COPIED), JSON.stringify(copies));
+  const { count, twice, wide } = await browser.inPage(`(() => {
+    const wordsOf = (text) => text.textContent.trim();
+    const descriptions = [...document.querySelectorAll('.picture-description')].map(wordsOf);
+    const texts = [...document.querySelectorAll('main :is(h1, h2, h3, p):not(.picture-note)')]
+      .filter((text) => !descriptions.includes(wordsOf(text)) && (!text.closest('#what-we-build') || ${width >= PHONE_WIDTH}));
+    const originals = texts.filter((text) => !text.closest('.spoken-words'));
+    const isHidden = (text) => text.closest('[aria-hidden="true"]');
+    window.spokenTexts = texts.filter((text) => !isHidden(text) && !text.querySelector('a'));
+    const isShown = (text) => {
+      const box = text.getBoundingClientRect();
+      let opacity = 1;
+      for (let element = text; element !== document.body; element = element.parentElement) opacity *= getComputedStyle(element).opacity;
+      return getComputedStyle(text).visibility !== 'hidden' && opacity > .9 && box.top + box.height / 2 > 0 && box.top + box.height / 2 < innerHeight;
+    };
+    /** Go to a text as a screen reader does. Returns the words if the page does not show them. */
+    window.readAloud = async (text) => {
+      const twins = originals.filter((other) => wordsOf(other) === wordsOf(text));
+      text.scrollIntoViewIfNeeded(true);
+      const started = performance.now();
+      while (!twins.some(isShown)) {
+        if (performance.now() - started > ${SHOWN_WITHIN_MS}) return [wordsOf(text).slice(0, 30)];
+        await new Promise((done) => setTimeout(done, 30));
+      }
+      return [];
+    };
+    const copied = [...document.querySelectorAll('.spoken-words :is(h1, h2, h3, p)')].map(wordsOf);
+    return { count: spokenTexts.length, twice: originals.filter((text) => !isHidden(text) && copied.includes(wordsOf(text))).map(wordsOf), wide: document.documentElement.scrollWidth };
+  })()`);
+  const late = [];
+  for (const index of [...Array(count).keys(), ...[...Array(count).keys()].reverse()]) late.push(...await browser.inPage(`readAloud(spokenTexts[${index}])`));
+  check(`spoken words ${width}x${height}: the page shows what is read, down and back up`, count > 25 && late.length === 0, `${count}: ${late.join(' | ')}`);
+  check(`spoken words ${width}x${height}: nothing is read twice, and nothing makes the page wider`, twice.length === 0 && wide <= width, JSON.stringify({ twice, wide }));
+  if (width < PHONE_WIDTH) return;
+  await browser.setReducedMotion(true);
+  await sleep(400);
+  const unpinned = await browser.inPage(`({ copies: document.querySelectorAll('.spoken-words').length, hidden: document.querySelectorAll('main :is(h1, h2, h3, p, li)[aria-hidden]:not(.scroll-hint)').length })`);
+  check('spoken words: gone when nothing is pinned, and the section has its own words back', unpinned.copies === 0 && unpinned.hidden === 0, JSON.stringify(unpinned));
+  await browser.setReducedMotion(false);
 };
 
 const checkStillDrawing = async (browser, home) => {
@@ -2072,6 +2193,10 @@ const run = async () => {
     'build-changes': (browser) => checkBuildChanges(browser, home),
     'how-labels': (browser) => checkHowLabels(browser, home),
     'how-still': (browser) => checkHowStill(browser, home),
+    sideways: (browser) => checkSideways(browser, home, [1, 2, 3, 4, 5, 6].map((step) => `#how-it-works .steps > li:nth-child(${step}) canvas`)),
+    'sideways-closing': (browser) => checkSideways(browser, home, CLOSING_IDS.map((id) => `#${id} canvas`)),
+    spoken: (browser) => checkSpokenWords(browser, home, 1440, 860),
+    'spoken-phone': (browser) => checkSpokenWords(browser, home, 390, 844),
     sizes: (browser) => checkSizes(browser, home, ''),
     'reduced-motion': async (browser) => {
       await browser.setReducedMotion(true);

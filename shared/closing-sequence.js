@@ -140,7 +140,8 @@
    * @typedef {object} Moment
    * @property {number} story       screens scrolled since the section reached the top of the screen
    * @property {number} seconds     a running clock for movement that does not follow the scroll; 0 in a still picture
-   * @property {boolean} isPinned   false for the finished, still picture
+   * @property {boolean} isPinned   false when the page scrolls past the picture, with all its words beside it
+   * @property {boolean} isMoving   false for the finished, still picture
    * @property {number} width       of the picture, in pixels
    * @property {number} height      of the picture, in pixels
    * @property {Layout} layout
@@ -151,15 +152,20 @@
    * @property {HTMLElement} section
    * @property {number} length       of its story, in screens
    * @property {number} restsAt      a place in its story with a finished picture and all its words
+   * @property {number} [startsAt]   where its story starts on a short screen; 0 unless given
+   * @property {{ words: Element, at: number, isFirst?: boolean }[]} spoken  its words and where in its story they show; see spoken-words.js
    * @property {(context: CanvasRenderingContext2D, moment: Moment) => void} draw
    * @property {(layout: Layout) => void} [measure]  places its words
    * @property {() => void} [clear]  takes away every style the script gave its words
    */
-  /** In page order. @type {(Scene & { canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, drawnFor: string })[]} */
+  /** In page order. @type {(Scene & { canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, drawnFor: string,
+        shareDrawn: ReturnType<typeof Parallax.drawnByClimbing>, copies: ReturnType<typeof Parallax.spokenWords> })[]} */
   const scenes = [];
   let layout = null;
   let mode = 'plain';        // 'pinned', 'still', or 'plain': only the words, as without scripts
   let hasFailed = false;
+
+  const QUICKEST_PICTURE = 2.4;   // seconds, on a short screen, where each picture draws itself as it comes up
 
   /** How far a scene's story is, in screens. @param {number} top of its section @param {number} [scrollLag] @returns {number} */
   const storyAt = (top, scrollLag = 0) => -(top + scrollLag) / layout.screenHeight;
@@ -168,17 +174,20 @@
   const addScene = (scene) => {
     const { section, length, restsAt } = scene;
     const canvas = section.querySelector('canvas');
-    scenes.push({ ...scene, canvas, context: canvas.getContext('2d'), drawnFor: '' });
+    scenes.push({
+      ...scene, canvas, context: canvas.getContext('2d'), drawnFor: '',
+      shareDrawn: Parallax.drawnByClimbing(QUICKEST_PICTURE), copies: Parallax.spokenWords(section),
+    });
     section.style.setProperty('--story-length', length);
     section.style.setProperty('--rests-at', restsAt);
   };
 
-  const drawScene = (scene, story, { pixelRatio, ease }) => {
+  const drawScene = (scene, story, { pixelRatio, ease, still }) => {
     const { canvas, context } = scene;
     const isPinned = mode === 'pinned';
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    if (!isPinned) {   // a still picture needs drawing only once for each size
+    if (still) {   // a still picture needs drawing only once for each size
       const size = `${width}x${height}x${pixelRatio}`;
       if (size === scene.drawnFor) return;
       scene.drawnFor = size;
@@ -187,7 +196,7 @@
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     context.clearRect(0, 0, width, height);
     context.save();      // so each picture starts with the browser's own line styles, and joins the last one exactly
-    scene.draw(context, { story, seconds: isPinned ? performance.now() / 1000 : 0, isPinned, width, height, layout, ease });
+    scene.draw(context, { story, seconds: still ? 0 : performance.now() / 1000, isPinned, isMoving: !still, width, height, layout, ease });
     context.restore();
   };
 
@@ -203,7 +212,11 @@
     if (mode === 'still') {
       const index = Math.max(0, boxes.findLastIndex(({ top }) => top <= screenHeight / 2));
       place = { index, story: index === place.index ? place.story : null, share: (screenHeight / 2 - boxes[index].top) / boxes[index].height };
-      scenes.forEach((scene, i) => { if (isOnScreen(boxes[i])) drawScene(scene, scene.restsAt, frame); });
+      scenes.forEach((scene, i) => {
+        const { canvas, startsAt = 0, restsAt, shareDrawn } = scene;
+        const share = frame.still ? 1 : shareDrawn(canvas.getBoundingClientRect(), frame);
+        if (isOnScreen(boxes[i])) drawScene(scene, mix(startsAt, restsAt, share), frame);
+      });
       return;
     }
     /* Exactly one section shows. They change places when the drawing gets there, not the page, because a fast
@@ -227,12 +240,15 @@
     for (const scene of scenes) {
       scene.drawnFor = '';
       scene.measure?.(layout);
+      const { screenHeight } = layout;
+      if (mode === 'pinned') scene.copies.place(scene.spoken.map((part) => ({ ...part, at: part.at * screenHeight })), screenHeight);
     }
     redraw();
   };
   const useMode = (newMode) => {
     mode = newMode;
-    for (const { section, clear } of scenes) {
+    for (const { section, clear, copies } of scenes) {
+      if (mode !== 'pinned') copies.remove();
       section.classList.remove('is-live', 'is-held');
       section.classList.toggle('is-pinned', mode === 'pinned');
       section.classList.toggle('is-still', mode === 'still');

@@ -1027,6 +1027,7 @@
   };
 
   /** Where everything sits. Runs again when the screen changes or the fonts arrive. */
+  const spoken = Parallax.spokenWords(section);
   const measure = () => {
     section.classList.remove('is-pinned');
     section.style.height = '';
@@ -1055,6 +1056,8 @@
     const cardStyle = getComputedStyle(research.item);
     const inset = [parseFloat(cardStyle.paddingLeft) + 1, parseFloat(cardStyle.paddingTop) + 1];   // 1 for the border
     layout = { isPinned, screenHeight, drop, storyEnd, columns, inset };
+    if (isPinned) spoken.place(cards.map(({ item }, i) => ({ words: item, at: (STORY[i][1] ?? storyEnd) * screenHeight })), screenHeight);
+    else spoken.remove();
 
     const base = (isPinned ? pinnedArea : section).getBoundingClientRect();
     for (const card of cards) {
@@ -1213,6 +1216,7 @@
   /** Back to the plain section, with all three cards finished. */
   const showFinished = () => {
     isMoving = false;
+    spoken.remove();
     section.classList.remove('is-moving', 'is-pinned');
     section.style.height = '';
     row.style.transform = '';

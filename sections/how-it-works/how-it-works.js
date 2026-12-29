@@ -1195,6 +1195,13 @@
   const CATCH_UP = .45;            // of that extra distance, each second
   const TURNS_BACK = .5;           // of the page's speed, when the page turns around before the story has caught up
   const LONGEST_STRIDE = 1.4;      // screens in one frame; longer is a jump, such as a step button, and the story goes along
+  /* A screen reader moves the page without a wheel, finger, mouse or key, and starts to read at once. Then the picture must
+     not trail. A flicked page can roll on for a few seconds, so an earlier touch still counts. */
+  const INPUT_COUNTS_MS = 4000;
+  let lastInput = -Infinity;
+  for (const type of ['wheel', 'touchstart', 'touchmove', 'pointerdown', 'keydown']) {
+    window.addEventListener(type, () => { lastInput = performance.now(); }, { passive: true, capture: true });
+  }
   let storyNow = null;
   let lastWanted = 0;
   let lastTop = 0;
@@ -1202,7 +1209,8 @@
       @param {Frame} frame @returns {number} */
   const paceStory = (wanted, top, { deltaSeconds, cameBack }) => {
     const moved = wanted - lastWanted;
-    if (storyNow === null || cameBack || Math.abs(top - lastTop) > LONGEST_STRIDE) storyNow = wanted;
+    const isMovedByReader = moved !== 0 && performance.now() - lastInput > INPUT_COUNTS_MS;
+    if (storyNow === null || cameBack || isMovedByReader || Math.abs(top - lastTop) > LONGEST_STRIDE) storyNow = wanted;
     const lag = wanted - storyNow;
     const drawing = STEPS.findIndex(({ drawn: [start, end] }) => storyNow >= start && storyNow < end);
     const pace = (drawing < 0 ? SLIDING_PACE : DRAWING_PACES[drawing]) + CATCH_UP * Math.max(0, Math.abs(lag) - LAG_ALLOWED);
@@ -1383,23 +1391,47 @@
   /* ---- Still ---- */
   const STILL_MOMENT = { progress: 1, arriving: 1, leaving: 0, seconds: 0, still: true, drained: 1, turn: 0, rideX: null, declinedGone: 0, blockTravel: null };
   const stillSketches = stillPictures.map((canvas) => new Sketch(canvas.getContext('2d')));
+  /* On a short screen the pictures draw themselves as they come up. Only reduced motion keeps them still. */
+  const QUICKEST_PICTURE = 1.8;   // seconds
+  const THESIS = 2;               // the step whose page appears under the pen, while the pen draws its title rule
+  const TITLE_DRAWS = .3;         // until when; the page is not in view much before
+  const LINE_RUNS_OUT = .88;      // when the picture is complete and its line goes on to the edge of the screen
+  const stillShares = stillPictures.map(() => Parallax.drawnByClimbing(QUICKEST_PICTURE));
+  /** How far each picture was when it was last drawn, 0 to 1. @type {(number | null)[]} */
+  const stillDrawn = stillPictures.map(() => null);
   /** @param {Frame} frame */
-  const drawStill = ({ pixelRatio, height: screenHeight }) => {
+  const drawStill = (frame) => {
+    const { pixelRatio, height: screenHeight } = frame;
     // The step being read: the last one to pass the middle of the screen. Kept for a change to the pinned version.
     currentStep = Math.max(0, items.findLastIndex((item) => item.getBoundingClientRect().top <= screenHeight / 2));
     const width = stillPictures[0].clientWidth;
     const height = stillPictures[0].clientHeight;
     const size = `${width}x${height}x${pixelRatio}`;
-    if (size === measuredAt) return;
-    measuredAt = size;
-    layout = measure(stillSketches[0], width, { top: 26, bottom: height - 14 });
+    if (size !== measuredAt) {
+      measuredAt = size;
+      layout = measure(stillSketches[0], width, { top: 26, bottom: height - 14 });
+      stillDrawn.fill(null);
+    }
     stillSketches.forEach((sketch, step) => {
+      const share = frame.still ? 1 : stillShares[step](stillPictures[step].getBoundingClientRect(), frame);
+      if (share === stillDrawn[step]) return;
+      stillDrawn[step] = share;
       Parallax.fitCanvas(stillPictures[step], pixelRatio);
       sketch.context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       sketch.context.clearRect(0, 0, width, height);
       // Each picture stands alone, so the line runs out of it, except in the first two on a tall one.
       const leaving = layout.isTall && step < 2 ? 0 : 1;
-      drawStep(sketch, step, layout, { ...STILL_MOMENT, leaving }, 0);
+      if (share === 1) {
+        drawStep(sketch, step, layout, { ...STILL_MOMENT, leaving }, 0);
+        return;
+      }
+      const runsOut = leaving * clamp((share - LINE_RUNS_OUT) / (1 - LINE_RUNS_OUT));
+      const titleDrawn = step === THESIS ? clamp(share / TITLE_DRAWS) : 1;
+      const begins = step === THESIS ? TITLE_DRAWS : 0;
+      const progress = clamp((share - begins) / (LINE_RUNS_OUT - begins));
+      const rideX = titleDrawn < 1 ? width + titleDrawn * layout.page.right : null;
+      const tip = drawStep(sketch, step, layout, { ...STILL_MOMENT, still: false, progress, leaving: runsOut, rideX }, 0);
+      if (tip) sketch.dot(tip[0], tip[1], TIP_RADIUS * tip[2], COLORS.text);
     });
   };
 
@@ -1417,6 +1449,12 @@
   /** Where the page has to be for a step's finished picture. @param {number} step @returns {number} pixels from the top of the page */
   const scrollTopOf = (step) => scrollTopAt(shareAtStory(step + BUTTON_LANDS));
 
+  const spoken = Parallax.spokenWords(section);
+  const placeSpokenWords = () => {
+    const sectionTop = section.getBoundingClientRect().top + window.scrollY;
+    spoken.place(items.map((words, step) => ({ words, at: scrollTopOf(step) - sectionTop })), pinnedArea.clientHeight);
+  };
+
   const useMode = (pinned) => {
     isPinned = pinned;
     storyNow = null;       // the reader may have gone on while the pictures were still
@@ -1430,6 +1468,7 @@
       button.removeAttribute('style');
     }
     currentStep = -1;
+    if (pinned) placeSpokenWords(); else spoken.remove();
     measureAgain();
   };
   /* Whether the section is at the middle of the screen. The browser reports this after it has laid the page
@@ -1446,6 +1485,7 @@
     chosenFor = screenSize();
     if (pinned === isPinned) {
       // The section's length follows the window's height, so the same scroll position is now another place in it.
+      if (pinned && isNewScreen) placeSpokenWords();
       if (pinned && isNewScreen && isReading && currentStep >= 0) window.scrollTo({ top: scrollTopAt(lastPlace), behavior: 'instant' });
       return;
     }
