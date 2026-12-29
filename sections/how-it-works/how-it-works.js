@@ -60,6 +60,7 @@
      A path is a list of points, [x, y] or [x, y, slowness]. `slowness` says how slowly the pen
      crosses the stretch that ends at that point: 1 is normal and close to 0 is a leap. */
 
+  /** @param {number[]} from @param {number[]} to @returns {number} its length, or less where the pen leaps */
   const stretchLength = (from, to) => Math.hypot(to[0] - from[0], to[1] - from[1]) * (to[2] || 1);
   /** @param {number[][]} path @returns {number} */
   const pathLength = (path) => {
@@ -82,7 +83,8 @@
     }
     return total / Math.max(1, pathLength(path));
   };
-  /** A smooth S from one height to another. @returns {number[][]} */
+  /** A smooth S from one height to another. @param {number} startX @param {number} startY @param {number} endX @param {number} endY
+      @param {number} [pieces] @returns {number[][]} */
   const curveBetween = (startX, startY, endX, endY, pieces = 28) => Array.from({ length: pieces + 1 }, (_, i) => {
     const share = i / pieces;
     return [mix(startX, endX, share), mix(startY, endY, share * share * (3 - 2 * share))];
@@ -98,7 +100,7 @@
       this.groupLeft = null;    // the left edge shared by labels that belong together
     }
 
-    /** @param {number[][]} points @param {{ color: string, width: number, opacity?: number, dash?: number[] }} style */
+    /** @param {number[][]} points @param {{ color: string | CanvasGradient, width: number, opacity?: number, dash?: number[] }} style */
     line(points, { color, width, opacity = 1, dash }) {
       const { context } = this;
       context.save();
@@ -115,6 +117,8 @@
     }
 
     /** THE LINE that joins the steps: paint a path from share `from` to share `share`.
+        @param {number[][]} path @param {number} share 0 to 1
+        @param {{ color?: string | CanvasGradient, width?: number, from?: number }} [style]
         @returns {number[] | null} where its tip is */
     trace(path, share, { color = COLORS.text, width = LINE_WIDTH, from = 0 } = {}) {
       if (share <= 0 || path.length < 2) return null;
@@ -142,6 +146,7 @@
       return tip;
     }
 
+    /** @param {number} x @param {number} y @param {number} radius @param {string} color */
     dot(x, y, radius, color) {
       const { context } = this;
       context.fillStyle = color;
@@ -150,6 +155,7 @@
       context.fill();
     }
 
+    /** @param {number} x @param {number} y @param {number} radius @param {string} color @param {number} opacity */
     ring(x, y, radius, color, opacity) {
       const { context } = this;
       context.save();
@@ -162,6 +168,7 @@
       context.restore();
     }
 
+    /** @param {number} left @param {number} top @param {number} width @param {number} height @param {string} color @param {number} [opacity] */
     box(left, top, width, height, color, opacity = 1) {
       const { context } = this;
       context.save();
@@ -171,7 +178,7 @@
       context.restore();
     }
 
-    /** @returns {number} the width of some words, in pixels */
+    /** @param {string} words @param {number} size @param {string} [family] @param {number} [weight] @returns {number} their width, in pixels */
     widthOf(words, size, family = BODY_FONT, weight = 400) {
       this.context.font = `${weight} ${size}px ${family}`;
       return this.context.measureText(words).width;
@@ -215,7 +222,9 @@
       context.restore();
     }
 
-    /** Words written behind the pen: solid up to a soft edge, never a hard slice. */
+    /** Words written behind the pen: solid up to a soft edge, never a hard slice.
+        @param {string} words @param {number} x @param {number} y @param {number} penX @param {boolean} isDone
+        @param {{ size: number, family?: string, weight?: number }} style */
     textBehindPen(words, x, y, penX, isDone, style) {
       let color = COLORS.text;
       if (!isDone) {
@@ -230,7 +239,8 @@
   /* ==== 2. Measuring ====
      Runs once for each screen size. Every number a picture needs that does not move is here. */
 
-  /** Step 1: a made-up day of prices. The marked stretch is a small move, easy to miss without the labels. */
+  /** Step 1: a made-up day of prices. The marked stretch is a small move, easy to miss without the labels.
+      @param {Layout} layout its size only: the pictures are not measured yet */
   const measureMarket = ({ width, height, isPhone }) => {
     const gap = Math.round(clamp(width * .0223, isPhone ? 21 : 20, 48));
     const left = isPhone ? 34 : width <= WIDE_FROM ? 74 : Math.max(.17 * width, 226);
@@ -266,7 +276,8 @@
     };
   };
 
-  /** Step 2: six companies in a cloud of points. Each has a place once the turn is finished, and a depth before it. */
+  /** Step 2: six companies in a cloud of points. Each has a place once the turn is finished, and a depth before it.
+      @param {Layout} layout its size only */
   const TRANSFORMER_MAKER = 3;   // the company the thesis is about
   const measureCompanies = ({ width, height, scale, isPhone, isTall }) => {
     const random = seededRandom(7);
@@ -309,6 +320,7 @@
     { claim: 'Few plants can make them.', source: 'Trade report, May' },
     { claim: 'Prices have barely reacted.', source: 'Price history' },
   ];
+  /** @param {Sketch} sketch only measures words here @param {Layout} layout its size only */
   const measurePage = (sketch, { width, height, band, margin, levels, isPhone, isTall }) => {
     const longest = CLAIMS[1];
     const left = isTall ? margin : .165 * width;
@@ -339,6 +351,7 @@
   ];
   const WEAKEST = 2;             // the support that bends
   const APPROVED_SHARE = .4;     // of the size requested
+  /** @param {Layout} layout its size only */
   const measureBeam = ({ width, height, band, levels, isTall }) => {
     const rowHeight = clamp(height * .066, 19, 30);
     const namesBelow = isTall || width < 960;
@@ -1388,6 +1401,7 @@
     const box = section.getBoundingClientRect();
     return box.top <= 1 && box.bottom >= pinnedArea.clientHeight - 1;
   };
+  /** @param {number} step */
   const goToStep = (step) => {
     if (!isPinned) {
       items[step].scrollIntoView({ behavior: 'instant' });
@@ -1402,7 +1416,7 @@
     // Further away: fade out, jump, and fade in, so the steps between do not rush past.
     pinnedArea.classList.add('is-jumping');
     jumpTimer = window.setTimeout(() => {
-      window.scrollTo({ top: scrollTopOf(step), behavior: 'instant' });
+      if (isPinned) window.scrollTo({ top: scrollTopOf(step), behavior: 'instant' });   // the screen can change shape during the fade
       window.requestAnimationFrame(() => pinnedArea.classList.remove('is-jumping'));
     }, FADE_OUT_MS);
   };
