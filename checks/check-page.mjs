@@ -6,8 +6,10 @@
 //                                                 violet-statement, opening-fallbacks, how-labels,
 //                                                 how-still, how-buttons, build-lines,
 //                                                 build-lines-2, build-still,
-//                                                 build-changes, timing, or opening-1440x860,
-//                                                 how-1440x860 and build-1440x860 (or another size)
+//                                                 build-changes, closing-words, closing-words-2,
+//                                                 closing-still, closing-changes, timing, or
+//                                                 opening-1440x860, how-1440x860, build-1440x860
+//                                                 and closing-1440x860 (or another size)
 //
 // It ends with "All checks passed", or lists what failed and returns an error code.
 import { spawn } from 'node:child_process';
@@ -27,8 +29,8 @@ const SHORT_SCREENS = [[844, 390], [375, 553]];   // a phone on its side and a s
 const SIDEWAYS_SCREENS = [[900, 560], [610, 600]];   // narrow, but wider than tall, and just tall enough to pin the opening
 const SIZES = [[1440, 860], [1920, 1080], [1024, 700], [390, 844]];
 const PHONE_WIDTH = 700;          // narrower than this is treated as a touch phone
-const TIMED_SCROLL_MS = 1600;     // how long the timing check takes to scroll through a section
-const TIMED_SECTIONS = [['opening', 0], ['how-it-works', 0], ['what-we-build', 0.6]];   // and how many screens early each starts to draw
+// What the timing check scrolls through: from which section to which, how many screens early the first starts to draw, and for how long.
+const TIMED_SECTIONS = [['opening', 'opening', 0, 1200], ['how-it-works', 'how-it-works', 0, 1200], ['what-we-build', 'what-we-build', 0.6, 1200], ['candlesticks', 'contact', 0.6, 1800]];
 const MAX_FRAME_MS = 4;           // our own code's share of a frame, from the build plan
 const NARROW_WIDTH = 900;         // the opening is shorter up to here, as in sections/opening/opening.css
 // The opening's length, and where its violet screen is halfway up, in screens of scrolling. From the approved mockup.
@@ -57,9 +59,28 @@ const BUILD_STATES = { w: 'waiting', d: 'drawing', f: 'finished' };
 const BUILD_PINNED_STOPS = [[-0.7, 'www'], [0.1, 'dww'], [0.45, 'ddw'], [0.9, 'fdw'], [1.2, 'fdd'], [1.6, 'ffd'], ['end', 'fff']];
 const BUILD_LINE_SCREENS = [...SIZES, ...SHORT_SCREENS, [900, 560], [610, 640], [700, 700], [800, 640], [360, 640], [340, 640], [320, 620], [880, 900], [1024, 1366], [2560, 1300]];
 const BUILD_EMPTY_AT_MOST = 0.18;   // of the screen, under the cards while they are pinned
+// The closing sequence: candlesticks, pods and contact. Lengths and places are in screens since a section reached the
+// top, from STORY_LENGTH and RESTS_AT in the three sections' scripts.
+const CLOSING = { candlesticks: { length: 2.05, restsAt: 1.35 }, pods: { length: 1.8, restsAt: 1.36 }, contact: { length: 1.3, restsAt: 1.18 } };
+const CLOSING_IDS = Object.keys(CLOSING);
+const POD_NAMES = ['Frontier', 'Value macro', 'Social arbitrage'];
+const EMAIL_LINK = 'mailto:info@parallaxfundai.com';
+// Where to stop, and which words show there: the number of the caption, H for the pods' heading, 1 to 3 for the pods, W for the contact words.
+const CLOSING_STOPS = [
+  ['candlesticks', -0.3, 'caption 1'], ['candlesticks', 0.2, 'caption 1'], ['candlesticks', 0.6, 'caption 2'], ['candlesticks', 0.85, 'caption 2'], ['candlesticks', 1.35, 'caption 3'], ['candlesticks', 1.8, ''],
+  ['pods', 0.1, ''], ['pods', 0.35, 'H'], ['pods', 1.36, 'H 1 2 3'], ['pods', 1.7, ''],
+  ['contact', 0.4, ''], ['contact', 1.18, 'W'], ['contact', 1.3, 'W'],
+];
+const CLOSING_WORD_SCREENS = [...SIZES, ...SHORT_SCREENS, ...SIDEWAYS_SCREENS, [610, 640], [700, 700], [701, 560], [800, 640], [360, 640], [340, 640], [320, 620], [568, 320], [667, 375], [820, 1180], [1024, 1366], [2560, 1300]];
+const SMALLEST_POD_PICTURE = 20;  // pixels high; the flattest picture on the smallest phone
+const SMALLEST_ARM = 50;          // and the robotic arm there
+const ENOUGH_INK = 40;            // of 38,400 pixels in a small copy of a picture: it is not empty
+const FAST_SCROLL = 0.11;         // screens in one frame, a hard flick of the wheel
+const JOIN_CHANGES_AT_MOST = 0.0012;   // of the picture's pixels, where one section takes over from the last
+const ARM_CYCLE_SECONDS = 38.4;   // six moves of 6.4 seconds, as in sections/pods/pods.js
 const RESTORE_WAIT_MS = 2000;     // how long the opening waits for WebGL to come back
 const SETTLE_MS = 400;            // for fonts and the first drawing, after the page has loaded
-const BROWSERS_AT_ONCE = 4;       // with many more, pages load too slowly and the checks time out
+const BROWSERS_AT_ONCE = 8;       // with many more, pages load too slowly and the checks time out
 const ANSWER_LIMIT_MS = 15_000;
 const TIME_LIMIT_MS = 90_000;
 const FILE_TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -255,12 +276,24 @@ const checkLayout = async (browser, home, width, height, mode) => {
   await browser.takePicture(`${name}-footer`);
 };
 
+/** Links to the contact section land where its logo is finished, which is further down while it is pinned. Without
+    scripts the section is short and last, so the page may end first; then all of it must show. @returns {number} pixels from there */
+const awayFromContact = async (browser) => {
+  const top = await browser.topOf('contact');
+  return top + await browser.inPage(`(() => {
+    const section = document.getElementById('contact');
+    const isAtFoot = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+    if (section.classList.contains('is-pinned')) return Math.round(innerHeight * ${CLOSING.contact.restsAt});
+    return !section.classList.contains('is-still') && isAtFoot && ${top} > 0 && section.getBoundingClientRect().bottom <= innerHeight ? ${-top} : 0;
+  })()`);
+};
+
 const checkMenuLinks = async (browser, home) => {
   await browser.visit(home);
   for (const id of MENU) {
     await browser.inPage(`document.querySelector('header a[href="#${id}"]').click()`);
-    const top = await browser.topOf(id);
-    check(`menu link lands on ${id}`, Math.abs(top) <= 1, `${top}px away`);
+    const away = await awayFromContact(browser);
+    check(`menu link lands on ${id}, with its logo finished`, Math.abs(away) <= 1, `${away}px away`);
     check(`menu link puts #${id} in the address`, await browser.inPage('location.hash') === `#${id}`);
   }
 };
@@ -284,7 +317,7 @@ const checkKeyboard = async (browser, home) => {
   await browser.visit(home);
   for (let press = 0; press <= expected.indexOf('#contact'); press += 1) await browser.pressKey('Tab', 9);
   await browser.pressKey('Enter', 13);
-  check('Enter on Contact lands on contact', Math.abs(await browser.topOf('contact')) <= 1);
+  check('Enter on Contact lands on contact', Math.abs(await awayFromContact(browser)) <= 1);
   await browser.visit(home);
   await browser.pressKey('Tab', 9);
   await browser.pressKey('Enter', 13);
@@ -296,16 +329,16 @@ const checkOldContactLink = async (browser, contact, mode) => {
   await sleep(300);
   const address = await browser.inPage('location.pathname + location.hash');
   check(`old contact link reaches the contact section${mode}`, address === '/index.html#contact', address);
-  const top = await browser.topOf('contact');
-  check(`old contact link lands on the section${mode}`, Math.abs(top) <= 1, `${top}px away`);
+  const away = await awayFromContact(browser);
+  check(`old contact link lands on the section${mode}`, Math.abs(away) <= 1, `${away}px away`);
 };
 
 /** Later sections get much taller when their scripts start. The old contact link must still land right. */
 const checkLateGrowth = async (browser, contact) => {
   const stop = await browser.addEarlyScript(`addEventListener('DOMContentLoaded', () => { const opening = document.getElementById('opening'); if (opening) opening.style.height = '900vh'; })`);
   await browser.visit(contact);
-  const top = await browser.topOf('contact');
-  check('old contact link still lands when sections grow while loading', Math.abs(top) <= 1, `${top}px away`);
+  const away = await awayFromContact(browser);
+  check('old contact link still lands when sections grow while loading', Math.abs(away) <= 1, `${away}px away`);
   await stop();
 };
 
@@ -453,6 +486,8 @@ const checkNoWebGL = async (browser, home) => {
     await browser.visit(home);
     await checkUnpinned(browser, name, 'still');
     await checkHowWords(browser, name.replace('WebGL', 'canvas'), { withPictures: false });   // the same switch takes this section's canvas away
+    await passClosing(browser);
+    await checkClosingFinished(browser, name.replace('WebGL', 'canvas'), { withPictures: false });
     check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
     await browser.takePicture(name);
   }
@@ -1059,6 +1094,389 @@ const checkBuildChanges = async (browser, home) => {
   check('what we build changes: no errors', browser.problems.length === 0, browser.problems.join(' | '));
 };
 
+/* ---- The closing sequence: candlesticks, pods and contact ---- */
+/** Runs before the page's own code. It stops the page's clock, so a picture depends on the scroll position alone, and
+    writes down every stroke of the three pictures. */
+const RECORD_CLOSING = `(() => {
+  const NOW = 5000;
+  performance.now = () => NOW;
+  const paint = CanvasRenderingContext2D.prototype;
+  const wrap = (name, note) => {
+    const original = paint[name];
+    paint[name] = function (...args) {
+      if (this.canvas.closest('.closing-scene')) note(this.canvas, this, args);
+      return original.apply(this, args);
+    };
+  };
+  const round = (value) => (typeof value === 'number' ? Math.round(value * 10) / 10 : '');
+  wrap('clearRect', (canvas) => { canvas.strokes = []; });
+  for (const name of ['moveTo', 'lineTo', 'arcTo', 'arc', 'rect', 'roundRect', 'fillRect', 'strokeRect']) wrap(name, (canvas, context, args) => canvas.strokes?.push(name + args.map(round)));
+  for (const name of ['fill', 'stroke']) wrap(name, (canvas, context) => canvas.strokes?.push(name + context[name + 'Style'] + round(context.globalAlpha)));
+})()`;
+
+/** What the three sections show: which one is live, its words, and whether any word meets another or the picture. */
+const READ_CLOSING = `(() => {
+  const sections = ${JSON.stringify(CLOSING_IDS)}.map((id) => document.getElementById(id));
+  const isPinned = sections[0].classList.contains('is-pinned');
+  for (const section of sections) for (const change of section.getAnimations({ subtree: true })) change.finish();
+  const live = sections.filter((section) => section.classList.contains('is-live'));
+  const names = { '.captions p:nth-child(1)': 'caption 1', '.captions p:nth-child(2)': 'caption 2', '.captions p:nth-child(3)': 'caption 3', '.heading h2': 'H', '.lead': 'lead', 'li:nth-child(1) h3': '1', 'li:nth-child(1) p': 'text 1', 'li:nth-child(2) h3': '2', 'li:nth-child(2) p': 'text 2', 'li:nth-child(3) h3': '3', 'li:nth-child(3) p': 'text 3', '.words h2': 'W', '.button': 'button', '.email': 'email', '.membership span': 'member', '.membership img': 'badge', '.picture-note': 'note' };
+  const shows = (item) => { for (let up = item; up && up !== document.body; up = up.parentElement) { const style = getComputedStyle(up); if (Number(style.opacity) < 1 || style.visibility !== 'visible' || style.display === 'none') return false; } return true; };
+  // The part of each line that the letters fill, without the empty space above and below them.
+  const linesOf = (item) => { const range = document.createRange(); range.selectNodeContents(item); return item.matches('img, .button') ? [item.getBoundingClientRect()] : [...range.getClientRects()].filter(({ width }) => width > 1).map(({ left, right, top, height }) => ({ left, right, top: top + height * .22, bottom: top + height * .8 })); };
+  // How much a whole picture holds, counted on a small copy, because reading a large one is slow.
+  const inkInAll = (canvas) => {
+    const small = new OffscreenCanvas(240, 160).getContext('2d', { willReadFrequently: true });
+    small.drawImage(canvas, 0, 0, 240, 160);
+    return small.getImageData(0, 0, 240, 160).data.filter((value, i) => i % 4 === 3 && value > 24).length;
+  };
+  const BESIDE = 6;   // pixels that must stay free beside a word
+  const words = [];
+  const problems = [];
+  const ink = [];
+  for (const section of isPinned ? live : sections) {
+    const canvas = section.querySelector('canvas');
+    const picture = canvas.getBoundingClientRect();
+    const frame = section.querySelector('.pinned-area').getBoundingClientRect();
+    const context = canvas.width && picture.width ? canvas.getContext('2d') : null;
+    const ratio = canvas.width / canvas.clientWidth;
+    const inkIn = ({ left, right, top, bottom }) => {
+      const [x, y] = [Math.max(0, left - picture.left), Math.max(0, top - picture.top)];
+      const [width, height] = [Math.min(right - picture.left, picture.width) - x, Math.min(bottom - picture.top, picture.height) - y].map((side) => Math.floor(side * ratio));
+      if (!context || width < 1 || height < 1) return 0;
+      const { data } = context.getImageData(Math.ceil(x * ratio), Math.ceil(y * ratio), width, height);
+      let count = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 24) count += 1;
+      return count;
+    };
+    ink.push(context ? inkInAll(canvas) : 0);
+    const seen = [];
+    for (const [selector, name] of Object.entries(names)) {
+      const item = section.querySelector(selector);
+      if (!item || !shows(item)) continue;
+      const lines = linesOf(item);
+      if (!lines.length) continue;
+      words.push(name);
+      for (const line of lines) {
+        if (line.left < 0 || line.right > innerWidth + .5 || line.top < frame.top || line.bottom > frame.bottom) problems.push(name + ' is cut off');
+        if (inkIn({ left: line.left - BESIDE, right: line.right + BESIDE, top: line.top, bottom: line.bottom })) problems.push(name + ' lies over the picture');
+        for (const other of seen) if (line.left < other.right && other.left < line.right && line.top < other.bottom && other.top < line.bottom) problems.push(name + ' runs into ' + other.name);
+      }
+      seen.push(...lines.map(({ left, right, top, bottom }) => ({ name, left, right, top, bottom })));
+    }
+  }
+  const main = (name) => /^(caption|H|W|[123]$)/.test(name);
+  return {
+    isPinned, isStill: sections.every((section) => section.classList.contains('is-still')), live: live.map(({ id }) => id).join(),
+    words: words.filter(main).join(' '), allWords: words, problems: [...new Set(problems)], ink,
+    strokes: live[0]?.querySelector('canvas').strokes?.join('|') ?? '',
+    width: document.documentElement.scrollWidth,
+  };
+})()`;
+const closingSummary = (seen) => JSON.stringify({ ...seen, strokes: seen.strokes.length });
+/** Go to a place in one of the three sections in one jump, from the top or the foot of the page, and read it. */
+const scrollClosing = async (browser, id, story, from = 'top') => {
+  await browser.inPage(`(async () => {
+    scrollTo({ top: ${from === 'top' ? 0 : 'document.documentElement.scrollHeight'}, behavior: 'instant' });
+    for (let frames = 0; frames < 2; frames += 1) await new Promise(requestAnimationFrame);
+    scrollTo({ top: document.getElementById('${id}').getBoundingClientRect().top + scrollY + innerHeight * ${story}, behavior: 'instant' });
+  })()`);
+  await waitForDrawing(browser, id);
+  return browser.inPage(READ_CLOSING);
+};
+
+/** The whole story, down and back up, at one size. */
+const checkClosing = async (browser, home, width, height) => {
+  const name = `closing ${width}x${height}`;
+  await browser.addEarlyScript(RECORD_CLOSING);
+  await browser.setScreen(width, height);
+  await browser.visit(home);
+  const lengths = await browser.inPage(`(() => {
+    const tops = [...${JSON.stringify(CLOSING_IDS)}.map((id) => document.getElementById(id).getBoundingClientRect().top), document.getElementById('contact').getBoundingClientRect().bottom - innerHeight];
+    return tops.slice(1).map((top, i) => (top - tops[i]) / innerHeight);
+  })()`);
+  CLOSING_IDS.forEach((id, i) => check(`${name}: ${id} scrolls for ${CLOSING[id].length} screens`, Math.abs(lengths[i] - CLOSING[id].length) < 0.01, lengths[i]));
+
+  const down = [];
+  for (const [id, story, words] of CLOSING_STOPS) {
+    const place = `${id} at ${story}`;
+    const seen = await scrollClosing(browser, id, story);
+    down.push(seen);
+    check(`${name}: ${place}: only this section shows, with its picture`, seen.live === id && seen.ink[0] > ENOUGH_INK, closingSummary(seen));
+    check(`${name}: ${place}: shows ${words || 'no words'}`, seen.words === words, seen.words);
+    await browser.takePicture(`${name}-${place}`);
+  }
+  for (let index = CLOSING_STOPS.length - 1; index >= 0; index -= 1) {
+    const [id, story] = CLOSING_STOPS[index];
+    const seen = await scrollClosing(browser, id, story, 'foot');
+    check(`${name}: ${id} at ${story} is the same when scrolling back up`, seen.strokes === down[index].strokes && seen.words === down[index].words && seen.live === down[index].live, `${closingSummary(down[index])} became ${closingSummary(seen)}`);
+  }
+  await checkClosingJoins(browser, name);
+  await checkFastScroll(browser, name);
+  check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
+};
+
+/** Where one section takes over from the last, the picture on either side of the change must be the same. */
+const checkClosingJoins = async (browser, name) => {
+  const gap = await browser.inPage(`(() => { const above = document.getElementById('what-we-build').getBoundingClientRect(), section = document.getElementById('candlesticks').getBoundingClientRect(); return section.top - above.bottom; })()`);
+  check(`${name}: the candlesticks follow "What we build" with no gap`, gap <= 0 && gap > -2, gap);
+  for (const [before, after] of [['candlesticks', 'pods'], ['pods', 'contact']]) {
+    await scrollClosing(browser, after, 0);
+    const seen = await browser.inPage(`(async () => {
+      const wait = async () => { for (let frames = 0; frames < 3; frames += 1) await new Promise(requestAnimationFrame); };
+      const top = Math.round(document.getElementById('${after}').getBoundingClientRect().top + scrollY);
+      const read = async (id, y) => {
+        for (const place of [0, y]) {   // from the top of the page in one jump, because the drawing would glide for a second from closer by
+          scrollTo({ top: place, behavior: 'instant' });
+          await wait();
+        }
+        for (let tries = 0; tries < 200 && document.querySelector('.closing-scene.is-live').id !== id; tries += 1) await wait();
+        await new Promise((done) => { let settled = 0; const stop = Parallax.onFrame(document.querySelector('main'), ({ scrollLag }) => { settled = scrollLag === 0 ? settled + 1 : 0; if (settled === 3) { stop(); done(); } }); });
+        const canvas = document.querySelector('#' + id + ' canvas');
+        return { live: document.querySelector('.closing-scene.is-live').id, data: canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data };
+      };
+      const one = await read('${before}', top - 2);
+      const other = await read('${after}', top + 2);
+      let changed = 0;
+      for (let i = 3; i < one.data.length; i += 4) if (Math.abs(one.data[i] - other.data[i]) > 60) changed += 1;
+      return { from: one.live, to: other.live, share: changed / (one.data.length / 4) };
+    })()`);
+    check(`${name}: nothing jumps from ${before} to ${after}`, seen.from === before && seen.to === after && seen.share <= JOIN_CHANGES_AT_MOST, JSON.stringify(seen));
+  }
+};
+
+/** While a fast scroll is ahead of the drawing, exactly one picture must fill the screen, and nothing may show through it. */
+const checkFastScroll = async (browser, name) => {
+  for (const direction of [1, -1]) {
+    const bad = await browser.inPage(`(async () => {
+      const sections = ${JSON.stringify(CLOSING_IDS)}.map((id) => document.getElementById(id));
+      const afterFrame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+      const start = sections[0].getBoundingClientRect().top + scrollY - innerHeight * .5;
+      const end = sections[2].getBoundingClientRect().bottom + scrollY - innerHeight;
+      const step = innerHeight * ${FAST_SCROLL} * ${direction};
+      const bad = [];
+      scrollTo({ top: ${direction > 0 ? 'start' : 'end'}, behavior: 'instant' });
+      for (let frames = 0; frames < 30; frames += 1) await afterFrame();
+      for (let y = ${direction > 0 ? 'start' : 'end'}; y >= start && y <= end; y += step) {
+        scrollTo({ top: y, behavior: 'instant' });
+        await afterFrame();
+        const live = sections.filter((section) => section.classList.contains('is-live'));
+        const area = live[0].querySelector('.pinned-area');
+        const { top, bottom } = area.getBoundingClientRect();
+        const reachesUpTo = Math.max(0, sections[0].getBoundingClientRect().top);
+        const style = getComputedStyle(area);
+        const isSolid = style.opacity === '1' && /^rgb\\(/.test(style.backgroundColor);
+        if (live.length !== 1 || Math.abs(top - reachesUpTo) > 1.5 || bottom < innerHeight - 1.5 || !isSolid) bad.push([Math.round(y - start), live.map(({ id }) => id).join('+'), Math.round(top), Math.round(bottom), isSolid].join(' '));
+      }
+      return bad;
+    })()`);
+    check(`${name}: one picture fills the screen during a fast scroll ${direction > 0 ? 'down' : 'up'}`, bad.length === 0, `${bad.length} frames: ${bad.slice(0, 4).join(' | ')}`);
+  }
+};
+
+/** Words must be whole, and clear of each other and of the pictures, in windows of ordinary and unusual shape. */
+const checkClosingWords = async (browser, home, screens) => {
+  await browser.addEarlyScript(RECORD_CLOSING);
+  await browser.visit(home);
+  for (const [width, height] of screens) {   // one visit, so this also checks that a new window size is measured again
+    const name = `closing words ${width}x${height}`;
+    await browser.setScreen(width, height);
+    await sleep(150);
+    const isPinned = height >= (width > PHONE_WIDTH ? 540 : 620);
+    const stops = isPinned ? [['candlesticks', 0.6], ['candlesticks', 1.35], ['pods', 0.35], ['pods', 0.75], ['pods', 1], ['pods', 1.36], ['contact', 1.18]] : [['contact', 0]];
+    if (!isPinned) await passClosing(browser);   // then one look reads all three
+    const pictures = [];
+    for (const [id, story] of stops) {
+      pictures.push(await scrollClosing(browser, id, story));
+      await browser.takePicture(`${name}-${id}-${story}`);
+    }
+    check(`${name}: ${isPinned ? 'is pinned' : 'shows its still pictures'}`, pictures.every((seen) => seen.isPinned === isPinned && seen.isStill === !isPinned));
+    const problems = pictures.flatMap((seen, i) => seen.problems.map((problem) => `${stops[i].join(' ')}: ${problem}`));
+    check(`${name}: no word is cut off, lies over a picture or runs into another`, problems.length === 0 && pictures.every(({ ink }) => ink[0] > ENOUGH_INK), problems.join(' | '));
+    const podHeights = await browser.inPage(`[[0, 21], [21, 42], [42, 63]].map((span) => { const pieces = Parallax.closingSequence.podPieces(0).slice(...span); return Math.round(Math.max(...pieces.map(({ bottom }) => bottom)) - Math.min(...pieces.map(({ top }) => top))); })`);
+    check(`${name}: the pods' pictures are large enough to see`, Math.min(...podHeights) >= SMALLEST_POD_PICTURE && podHeights[0] >= SMALLEST_ARM, `${podHeights.join(', ')} pixels high`);
+    if (width <= PHONE_WIDTH) {
+      const aside = await browser.inPage(`[[0, 21], [21, 42], [42, 63]].map((span) => { const pieces = Parallax.closingSequence.podPieces(0).slice(...span); return Math.round((Math.min(...pieces.map(({ x }) => x)) + Math.max(...pieces.map(({ x }) => x))) / 2 - innerWidth / 2); })`);
+      check(`${name}: the pods' pictures stand in the middle`, aside.every((pixels) => Math.abs(pixels) <= width * 0.04), `${aside.join(', ')} pixels aside`);
+    }
+    check(`${name}: no errors and no sideways scrolling`, browser.problems.length === 0 && pictures.every((seen) => seen.width <= width), browser.problems.join(' | '));
+  }
+};
+
+/** Every word of the three sections shows, with finished pictures or, without scripts, with none. */
+const checkClosingFinished = async (browser, name, { withPictures }) => {
+  const seen = await browser.inPage(READ_CLOSING);
+  const ALL = 'caption 1,caption 2,caption 3,note,H,lead,1,text 1,2,text 2,3,text 3,W,button,email,member,badge';
+  check(`${name}: all the words of the last three sections show`, [...seen.allWords].sort().join() === ALL.split(',').sort().join() && !seen.isPinned, seen.allWords.join());
+  check(`${name}: the last three sections ${withPictures ? 'have finished pictures' : 'leave no empty pictures'}`, seen.isStill === withPictures && seen.ink.every((count) => (withPictures ? count > ENOUGH_INK : count === 0)), closingSummary(seen));
+  check(`${name}: no word of the last three sections is cut off or in the way`, seen.problems.length === 0, seen.problems.join(' | '));
+};
+/** Bring all three on screen once, so their still pictures are drawn. */
+const passClosing = async (browser) => {
+  for (const id of CLOSING_IDS) {
+    await browser.inPage(`document.getElementById('${id}').scrollIntoView({ behavior: 'instant' })`);
+    await sleep(120);
+  }
+};
+
+/** Reduced motion, also when it is switched on and off while the page is open; the arm, the links and the badge; a drawing that fails. */
+const checkClosingStill = async (browser, home) => {
+  await browser.setReducedMotion(true);
+  for (const [width, height] of [...SIZES, ...SHORT_SCREENS, [320, 620]]) {
+    const name = `closing still ${width}x${height}`;
+    await browser.setScreen(width, height);
+    await browser.visit(home);
+    await passClosing(browser);
+    await checkClosingFinished(browser, name, { withPictures: true });
+    await browser.takePicture(name);
+    check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
+  }
+  await browser.setReducedMotion(false);
+
+  await browser.setScreen(1440, 860);
+  await browser.visit(home);
+  const arm = await browser.inPage(`(() => {
+    const STEP = 1 / 60;
+    const pieces = (seconds) => Parallax.closingSequence.podPieces(seconds);
+    const started = 100000;   // far ahead of the page's own clock
+    pieces(started);
+    const first = pieces(started);
+    let last = first, largest = 0;
+    const frames = Math.round(${ARM_CYCLE_SECONDS} / STEP);
+    for (let frame = 1; frame <= frames; frame += 1) {
+      const now = pieces(started + frame * STEP);
+      for (let i = 0; i < 21; i += 1) largest = Math.max(largest, Math.hypot(now[i].x - last[i].x, now[i].top - last[i].top));
+      last = now;
+    }
+    const { height } = document.querySelector('#pods .pinned-area').getBoundingClientRect();
+    return { count: first.length, largest: largest / height, back: Math.max(...first.map((piece, i) => Math.hypot(piece.x - last[i].x, piece.top - last[i].top))) };
+  })()`);
+  check('closing: the pods are made of 63 pieces', arm.count === 63, arm.count);
+  check('closing: the robotic arm never jumps in a full cycle, and ends where it began', arm.largest > 0.001 && arm.largest < 0.02 && arm.back < 0.01, JSON.stringify(arm));
+  const facts = await browser.inPage(`(() => {
+    const contact = document.getElementById('contact');
+    const badge = contact.querySelector('.membership img');
+    const box = badge.getBoundingClientRect();
+    return {
+      links: [...contact.querySelectorAll('a')].map((link) => link.getAttribute('href')),
+      tall: [...contact.querySelectorAll('a')].every((link) => link.getBoundingClientRect().height >= 44),
+      pods: [...document.querySelectorAll('#pods h3')].map((item) => item.textContent).join(),
+      badgeBelow: box.top > contact.querySelector('.links').getBoundingClientRect().bottom,
+      badgeShape: Math.abs(box.width / box.height / (badge.naturalWidth / badge.naturalHeight) - 1),
+      badgeLoaded: badge.complete && badge.naturalWidth > 0,
+    };
+  })()`);
+  check('contact: both links open a new message to the right address, and are easy to tap', facts.links.length === 2 && facts.links.every((link) => link === EMAIL_LINK) && facts.tall, JSON.stringify(facts));
+  check('contact: the NVIDIA badge stands under the links, in its own shape', facts.badgeLoaded && facts.badgeBelow && facts.badgeShape < 0.01, JSON.stringify(facts));
+  check('pods: their approved names', facts.pods === POD_NAMES.join(), facts.pods);
+
+  await scrollClosing(browser, 'pods', 1.36);
+  await browser.setReducedMotion(true);
+  await sleep(300);
+  await passClosing(browser);
+  await checkClosingFinished(browser, 'closing, reduced motion turned on', { withPictures: true });
+  await browser.setReducedMotion(false);
+  await sleep(300);
+  const moving = await scrollClosing(browser, 'pods', 1.36);
+  check('closing: turning reduced motion off starts the story again', moving.isPinned && moving.live === 'pods' && moving.words === 'H 1 2 3', closingSummary(moving));
+
+  // An error must never leave words hidden.
+  for (const [moment, spoil, change] of [
+    ['drawing', `const original = CanvasRenderingContext2D.prototype.fill; CanvasRenderingContext2D.prototype.fill = function (...args) { if (this.canvas.closest('#pods')) throw new Error('made to fail by the check'); return original.apply(this, args); }`, null],
+    ['measuring a new window size', `Object.defineProperty(document.querySelector('#pods .heading'), 'offsetTop', { get() { throw new Error('made to fail by the check'); } })`, [1300, 860]],
+  ]) {
+    await browser.setScreen(1440, 860);
+    await browser.visit(home);
+    await browser.inPage(`(() => { ${spoil}; })()`);
+    await browser.inPage(`scrollTo({ top: document.getElementById('pods').getBoundingClientRect().top + scrollY + innerHeight * .5, behavior: 'instant' })`);
+    if (change) await browser.setScreen(...change);
+    await sleep(700);
+    await checkClosingFinished(browser, `closing, after an error while ${moment}`, { withPictures: false });
+    check(`closing: an error while ${moment} is reported once`, browser.problems.length === 1 && browser.problems[0].includes('made to fail by the check'), browser.problems.join(' | '));
+  }
+};
+
+/** A reader stays at the same picture when the window changes size or a phone is turned, and the Tab key reaches the links. */
+const checkClosingChanges = async (browser, home) => {
+  // The fonts can arrive just before the page hears of the new size.
+  await browser.addEarlyScript(`addEventListener('resize', () => document.fonts.dispatchEvent(new Event('loadingdone')))`);
+  const readPlace = () => browser.inPage(`(() => {
+    const sections = ${JSON.stringify(CLOSING_IDS)}.map((id) => document.getElementById(id));
+    const boxes = sections.map((section) => section.getBoundingClientRect());
+    const isPinned = sections[0].classList.contains('is-pinned');
+    const index = Math.max(0, boxes.findLastIndex(({ top }) => top <= (isPinned ? 0 : innerHeight / 2)));
+    return { isPinned, id: sections[index].id, story: -boxes[index].top / innerHeight, middle: boxes[index].bottom > innerHeight / 2 };
+  })()`);
+  for (const [start, id, story, sizes] of [
+    [[1440, 860], 'candlesticks', 0.9, [[1440, 700], [1300, 700]]], [[1440, 860], 'pods', 1.3, [[1000, 900], [1440, 500]]], [[1440, 860], 'contact', 1.18, [[1024, 700], [1440, 500]]],
+    [[390, 844], 'candlesticks', 1.2, [[844, 390]]], [[390, 844], 'pods', 1.3, [[844, 390]]], [[390, 844], 'contact', 1.18, [[844, 390]]],
+  ]) {
+    await browser.setScreen(...start);
+    await browser.visit(home);
+    await scrollClosing(browser, id, story);
+    for (const [width, height] of [...sizes, start]) {
+      await browser.setScreen(width, height);
+      await sleep(250);
+      const now = await readPlace();
+      check(`closing: from ${start.join('x')} to ${width}x${height}, the reader stays at ${id} ${story}`, now.id === id && now.middle && (!now.isPinned || Math.abs(now.story - story) < 0.02), JSON.stringify(now));
+    }
+  }
+  // Someone who has not reached the candlesticks is not pulled into them.
+  await browser.setScreen(1440, 860);
+  await browser.visit(home);
+  await scrollClosing(browser, 'candlesticks', -0.8);
+  await browser.setScreen(1440, 500);
+  await sleep(250);
+  check('closing: someone above the candlesticks is not pulled into them', await browser.inPage(`document.getElementById('candlesticks').getBoundingClientRect().top > innerHeight / 2`));
+
+  // On touch screens all three pictures move by themselves. With a mouse, the second and third wait to be pointed at.
+  const readMovement = () => browser.inPage(`(() => {
+    const [one, other] = [100001, 100003].map((seconds) => Parallax.closingSequence.podPieces(seconds));
+    return [[0, 21], [21, 42], [42, 63]].map(([from, to]) => one.slice(from, to).some((piece, i) => { const now = other[from + i]; return Math.hypot(now.x - piece.x, now.top - piece.top) > 2 || Math.abs(now.violet - piece.violet) > 0.2; }));
+  })()`);
+  await browser.setScreen(390, 844);
+  await browser.visit(home);
+  await scrollClosing(browser, 'pods', 1.36);
+  const onTouch = await readMovement();
+  check('pods: on a touch screen all three pictures move by themselves', onTouch.every(Boolean), onTouch.join());
+  await browser.setScreen(1440, 860);
+  await browser.visit(home);
+  await scrollClosing(browser, 'pods', 1.36);
+  const atRest = await readMovement();
+  check('pods: with a mouse, only the arm moves by itself', atRest.join() === 'true,false,false', atRest.join());
+  for (const pod of [1, 2]) {
+    await browser.inPage(`(async () => { const { left, top, width } = document.querySelectorAll('#pods li')[${pod}].getBoundingClientRect(); document.querySelector('#pods .pinned-area').dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: left + width / 2, clientY: top - 60 })); await new Promise((done) => setTimeout(done, 700)); })()`);
+    const pointed = await readMovement();
+    check(`pods: picture ${pod + 1} moves while the mouse points at it`, pointed[pod], pointed.join());
+  }
+
+  // Tab from the last step button reaches the first contact link, and brings the finished logo with it.
+  await browser.setScreen(1440, 860);
+  await browser.visit(home);
+  await browser.inPage(`[...document.querySelectorAll('#how-it-works button')].at(-1).focus()`);
+  for (const [press, selector] of ['.button', '.email'].entries()) {
+    await browser.pressKey('Tab', 9);
+    const away = await awayFromContact(browser);
+    await waitForDrawing(browser, 'contact');
+    const seen = await browser.inPage(READ_CLOSING);
+    const focus = await browser.inPage(`({ isRight: document.activeElement === document.querySelector('#contact ${selector}'), outline: getComputedStyle(document.activeElement).outlineStyle })`);
+    check(`contact: Tab ${press + 1} reaches ${selector}, with its outline, the words and the finished logo`, focus.isRight && focus.outline === 'solid' && Math.abs(away) <= 1 && seen.words === 'W', `${JSON.stringify(focus)} ${away} ${closingSummary(seen)}`);
+  }
+  await browser.takePicture('contact-keyboard');
+  // The same after a jump back to the top: the words still carry their mark from the first visit.
+  for (const selector of ['.button', '.email']) {
+    await scrollClosing(browser, 'contact', CLOSING.contact.restsAt);
+    await browser.inPage(`document.activeElement.blur(); scrollTo({ top: 0, behavior: 'instant' })`);
+    await sleep(200);
+    await browser.inPage(`document.querySelector('#contact ${selector}').focus()`);
+    const away = await awayFromContact(browser);
+    await waitForDrawing(browser, 'contact');
+    const seen = await browser.inPage(READ_CLOSING);
+    check(`contact: ${selector} brings the finished logo and its words again after a jump to the top`, Math.abs(away) <= 1 && seen.words === 'W', `${away} ${closingSummary(seen)}`);
+  }
+  check('closing changes: no errors', browser.problems.length === 0, browser.problems.join(' | '));
+};
+
 const checkReducedOpening = async (browser, home) => {
   for (const [width, height] of SIZES) {
     const name = `reduced motion ${width}x${height}`;
@@ -1145,16 +1563,16 @@ const checkFrameTime = async (browser, home) => {
     await browser.setScreen(width, height);
     await browser.visit(home);
     // Scroll through each drawn section while the frames are timed.
-    for (const [id, screensBefore] of TIMED_SECTIONS) {
+    for (const [id, lastId, screensBefore, milliseconds] of TIMED_SECTIONS) {
       await browser.inPage(`new Promise((done) => {
         const section = document.getElementById('${id}');
         const before = innerHeight * ${screensBefore};
-        const start = section.getBoundingClientRect().top + scrollY - before, length = section.offsetHeight - innerHeight + before;
+        const start = section.getBoundingClientRect().top + scrollY - before, length = document.getElementById('${lastId}').getBoundingClientRect().bottom - section.getBoundingClientRect().top - innerHeight + before;
         scrollTo({ top: start, behavior: 'instant' });
         Parallax.frameTimes.length = 0;
         const started = performance.now();
         const scroll = () => {
-          const share = Math.min(1, (performance.now() - started) / ${TIMED_SCROLL_MS});
+          const share = Math.min(1, (performance.now() - started) / ${milliseconds});
           scrollTo({ top: start + length * share, behavior: 'instant' });
           if (share < 1) requestAnimationFrame(scroll); else done();
         };
@@ -1176,6 +1594,7 @@ const checkScriptsOff = async (browser, home, contact) => {
   await checkUnpinned(browser, 'scripts off', 'still');
   await checkHowWords(browser, 'scripts off', { withPictures: false });
   await checkBuildFinished(browser, 'scripts off', 1440);
+  await checkClosingFinished(browser, 'scripts off', { withPictures: false });
   await browser.takePicture('scripts-off');
   await checkOldContactLink(browser, contact, ' with scripts off');
 };
@@ -1189,7 +1608,8 @@ const run = async () => {
   const home = `http://127.0.0.1:${server.address().port}/`;
   const contact = `${home}contact.html`;
   const groups = {
-    // The largest screens take longest, so they start first.
+    // The groups that take longest start first.
+    'how-buttons': (browser) => checkHowButtons(browser, home),
     ...Object.fromEntries([...SIZES].sort((a, b) => b[0] * b[1] - a[0] * a[1]).map(([width, height]) => (
       [`opening-${width}x${height}`, (browser) => checkOpening(browser, home, width, height)]
     ))),
@@ -1197,11 +1617,15 @@ const run = async () => {
     'build-lines-2': (browser) => checkBuildLines(browser, home, BUILD_LINE_SCREENS.filter((_, index) => index % 2 === 1)),
     ...Object.fromEntries(SIZES.map(([width, height]) => [`how-${width}x${height}`, (browser) => checkHow(browser, home, width, height)])),
     ...Object.fromEntries(SIZES.map(([width, height]) => [`build-${width}x${height}`, (browser) => checkBuild(browser, home, width, height)])),
+    ...Object.fromEntries(SIZES.map(([width, height]) => [`closing-${width}x${height}`, (browser) => checkClosing(browser, home, width, height)])),
+    'closing-words': (browser) => checkClosingWords(browser, home, CLOSING_WORD_SCREENS.filter((_, index) => index % 2 === 0)),
+    'closing-words-2': (browser) => checkClosingWords(browser, home, CLOSING_WORD_SCREENS.filter((_, index) => index % 2 === 1)),
+    'closing-still': (browser) => checkClosingStill(browser, home),
+    'closing-changes': (browser) => checkClosingChanges(browser, home),
     'build-still': (browser) => checkBuildStill(browser, home),
     'build-changes': (browser) => checkBuildChanges(browser, home),
     'how-labels': (browser) => checkHowLabels(browser, home),
     'how-still': (browser) => checkHowStill(browser, home),
-    'how-buttons': (browser) => checkHowButtons(browser, home),
     sizes: (browser) => checkSizes(browser, home, ''),
     'reduced-motion': async (browser) => {
       await browser.setReducedMotion(true);

@@ -1,5 +1,27 @@
-/* Contact: this section's own styles. Phase 5 fills this file. Start every rule with #contact. */
+/* Contact: this section's own styles. Start every rule with #contact.
+   shared/closing-sequence.css explains is-pinned and is-still. While pinned, contact.js adds is-shown to the words. */
 
-/* The menu and the old contact page land on #contact. If phase 5 overlaps this section
-   with the pods, move the landing point with scroll-margin-top (a negative value lands
-   further down) and keep the id where it is. */
+#contact .beside-logo { padding-block: 72px; }
+#contact h2 { max-width: 6.2em; font-weight: 500; font-size: clamp(44px, 6.4vw, 104px); line-height: .98; letter-spacing: -.05em; text-wrap: balance; }
+#contact .links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: clamp(24px, 4vh, 40px); }
+#contact .email { display: inline-flex; align-items: center; min-height: 44px; }
+#contact .email:hover { color: var(--accent); }
+#contact .membership { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-top: clamp(28px, 5.5vh, 56px); color: var(--text-soft); font-size: 14px; }
+#contact .membership img { flex: none; width: auto; height: 72px; }
+
+/* ---------- With the logo ---------- */
+/* The menu, the buttons and the old contact page land where the logo is finished. The script sets --rests-at, in screens. */
+#contact.is-pinned { scroll-margin-top: calc(var(--rests-at) * -100vh); scroll-margin-top: calc(var(--rests-at) * -100svh); }
+#contact.is-still .pinned-area { height: max(86vh, 440px); height: max(86svh, 440px); }
+#contact:is(.is-pinned, .is-still) .beside-logo { position: absolute; inset: 0; display: grid; align-items: center; padding-block: 0; pointer-events: none; }
+#contact:is(.is-pinned, .is-still) .page-width { width: 100%; }
+#contact:is(.is-pinned, .is-still) .words { pointer-events: auto; }
+#contact.is-pinned .words { opacity: 0; transform: translateY(14px); transition: opacity .35s ease-out, transform .35s ease-out; }
+#contact.is-pinned .words:not(.is-shown) { pointer-events: none; }
+#contact.is-pinned .words.is-shown { opacity: 1; transform: none; }
+
+/* The logo above the words. contact.js holds the same rule in isStacked. */
+@media (max-width: 700px) and (max-aspect-ratio: 5/4) {
+  #contact.is-still .pinned-area { height: max(86vh, 640px); height: max(86svh, 640px); }
+  #contact:is(.is-pinned, .is-still) .beside-logo { align-items: end; padding-bottom: max(48px, 7vh); }
+}

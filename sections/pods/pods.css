@@ -1,1 +1,27 @@
-/* Pods: this section's own styles. Phase 5 fills this file. Start every rule with #pods. */
+/* Pods: this section's own styles. Start every rule with #pods.
+   shared/closing-sequence.css explains is-pinned and is-still. In both, pods.js places the words, and while
+   pinned it adds is-shown to those that should show. */
+
+#pods .pinned-area { padding: 72px var(--page-margin); }
+#pods .heading { padding-bottom: 32px; }
+#pods .heading .page-width { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 48px; }
+#pods h2 { font-weight: 500; font-size: clamp(32px, 4.2vw, 64px); line-height: 1.04; letter-spacing: -.035em; }
+#pods .lead { max-width: 34em; color: var(--text-soft); font: 400 17px/1.5 var(--font-body); text-wrap: pretty; }
+#pods .pods { display: grid; gap: 28px; max-width: var(--page-width); margin-inline: auto; }
+#pods h3 { margin-bottom: 8px; font-weight: 500; font-size: clamp(23px, 2.1vw, 32px); line-height: 1.15; letter-spacing: -.03em; }
+#pods li p { color: var(--text-soft); font: 400 17px/1.5 var(--font-body); text-wrap: pretty; }
+
+/* ---------- With pictures ---------- */
+#pods:is(.is-pinned, .is-still) .pinned-area { padding: 0; }
+#pods:is(.is-pinned, .is-still) .heading { position: absolute; left: 0; right: 0; top: clamp(52px, 9vh, 88px); padding: 0 var(--page-margin); }
+#pods:is(.is-pinned, .is-still) li { position: absolute; }
+#pods.is-still .pinned-area { height: max(100vh, 640px); height: max(100svh, 640px); }
+#pods.is-pinned :is(.heading, li) { opacity: 0; transform: translateY(10px); transition: opacity .3s ease-out, transform .3s ease-out; }
+#pods.is-pinned .is-shown { opacity: 1; transform: none; }
+
+/* closing-sequence.js holds the same 700 in NARROW_UP_TO. */
+@media (max-width: 700px) {
+  #pods :is(.lead, li p) { font-size: 16px; line-height: 1.4; }
+  #pods h3 { margin-bottom: 2px; font-size: 21px; }
+  #pods:is(.is-pinned, .is-still) .heading { top: 44px; }
+}

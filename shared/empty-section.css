@@ -1,8 +1,0 @@
-/* Marks the places that later phases fill. A section stops using this when it is
-   built. Delete this file, and its line in index.html, once none is left. */
-.empty-section {
-  display: flex; flex-direction: column; justify-content: center; gap: 12px;
-  min-height: 100vh; min-height: 100svh;
-}
-.empty-section :is(h1, h2) { font-weight: 500; font-size: clamp(32px, 4.2vw, 64px); line-height: 1.04; letter-spacing: -.035em; }
-.empty-section p { color: var(--text-soft); font-family: var(--font-body); }
