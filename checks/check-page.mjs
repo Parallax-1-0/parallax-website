@@ -62,7 +62,7 @@ const SETTLE_MS = 400;            // for fonts and the first drawing, after the 
 const BROWSERS_AT_ONCE = 4;       // with many more, pages load too slowly and the checks time out
 const ANSWER_LIMIT_MS = 15_000;
 const TIME_LIMIT_MS = 90_000;
-const FILE_TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const FILE_TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 
 const pictureFlag = process.argv.indexOf('--pictures');
 const pictureFolder = pictureFlag > 0 ? resolve(process.argv[pictureFlag + 1] ?? 'pictures') : null;
@@ -94,35 +94,6 @@ const server = createServer(async (request, response) => {
   }
 });
 
-/* ---- Fonts ----
-   The page waits for Google Fonts before it runs its scripts, and Google sometimes takes 10 seconds to answer. So each
-   font is downloaded once and handed to every Chrome, and a slow network cannot fail a check of the page. */
-const FONT_HOSTS = ['https://fonts.googleapis.com/*', 'https://fonts.gstatic.com/*'];
-const FONT_TRIES = 4;
-const FONT_WAIT_MS = 5000;
-const fonts = new Map();          // each address and the promise of its answer
-const downloadFont = async (address, userAgent) => {
-  for (let tries = 1; ; tries += 1) {
-    try {
-      const answer = await fetch(address, { headers: { 'user-agent': userAgent }, signal: AbortSignal.timeout(FONT_WAIT_MS) });
-      if (!answer.ok) throw new Error(`Google Fonts answered ${answer.status}`);
-      return { type: answer.headers.get('content-type'), body: Buffer.from(await answer.arrayBuffer()).toString('base64') };
-    } catch (error) {
-      if (tries === FONT_TRIES) throw error;
-    }
-  }
-};
-const answerFontRequest = async (send, { requestId, request }) => {
-  if (!fonts.has(request.url)) fonts.set(request.url, downloadFont(request.url, request.headers['User-Agent']));
-  try {
-    const { type, body } = await fonts.get(request.url);
-    await send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'content-type', value: type }, { name: 'access-control-allow-origin', value: '*' }], body });
-  } catch (error) {   // the page then reports a missing font; or the page has already moved on, and nothing is waiting
-    await send('Fetch.failRequest', { requestId, errorReason: 'Failed' }).catch(() => {});
-    if (!/Invalid InterceptionId/.test(error.message)) console.log(`A font could not be loaded: ${error.message}`);
-  }
-};
-
 /* ---- Chrome ---- */
 const browsers = [];
 /** Open a private copy of Chrome. Each group of checks has its own, so groups can run side by side. */
@@ -142,7 +113,7 @@ const openBrowser = async () => {
   const waiting = new Map();
   let lastId = 0;
   let loaded = () => {};
-  const browser = { problems: [] };   // errors the page reported since the last visit
+  const browser = { problems: [], requests: [] };   // errors the page reported and addresses it asked for, since the last visit
 
   const send = (method, params = {}) => new Promise((done, failed) => {
     lastId += 1;
@@ -157,8 +128,8 @@ const openBrowser = async () => {
       clearTimeout(timer);
       waiting.delete(id);
       if (error) failed(new Error(error.message)); else done(result);
-    } else if (method === 'Fetch.requestPaused') {
-      answerFontRequest(send, params);
+    } else if (method === 'Network.requestWillBeSent') {
+      browser.requests.push(params.request.url);
     } else if (method === 'Page.loadEventFired') {
       loaded();
     } else if (method === 'Runtime.exceptionThrown') {
@@ -204,6 +175,7 @@ const openBrowser = async () => {
     visit: async (address) => {
       await open('about:blank');      // so an address that differs only by #name still loads
       browser.problems = [];
+      browser.requests = [];
       await open(address);
       await sleep(SETTLE_MS);
     },
@@ -231,8 +203,7 @@ const openBrowser = async () => {
       return inPage(`Math.round(document.getElementById('${id}').getBoundingClientRect().top) + 0`);   // + 0 because Chrome cannot send back a -0
     },
   });
-  for (const domain of ['Runtime', 'Page', 'Log']) await send(`${domain}.enable`);
-  await send('Fetch.enable', { patterns: FONT_HOSTS.map((urlPattern) => ({ urlPattern })) });
+  for (const domain of ['Runtime', 'Page', 'Log', 'Network']) await send(`${domain}.enable`);
   await browser.setReducedMotion(false);
   await browser.setScreen(1440, 860);
   return browser;
@@ -267,7 +238,9 @@ const checkLayout = async (browser, home, width, height, mode) => {
   check(`${name}: sections in page order`, page.order.join() === SECTIONS.join(), page.order.join());
   check(`${name}: every section has a name`, page.unnamed.length === 0, page.unnamed.join());
   check(`${name}: one main heading`, page.titles === 1, page.titles);
-  check(`${name}: its fonts are loaded`, ['Geist', 'Inter'].every((family) => page.fonts.includes(family)), page.fonts.join());
+  const outside = browser.requests.filter((address) => !address.startsWith(home) && !address.startsWith('data:'));
+  check(`${name}: asks no other server for anything`, browser.requests.length > 1 && outside.length === 0, outside.join());
+  check(`${name}: its fonts are loaded`, ['Geist', 'Geist Mono', 'Inter'].every((family) => page.fonts.includes(family)), page.fonts.join());
   check(`${name}: no sideways scrolling`, page.contentWidth <= width, page.contentWidth);
   check(`${name}: NVIDIA trademark line in the footer`, page.trademark);
   check(`${name}: menu fits and is easy to tap`, page.menu.length === MENU.length && page.menu.every(Boolean), page.menu.join());
