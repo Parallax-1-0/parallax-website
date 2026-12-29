@@ -179,8 +179,9 @@ A section joins this branch only when all of these are true:
 - **Status:** Built, 2026-12-28. It joins this branch through a pull request that Codex reviews, after Moulik has looked at it.
   - **Matches the mockup:** the shapes, colors and place are the same at every spot compared, at three window sizes, while moving, pressing and letting go.
   - **Exact:** the tip is where the real pointer is within the same movement, so it is never a frame late.
-  - **Different from the mockup on purpose:** the normal pointer shows behind the right-click menu, where the mockup's arrow stayed stuck, and outside the window while a button is held down, where the mockup showed no pointer at all. Zooming in with two fingers does not enlarge the arrow. With reduced motion it is off, as this plan says; the mockup drew a calmer arrow.
+  - **Different from the mockup on purpose, approved by Moulik:** the normal pointer shows behind the right-click menu, where the mockup's arrow stayed stuck, and outside the window while a button is held down, where the mockup showed no pointer at all. Zooming in with two fingers does not enlarge the arrow. With reduced motion it is off, as this plan says; the mockup drew a calmer arrow.
   - **Left out:** the mockup's switcher between cursors, and its rule for charts, which no section used.
+  - **Corrected on the way:** the outlined "How it works" button in the opening stays outlined when pointed at, as in the mockup. It filled with violet.
   - **Changed in "What we build":** one line that marks a finished card, so the arrow turns around the middle of that card.
   - **Tested in:** Chrome and Safari on a Mac. Our own code takes at most about 2 milliseconds a frame with the mouse moving, and Safari kept about 60 frames a second. All 1,231 checks for the whole page pass; run them with `node checks/check-page.mjs`. Firefox and Windows are untested.
 

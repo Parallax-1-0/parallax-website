@@ -1573,7 +1573,7 @@ const checkCursor = async (browser, home) => {
     await browser.takePicture(`arrow-${name.replaceAll(' ', '-')}`);
   };
   await deepAt('the filled button', '#opening .button', 0, true);
-  await deepAt('the outlined button, which fills when pointed at', '#opening .button', 1, true);
+  await deepAt('the outlined button, which stays outlined', '#opening .button', 1, false);
   await deepAt('the menu link', 'header nav a', 0, false);
   await browser.inPage(`scrollTo({ top: document.getElementById('how-it-works').getBoundingClientRect().top + scrollY + innerHeight, behavior: 'instant' })`);
   await waitForDrawing(browser, 'how-it-works');

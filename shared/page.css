@@ -108,7 +108,7 @@ main:focus { outline: none; }   /* "Skip to content" lands here; it is not a con
 }
 .button:hover { background: #b9a4ff; color: #17151c; }
 .button-outline { background: none; color: var(--text); box-shadow: inset 0 0 0 1px var(--text-soft); }
-.button-outline:hover { box-shadow: inset 0 0 0 1px var(--text); }
+.button-outline:hover { background: none; color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .theme-light .button { background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end)); color: #fff; }
 .theme-light .button:hover { filter: brightness(.9); }
 /* High Contrast: Windows removes the fill, so an edge keeps the button's shape visible. */

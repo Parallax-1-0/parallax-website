@@ -110,7 +110,7 @@
   const lookAround = (element) => {
     const control = element.closest(PRESSABLE);
     let isFilled = false;
-    if (control) {   // read every time, because some buttons fill only once they are pointed at
+    if (control) {   // read every time, because pointing at a button can change its background
       const { backgroundImage, backgroundColor } = window.getComputedStyle(control);
       isFilled = backgroundImage !== 'none' || !/^rgba\(.*, 0\)$/.test(backgroundColor);
     }
