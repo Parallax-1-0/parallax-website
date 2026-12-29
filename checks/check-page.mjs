@@ -4,8 +4,10 @@
 //   node checks/check-page.mjs --pictures FOLDER  also save a picture of each section at each size
 //   node checks/check-page.mjs --only NAME        run one group: sizes, reduced-motion, links, loop,
 //                                                 violet-statement, opening-fallbacks, how-labels,
-//                                                 how-still, how-buttons, timing, or opening-1440x860
-//                                                 and how-1440x860 (or another size)
+//                                                 how-still, how-buttons, build-lines,
+//                                                 build-lines-2, build-still,
+//                                                 build-changes, timing, or opening-1440x860,
+//                                                 how-1440x860 and build-1440x860 (or another size)
 //
 // It ends with "All checks passed", or lists what failed and returns an error code.
 import { spawn } from 'node:child_process';
@@ -25,7 +27,8 @@ const SHORT_SCREENS = [[844, 390], [375, 553]];   // a phone on its side and a s
 const SIDEWAYS_SCREENS = [[900, 560], [610, 600]];   // narrow, but wider than tall, and just tall enough to pin the opening
 const SIZES = [[1440, 860], [1920, 1080], [1024, 700], [390, 844]];
 const PHONE_WIDTH = 700;          // narrower than this is treated as a touch phone
-const TIMED_SCROLL_MS = 2500;     // how long the timing check takes to scroll through a section
+const TIMED_SCROLL_MS = 1600;     // how long the timing check takes to scroll through a section
+const TIMED_SECTIONS = [['opening', 0], ['how-it-works', 0], ['what-we-build', 0.6]];   // and how many screens early each starts to draw
 const MAX_FRAME_MS = 4;           // our own code's share of a frame, from the build plan
 const NARROW_WIDTH = 900;         // the opening is shorter up to here, as in sections/opening/opening.css
 // The opening's length, and where its violet screen is halfway up, in screens of scrolling. From the approved mockup.
@@ -47,6 +50,13 @@ const HOW_STEPS = [
   { heading: 'Manage the position', labels: ['The position', 'Few plants can make them', 'Demand is rising', 'Orders are growing', 'Prices have barely reacted', 'Still true'] },
 ];
 const HOW_LABEL_SCREENS = [...SIZES, ...SIDEWAYS_SCREENS, [610, 640], [700, 700], [800, 640], [860, 700], [360, 640], [340, 640], [320, 620]];   // the approved mockup's labels ran into each other on some of these
+// "What we build": the cards' titles, and what each card does at places in the story, counted in screens since the
+// section reached the top. w is waiting, d is drawing, f is finished. From STORY in sections/what-we-build/what-we-build.js.
+const BUILD_CARDS = ['Novel research engines', 'Investment pipelines', 'Reasoning on the record'];
+const BUILD_STATES = { w: 'waiting', d: 'drawing', f: 'finished' };
+const BUILD_PINNED_STOPS = [[-0.7, 'www'], [0.1, 'dww'], [0.45, 'ddw'], [0.9, 'fdw'], [1.2, 'fdd'], [1.6, 'ffd'], ['end', 'fff']];
+const BUILD_LINE_SCREENS = [...SIZES, ...SHORT_SCREENS, [900, 560], [610, 640], [700, 700], [800, 640], [360, 640], [340, 640], [320, 620], [880, 900], [1024, 1366], [2560, 1300]];
+const BUILD_EMPTY_AT_MOST = 0.18;   // of the screen, under the cards while they are pinned
 const RESTORE_WAIT_MS = 2000;     // how long the opening waits for WebGL to come back
 const SETTLE_MS = 400;            // for fonts and the first drawing, after the page has loaded
 const BROWSERS_AT_ONCE = 4;       // with many more, pages load too slowly and the checks time out
@@ -84,6 +94,35 @@ const server = createServer(async (request, response) => {
   }
 });
 
+/* ---- Fonts ----
+   The page waits for Google Fonts before it runs its scripts, and Google sometimes takes 10 seconds to answer. So each
+   font is downloaded once and handed to every Chrome, and a slow network cannot fail a check of the page. */
+const FONT_HOSTS = ['https://fonts.googleapis.com/*', 'https://fonts.gstatic.com/*'];
+const FONT_TRIES = 4;
+const FONT_WAIT_MS = 5000;
+const fonts = new Map();          // each address and the promise of its answer
+const downloadFont = async (address, userAgent) => {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      const answer = await fetch(address, { headers: { 'user-agent': userAgent }, signal: AbortSignal.timeout(FONT_WAIT_MS) });
+      if (!answer.ok) throw new Error(`Google Fonts answered ${answer.status}`);
+      return { type: answer.headers.get('content-type'), body: Buffer.from(await answer.arrayBuffer()).toString('base64') };
+    } catch (error) {
+      if (tries === FONT_TRIES) throw error;
+    }
+  }
+};
+const answerFontRequest = async (send, { requestId, request }) => {
+  if (!fonts.has(request.url)) fonts.set(request.url, downloadFont(request.url, request.headers['User-Agent']));
+  try {
+    const { type, body } = await fonts.get(request.url);
+    await send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'content-type', value: type }, { name: 'access-control-allow-origin', value: '*' }], body });
+  } catch (error) {   // the page then reports a missing font; or the page has already moved on, and nothing is waiting
+    await send('Fetch.failRequest', { requestId, errorReason: 'Failed' }).catch(() => {});
+    if (!/Invalid InterceptionId/.test(error.message)) console.log(`A font could not be loaded: ${error.message}`);
+  }
+};
+
 /* ---- Chrome ---- */
 const browsers = [];
 /** Open a private copy of Chrome. Each group of checks has its own, so groups can run side by side. */
@@ -118,6 +157,8 @@ const openBrowser = async () => {
       clearTimeout(timer);
       waiting.delete(id);
       if (error) failed(new Error(error.message)); else done(result);
+    } else if (method === 'Fetch.requestPaused') {
+      answerFontRequest(send, params);
     } else if (method === 'Page.loadEventFired') {
       loaded();
     } else if (method === 'Runtime.exceptionThrown') {
@@ -191,6 +232,7 @@ const openBrowser = async () => {
     },
   });
   for (const domain of ['Runtime', 'Page', 'Log']) await send(`${domain}.enable`);
+  await send('Fetch.enable', { patterns: FONT_HOSTS.map((urlPattern) => ({ urlPattern })) });
   await browser.setReducedMotion(false);
   await browser.setScreen(1440, 860);
   return browser;
@@ -215,6 +257,7 @@ const checkLayout = async (browser, home, width, height, mode) => {
     unnamed: [...document.querySelectorAll('main > section')].filter((section) => !section.getAttribute('aria-label') && !document.getElementById(section.getAttribute('aria-labelledby'))?.textContent.trim()).map((section) => section.id),
     titles: document.querySelectorAll('h1').length,
     contentWidth: document.documentElement.scrollWidth,
+    fonts: [...document.fonts].filter(({ status }) => status === 'loaded').map(({ family }) => family.replaceAll('"', '')),
     trademark: document.querySelector('footer').innerText.includes('NVIDIA Corporation'),
     menu: [...document.querySelectorAll('header nav a')].map((link) => {
       const box = link.getBoundingClientRect();
@@ -224,6 +267,7 @@ const checkLayout = async (browser, home, width, height, mode) => {
   check(`${name}: sections in page order`, page.order.join() === SECTIONS.join(), page.order.join());
   check(`${name}: every section has a name`, page.unnamed.length === 0, page.unnamed.join());
   check(`${name}: one main heading`, page.titles === 1, page.titles);
+  check(`${name}: its fonts are loaded`, ['Geist', 'Inter'].every((family) => page.fonts.includes(family)), page.fonts.join());
   check(`${name}: no sideways scrolling`, page.contentWidth <= width, page.contentWidth);
   check(`${name}: NVIDIA trademark line in the footer`, page.trademark);
   check(`${name}: menu fits and is easy to tap`, page.menu.length === MENU.length && page.menu.every(Boolean), page.menu.join());
@@ -746,6 +790,276 @@ const checkHowButtons = async (browser, home) => {
   check('how it works buttons: no errors', browser.problems.length === 0, browser.problems.join(' | '));
 };
 
+/* ---- What we build ---- */
+/** What the section shows: each card's state and place, and every visible line of its unfinished drawings, written as text. */
+const READ_BUILD = `(() => {
+  const section = document.getElementById('what-we-build');
+  for (const change of section.getAnimations({ subtree: true })) change.finish();
+  const cards = [...section.querySelectorAll('.card')];
+  const box = (item) => { const { left, right, top, bottom } = item.getBoundingClientRect(); return { left, right, top, bottom }; };
+  const shows = (item) => { for (let up = item; up !== section; up = up.parentNode) if (up.style.display === 'none' || up.style.opacity === '0') return false; return true; };
+  const write = (item) => item.tagName + [...item.attributes].map(({ name, value }) => name + '=' + value).sort().join(' ');
+  return {
+    isMoving: section.classList.contains('is-moving'),
+    isPinned: section.classList.contains('is-pinned'),
+    states: cards.map((card) => ['waiting', 'drawing', 'finished'].filter((state) => card.classList.contains('is-' + state)).join('+')),
+    wordsShow: cards.map((card) => ['h3', 'p', '.card-number'].every((name) => getComputedStyle(card.querySelector(name)).opacity === '1')),
+    pictures: cards.map((card) => ['.finished-drawing', '.moving-drawing'].map((name) => { const item = card.querySelector(name); return item && getComputedStyle(item).display !== 'none' && getComputedStyle(item).visibility === 'visible' && item.getBoundingClientRect().height > 40; }).map(Boolean)),
+    lines: cards.map((card) => (card.classList.contains('is-drawing') ? card.style.cssText + [...card.querySelectorAll('.moving-drawing :is(path, circle, rect), .card-outline > :is(path, rect)')].filter(shows).map(write).join('|') : '')),
+    cards: cards.map(box),
+    row: section.querySelector('.cards').style.transform,
+    heading: box(section.querySelector('h2')),
+    section: box(section),
+    before: box(section.previousElementSibling).bottom,
+  };
+})()`;
+const statesOf = (seen) => seen.states.map((state) => state[0]).join('');
+const buildSummary = (seen) => JSON.stringify({ ...seen, lines: seen.lines.map((text) => text.length) });
+/** Go to a place in the section and read it: screens since its top reached the top of the screen, or 'end', where the
+    pinned area lets go. Like scrollHow, it comes from the top or the foot of the page in one jump. */
+const scrollBuild = async (browser, story, from = 'top') => {
+  await browser.inPage(`(async () => {
+    scrollTo({ top: ${from === 'top' ? 0 : 'document.documentElement.scrollHeight'}, behavior: 'instant' });
+    for (let frames = 0; frames < 2; frames += 1) await new Promise(requestAnimationFrame);
+    const section = document.getElementById('what-we-build');
+    const distance = ${story === 'end' ? `section.offsetHeight - section.querySelector('.pinned-area').offsetHeight` : `innerHeight * ${story}`};
+    scrollTo({ top: section.getBoundingClientRect().top + scrollY + distance, behavior: 'instant' });
+  })()`);
+  await waitForDrawing(browser, 'what-we-build');
+  return browser.inPage(READ_BUILD);
+};
+/** Where to stop, and what the cards should be doing there. Without pinning, each card draws as it comes up the screen. */
+const buildStops = async (browser) => {
+  const seen = await browser.inPage(READ_BUILD);
+  if (seen.isPinned) return BUILD_PINNED_STOPS;
+  const height = await browser.inPage('innerHeight');
+  const isStacked = seen.cards[1].top > seen.cards[0].top;
+  if (!isStacked) return [[-1, 'www'], ['end', 'fff']];
+  const at = (card, share) => (seen.cards[card].top - seen.section.top) / height - share;   // its top this far down the screen
+  return [[at(0, 0.97), 'www'], [at(0, 0.75), 'd'], [at(0, 0.48), 'f'], [at(1, 0.75), 'fd'], [at(1, 0.48), 'ff'], [at(2, 0.75), 'ffd'], [at(2, 0.48), 'fff'], [at(2, 0), 'fff']];
+};
+
+/** The whole story, down and back up, at one size. */
+const checkBuild = async (browser, home, width, height) => {
+  const name = `what we build ${width}x${height}`;
+  await browser.setScreen(width, height);
+  await browser.visit(home);
+  const stops = await buildStops(browser);
+  const isPinned = stops === BUILD_PINNED_STOPS;
+  check(`${name}: ${width >= 880 ? 'pins its cards' : 'lets its cards scroll'}`, isPinned === width >= 880);
+
+  const arriving = await scrollBuild(browser, -0.5);
+  check(`${name}: follows "How it works" with no gap, its heading on the screen`, Math.abs(arriving.before - arriving.section.top) < 1 && arriving.heading.top > 0 && arriving.heading.bottom < height, buildSummary(arriving));
+  const down = [];
+  for (const [index, [story, states]] of stops.entries()) {
+    const place = `stop ${index + 1}`;
+    const seen = await scrollBuild(browser, story);
+    down.push(seen);
+    const wanted = [...states].map((letter) => BUILD_STATES[letter]);
+    check(`${name}: ${place}: the cards are ${wanted.join(', ')}`, wanted.every((state, card) => seen.states[card] === state), seen.states.join());
+    check(`${name}: ${place}: finished cards show their words and their still drawing, the others only a moving one`, seen.states.every((state, card) => (
+      state === 'finished' ? seen.wordsShow[card] && seen.pictures[card].join() === 'true,false' : !seen.pictures[card][0]
+    )), buildSummary(seen));
+    if (isPinned && index > 0 && index < stops.length - 1) {
+      const foot = Math.max(...seen.cards.map(({ bottom }) => bottom));
+      check(`${name}: ${place}: heading and cards hold still on the screen`, seen.heading.top === down[1].heading.top && seen.heading.top > 0 && foot <= height, buildSummary(seen));
+    }
+    await browser.takePicture(`${name}-${index + 1}`);
+  }
+  for (let index = stops.length - 1; index >= 0; index -= 1) {
+    const seen = await scrollBuild(browser, stops[index][0], 'foot');
+    const isSame = seen.row === down[index].row && seen.lines.join() === down[index].lines.join() && seen.states.join() === down[index].states.join();
+    check(`${name}: stop ${index + 1} is the same when scrolling back up`, isSame, `${buildSummary(down[index])} became ${buildSummary(seen)}`);
+  }
+  await checkBuildReplay(browser, name, stops.at(-1)[0]);
+  check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
+};
+
+/** Pointing at a finished card draws it once more. The last moment of that is held here, to compare it with the picture in index.html. */
+const checkBuildReplay = async (browser, name, place) => {
+  await scrollBuild(browser, place, 'foot');
+  const cards = await browser.inPage(`(async () => {
+    const REPLAY_MS = 1300;           // as in what-we-build.js
+    const frames = async (count) => { for (let i = 0; i < count; i += 1) await new Promise(requestAnimationFrame); };
+    const cards = [...document.querySelectorAll('#what-we-build .card')];
+    const readClock = performance.now.bind(performance);
+    const started = readClock();
+    let passed = 0;
+    performance.now = () => started + passed;
+    const pointAt = async () => {
+      for (const card of cards) card.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+      passed += REPLAY_MS * 0.4;
+      await frames(3);
+      return cards.map((card) => card.classList.contains('is-drawing'));
+    };
+    const areDrawing = await pointAt();
+    passed = REPLAY_MS * 0.999999;
+    await frames(3);
+    const write = (item) => {
+      const style = [...item.style].map((name) => name + ':' + item.style.getPropertyValue(name)).filter((text) => text !== 'opacity:1').sort().join(';');
+      return item.tagName + ' ' + [...item.attributes].filter(({ name }) => name !== 'style').map(({ name, value }) => name + '=' + value).sort().join(' ') + ' ' + style;
+    };
+    const shapes = (card, name) => [...card.querySelectorAll(name + ' :is(path, circle, rect)')].filter((item) => {
+      for (let up = item; up !== card; up = up.parentNode) if (up.style.display === 'none' || up.style.opacity === '0') return false;
+      return true;
+    }).map(write);
+    const pairs = cards.map((card) => [shapes(card, '.finished-drawing'), shapes(card, '.moving-drawing')]);
+    passed = REPLAY_MS * 1.1;
+    await frames(3);
+    const areFinished = cards.map((card) => !card.classList.contains('is-drawing'));
+    const areDrawingAgain = await pointAt();
+    performance.now = readClock;
+    return pairs.map(([still, moving], card) => ({ replays: areDrawing[card] && areFinished[card] && areDrawingAgain[card], count: still.length, different: still.filter((text, i) => text !== moving[i]).concat(moving.slice(still.length)).map((text) => text.slice(0, 150)) }));
+  })()`);
+  cards.forEach(({ replays, count, different }, card) => {
+    check(`${name}: card ${card + 1} draws itself again each time it is pointed at, and finishes`, replays);
+    check(`${name}: card ${card + 1} ends as exactly the picture in index.html`, count > 5 && different.length === 0, different.join(' | '));
+  });
+};
+
+/** Lines must never run through words or off the screen, in windows of ordinary and unusual shape, and little of the screen may stay empty. */
+const checkBuildLines = async (browser, home, screens) => {
+  await browser.visit(home);
+  for (const [width, height] of screens) {   // one visit, so this also checks that a new window size is measured again
+    const name = `what we build lines ${width}x${height}`;
+    await browser.setScreen(width, height);
+    await sleep(100);
+    const seen = await browser.inPage(`(async () => {
+      const APART = 7;                // pixels between the points tried along each line
+      const section = document.getElementById('what-we-build');
+      const cards = [...section.querySelectorAll('.card')];
+      const frame = () => new Promise(requestAnimationFrame);
+      const crossed = new Set();
+      const shows = (item) => { for (let up = item; up !== section; up = up.parentNode) if (up.style.display === 'none' || up.style.opacity === '0') return false; return true; };
+      const boxesOf = (item, name) => { const range = document.createRange(); range.selectNodeContents(item); return [...range.getClientRects()].map(({ left, right, top, height }) => ({ name, left, right, top: top + height * .22, bottom: top + height * .8 })); };
+      const readWords = () => [boxesOf(section.querySelector('h2'), 'the heading'), ...cards.flatMap((card, i) => ['h3', '.card-number', 'p'].filter((part) => Number(getComputedStyle(card.querySelector(part)).opacity) > .3).map((part) => boxesOf(card.querySelector(part), part + ' ' + (i + 1))))].flat();
+      const top = section.getBoundingClientRect().top + scrollY;
+      let points = 0, empty = 0;
+      for (let place = -.9; place < section.offsetHeight / innerHeight - .4; place += .07) {
+        scrollTo({ top: top + place * innerHeight, behavior: 'instant' });
+        await frame(); await frame();
+        const words = readWords();
+        if (section.classList.contains('is-pinned') && place > .9 && place < 1.8) empty = Math.max(empty, 1 - Math.max(...cards.map((card) => card.getBoundingClientRect().bottom)) / innerHeight);
+        for (const [i, card] of cards.entries()) for (const line of card.querySelectorAll('.moving-drawing :is(path, circle), .card-outline > path')) {
+          if (!card.classList.contains('is-drawing') || !shows(line)) continue;
+          const isMasked = Boolean(line.closest('[mask]'));   // the first drawing passes behind titles and numbers; its gaps are checked below
+          const matrix = line.getScreenCTM(), length = line.getTotalLength();
+          if (length > 9000) continue;
+          for (let along = 0; along < length; along += APART) {
+            const { x, y } = line.getPointAtLength(along).matrixTransform(matrix);
+            points += 1;
+            if (x > innerWidth + 1) crossed.add('drawing ' + (i + 1) + ' leaves the screen');
+            for (const word of words) if (x > word.left && x < word.right && y > word.top && y < word.bottom && !(isMasked && /^(h3|\\.card)/.test(word.name))) crossed.add('drawing ' + (i + 1) + ' crosses ' + word.name + ' at ' + place.toFixed(2));
+          }
+        }
+      }
+      // Every title and number that the first drawing can reach has a gap in both of its masks.
+      const first = cards[0];
+      const near = section.classList.contains('is-pinned') ? cards : [first];
+      const corners = [first, first.querySelector('.card-drawing')].map((item, i) => { const { left, top } = item.getBoundingClientRect(); return [left, top]; });
+      const missing = [...first.querySelectorAll('mask')].flatMap((mask) => {
+        const [left, top] = corners[mask.closest('.card-drawing') ? 1 : 0];
+        const holes = [...mask.querySelectorAll('rect')].slice(1).filter((hole) => hole.style.display !== 'none').map((hole) => { const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((side) => Number(hole.getAttribute(side))); return { left: left + x, top: top + y, right: left + x + w, bottom: top + y + h }; });
+        return near.flatMap((card) => ['h3', '.card-number'].map((part) => boxesOf(card.querySelector(part), card.querySelector('h3').textContent + ' ' + part)).flat()).filter((word) => !holes.some((hole) => hole.left <= word.left && hole.right >= word.right && hole.top <= word.top && hole.bottom >= word.bottom)).map(({ name }) => name);
+      });
+      return { points, empty, crossed: [...crossed], missing, masks: first.querySelectorAll('mask').length, width: document.documentElement.scrollWidth };
+    })()`);
+    check(`${name}: no line runs through words or off the screen`, seen.points > 1000 && seen.crossed.length === 0, `${seen.points} points. ${seen.crossed.slice(0, 5).join(' | ')}`);
+    check(`${name}: the first drawing leaves a gap for every title and number`, seen.masks === 2 && seen.missing.length === 0, seen.missing.join(' | '));
+    check(`${name}: little of the screen stays empty under the cards`, seen.empty <= BUILD_EMPTY_AT_MOST, seen.empty.toFixed(2));
+    check(`${name}: no errors and no sideways scrolling`, browser.problems.length === 0 && seen.width <= width, `${seen.width} ${browser.problems.join(' | ')}`);
+  }
+};
+
+/** Three finished cards, with nothing pinned and nothing left to draw. */
+const checkBuildFinished = async (browser, name, width) => {
+  await browser.inPage(`document.getElementById('what-we-build').scrollIntoView({ behavior: 'instant' })`);
+  const seen = await browser.inPage(READ_BUILD);
+  const words = await browser.inPage(`[...document.querySelectorAll('#what-we-build h3')].map((title) => title.textContent)`);
+  check(`${name}: all three cards of "What we build" are finished from the start`, !seen.isMoving && !seen.isPinned && words.join() === BUILD_CARDS.join() && seen.wordsShow.every(Boolean) && seen.pictures.every((pair) => pair.join() === 'true,false'), buildSummary(seen));
+  check(`${name}: "What we build" has no large empty space above or below its cards`, seen.heading.top - seen.section.top <= 125 && seen.section.bottom - Math.max(...seen.cards.map(({ bottom }) => bottom)) <= 75, buildSummary(seen));
+  check(`${name}: "What we build" fits the screen's width`, seen.cards.every(({ left, right }) => left >= 0 && right <= width), buildSummary(seen));
+};
+
+/** Reduced motion, also when it is switched on and off while the page is open, and a drawing that fails. */
+const checkBuildStill = async (browser, home) => {
+  await browser.setReducedMotion(true);
+  for (const [width, height] of [...SIZES, ...SHORT_SCREENS, [320, 620]]) {
+    const name = `what we build still ${width}x${height}`;
+    await browser.setScreen(width, height);
+    await browser.visit(home);
+    await checkBuildFinished(browser, name, width);
+    await browser.takePicture(name);
+    check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
+  }
+  await browser.setScreen(1440, 860);
+  await browser.setReducedMotion(false);
+  await sleep(200);
+  const moving = await scrollBuild(browser, 0.9);
+  check('what we build: turning reduced motion off starts the drawings', moving.isPinned && statesOf(moving) === 'fdw', buildSummary(moving));
+  const pinned = () => browser.inPage(`['opening', 'how-it-works'].filter((id) => document.getElementById(id).classList.contains('is-pinned')).length`);
+  check('turning reduced motion off starts the sections above too', await pinned() === 2);
+  await browser.setReducedMotion(true);
+  await sleep(200);
+  check('turning reduced motion on stops the sections above too', await pinned() === 0);
+  await checkBuildFinished(browser, 'what we build, reduced motion turned on', 1440);
+  await browser.setReducedMotion(false);
+
+  await browser.visit(home);
+  await browser.inPage(`(() => {
+    const original = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (...args) { if (this.closest('#what-we-build .moving-drawing')) throw new Error('made to fail by the check'); return original.apply(this, args); };
+    scrollTo({ top: document.getElementById('what-we-build').getBoundingClientRect().top + scrollY + innerHeight * .6, behavior: 'instant' });
+  })()`);
+  await sleep(500);
+  await checkBuildFinished(browser, 'what we build, after a drawing fails', 1440);
+  check('what we build: a failing drawing is reported once', browser.problems.length === 1 && browser.problems[0].includes('made to fail by the check'), browser.problems.join(' | '));
+};
+
+/** A reader stays at the same card when the window changes size or a phone is turned. */
+const checkBuildChanges = async (browser, home) => {
+  // The fonts can arrive just before the page hears of the new size. That once lost the reader's place.
+  await browser.addEarlyScript(`addEventListener('resize', () => document.fonts.dispatchEvent(new Event('loadingdone')))`);
+  const story = (seen, height) => -seen.section.top / height;
+  const change = async (width, height) => {
+    await browser.setScreen(width, height);
+    await sleep(300);
+    return browser.inPage(READ_BUILD);
+  };
+  await browser.visit(home);
+  for (const [width, height, place] of [[1440, 700, 0.9], [1440, 500, 0.9], [1440, 500, 0.2]]) {
+    await change(1440, 860);
+    const before = await scrollBuild(browser, place);
+    const other = await change(width, height);
+    if (other.isPinned) check(`what we build: ${width}x${height} keeps the reader's place`, Math.abs(story(other, height) - place) < 0.02 && statesOf(other) === statesOf(before), buildSummary(other));
+    else check(`what we build: ${width}x${height} keeps the cards on the screen, finished`, statesOf(other) === 'fff' && other.cards.every(({ top, bottom }) => top >= 0 && bottom <= height), buildSummary(other));
+    const back = await change(1440, 860);
+    check(`what we build: back from ${width}x${height}, the reader is at the same place (${place})`, back.isPinned && Math.abs(story(back, 860) - place) < 0.02, `${story(back, 860)}`);
+  }
+  await scrollBuild(browser, 1.6);
+  const narrow = await change(800, 900);
+  check('what we build: a narrow window shows the card that was being read', !narrow.isPinned && narrow.cards[2].top > 0 && narrow.cards[2].bottom < 900 && statesOf(narrow) === 'fff', buildSummary(narrow));
+
+  await browser.setScreen(390, 844);
+  await browser.visit(home);
+  for (const card of [1, 2]) {
+    await browser.inPage(`document.querySelectorAll('#what-we-build .card')[${card}].scrollIntoView({ behavior: 'instant', block: 'center' })`);
+    await waitForDrawing(browser, 'what-we-build');
+    const upright = await browser.inPage(READ_BUILD);
+    for (const [width, height, turn] of [[844, 390, 'on its side'], [390, 844, 'upright again']]) {
+      const seen = await change(width, height);
+      check(`what we build: a phone turned ${turn} still shows card ${card + 1}`, Math.abs(seen.cards[card].top / height - upright.cards[card].top / 844) < 0.02 && seen.states[card] === 'finished', buildSummary(seen));
+    }
+  }
+  // Someone who has not reached the section is not pulled into it.
+  await change(1440, 860);
+  await browser.inPage(`document.getElementById('how-it-works').scrollIntoView({ behavior: 'instant' })`);
+  await waitForDrawing(browser, 'how-it-works');
+  const above = await change(1440, 700);
+  check('what we build: someone above the section is not pulled into it', above.section.top > 700, `${above.section.top}`);
+  check('what we build changes: no errors', browser.problems.length === 0, browser.problems.join(' | '));
+};
+
 const checkReducedOpening = async (browser, home) => {
   for (const [width, height] of SIZES) {
     const name = `reduced motion ${width}x${height}`;
@@ -831,11 +1145,12 @@ const checkFrameTime = async (browser, home) => {
   for (const [width, height] of SIZES) {
     await browser.setScreen(width, height);
     await browser.visit(home);
-    // Scroll through each pinned section while the frames are timed.
-    for (const id of ['opening', 'how-it-works']) {
+    // Scroll through each drawn section while the frames are timed.
+    for (const [id, screensBefore] of TIMED_SECTIONS) {
       await browser.inPage(`new Promise((done) => {
         const section = document.getElementById('${id}');
-        const start = section.getBoundingClientRect().top + scrollY, length = section.offsetHeight - innerHeight;
+        const before = innerHeight * ${screensBefore};
+        const start = section.getBoundingClientRect().top + scrollY - before, length = section.offsetHeight - innerHeight + before;
         scrollTo({ top: start, behavior: 'instant' });
         Parallax.frameTimes.length = 0;
         const started = performance.now();
@@ -861,6 +1176,7 @@ const checkScriptsOff = async (browser, home, contact) => {
   check('scripts off: every section shows its words', words === SECTIONS.length, words);
   await checkUnpinned(browser, 'scripts off', 'still');
   await checkHowWords(browser, 'scripts off', { withPictures: false });
+  await checkBuildFinished(browser, 'scripts off', 1440);
   await browser.takePicture('scripts-off');
   await checkOldContactLink(browser, contact, ' with scripts off');
 };
@@ -878,7 +1194,12 @@ const run = async () => {
     ...Object.fromEntries([...SIZES].sort((a, b) => b[0] * b[1] - a[0] * a[1]).map(([width, height]) => (
       [`opening-${width}x${height}`, (browser) => checkOpening(browser, home, width, height)]
     ))),
+    'build-lines': (browser) => checkBuildLines(browser, home, BUILD_LINE_SCREENS.filter((_, index) => index % 2 === 0)),
+    'build-lines-2': (browser) => checkBuildLines(browser, home, BUILD_LINE_SCREENS.filter((_, index) => index % 2 === 1)),
     ...Object.fromEntries(SIZES.map(([width, height]) => [`how-${width}x${height}`, (browser) => checkHow(browser, home, width, height)])),
+    ...Object.fromEntries(SIZES.map(([width, height]) => [`build-${width}x${height}`, (browser) => checkBuild(browser, home, width, height)])),
+    'build-still': (browser) => checkBuildStill(browser, home),
+    'build-changes': (browser) => checkBuildChanges(browser, home),
     'how-labels': (browser) => checkHowLabels(browser, home),
     'how-still': (browser) => checkHowStill(browser, home),
     'how-buttons': (browser) => checkHowButtons(browser, home),
