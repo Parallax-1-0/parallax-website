@@ -6,7 +6,7 @@
 
      has-points   the points can be drawn, so the canvas replaces the still picture
      is-pinned    the section holds still on screen while scrolling moves its drawing
-     is-reduced   the points are drawn as still pictures, because of reduced motion
+     is-reduced   the points are drawn as two still pictures, because of reduced motion
 
    It also adds opening-is-pinned to the page itself, for the length below. */
 
@@ -97,9 +97,7 @@
 
 /* Reduced motion: the logo, and the market in a second picture under it.
    opening.js holds the same 1.6 in REDUCED_SCREENS. */
-@media (min-height: 560px) {
-  #opening.is-reduced .first-screen { height: 160vh; height: 160svh; min-height: 992px; }
-}
+#opening.is-reduced .first-screen { height: 160vh; height: 160svh; min-height: 992px; }
 
 /* ---------- Smaller screens ---------- */
 @media (max-height: 759px) {

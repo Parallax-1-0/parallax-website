@@ -201,6 +201,7 @@ void main() {
      the market, so the logo is pulled open into prices and nothing has to cross over. The small
      jitter keeps the scatter from lining up into stripes. */
   const NUMBERS_PER_POINT = 10;
+  /** @returns {Float32Array} ten numbers for each point, in the order POINT_PROGRAM reads them */
   const makePoints = () => {
     const random = seededRandom(11);
     const strengthWhenWhite = [.55, .55, .8, .8, 1, .42, .68, .96];   // one for each logo shape
@@ -290,16 +291,30 @@ void main() {
   /* ---- Pinned, reduced or still ---- */
   let hasPoints = true;
   let isPinned = false;
+  let isReduced = false;   // reduced motion on a screen tall enough for two still pictures
+  /** Sizes and places in pixels, and shares of the screen's height for the market.
+      @type {{ isWide: boolean, marketTop: number, marketBottom: number, marketCenter: number, waveHeight: number,
+        noiseUp: number, noiseDown: number, halfWindow: number, logoStart: number[], logoEnd: number[],
+        statementTop: number, textStart: number, headerLogoTop: number, headerLogoHeight: number } | null} */
   let layout = null;
   let measuredAt = '';   // the screen size that `layout` was measured for; empty means measure again
   const measureAgain = () => { measuredAt = ''; Parallax.redraw(); };
 
   const scriptStyled = [words, pictureNote, scrollHint, statement, statementText, statementLogo, colorLogo, whiteLogo];
+  /* The height of the screen while a phone's toolbar shows. The toolbar shrinks as the visitor
+     scrolls, so deciding by the current height could switch layouts in the middle of the story. */
+  const screenRuler = document.createElement('div');
+  screenRuler.style.cssText = 'position: absolute; top: 0; width: 0; visibility: hidden; height: 100vh; height: 100svh';
+  opening.append(screenRuler);
+
+  /** Pick the version of the opening that suits the screen and the visitor. Runs again when either changes. */
   const chooseMode = () => {
-    isPinned = hasPoints && !reducedMotion.matches && window.innerHeight >= SHORTEST_PINNED;
+    const isTallEnough = screenRuler.offsetHeight >= SHORTEST_PINNED;
+    isPinned = hasPoints && isTallEnough && !reducedMotion.matches;
+    isReduced = hasPoints && isTallEnough && reducedMotion.matches;
     opening.classList.toggle('has-points', hasPoints);
     opening.classList.toggle('is-pinned', isPinned);
-    opening.classList.toggle('is-reduced', hasPoints && reducedMotion.matches);
+    opening.classList.toggle('is-reduced', isReduced);
     document.documentElement.classList.toggle('opening-is-pinned', isPinned);
     // When pinned, the canvas lies over the violet screen too, so the logo can cross its edge.
     const canvasHome = isPinned ? pinnedArea : firstScreen;
@@ -322,7 +337,11 @@ void main() {
   const waitForPoints = () => {
     window.clearTimeout(restoreTimer);
     if (document.hidden || !hasPoints) return;
-    restoreTimer = window.setTimeout(() => { hasPoints = false; chooseMode(); }, RESTORE_WAIT_MS);
+    restoreTimer = window.setTimeout(() => {
+      console.warn('The opening shows its still picture: the browser took WebGL away and did not give it back.');
+      hasPoints = false;
+      chooseMode();
+    }, RESTORE_WAIT_MS);
   };
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();   // asks the browser to give it back
@@ -338,25 +357,24 @@ void main() {
 
   /* ---- Where things sit ----
      The logo and the market both go below the words, whatever size those are. */
+  /** Fills in `layout`. @param {number} width @param {number} height of the first screen, in pixels */
   const measure = (width, height) => {
-    const isReduced = reducedMotion.matches;
     const isWide = width > WIDE_FROM;
     const isPhone = width <= PHONE_UP_TO;
-    const isTall = isReduced && window.innerHeight >= SHORTEST_PINNED;   // the logo, then the market under it
 
     title.style.fontSize = '';
-    if (isWide && (isPinned || isTall)) {   // make the headline exactly as wide as the page
+    if (isWide && (isPinned || isReduced)) {   // make the headline exactly as wide as the page
       const size = parseFloat(getComputedStyle(title).fontSize);
       title.style.fontSize = `${Math.min(128, size * words.clientWidth / (headline.offsetWidth - .075 * size))}px`;
     }
 
     const wordsEnd = words.offsetTop + words.offsetHeight;
-    const fold = isTall ? height / REDUCED_SCREENS : height;
+    const fold = isReduced ? height / REDUCED_SCREENS : height;
     const logoFoot = fold - (isPinned ? (isWide ? 40 : 84) : 52);
 
     // The market
-    const marketBottom = Math.min(isTall ? height : .925 * height, pictureNote.offsetTop - 20);
-    const marketTop = isTall
+    const marketBottom = Math.min(isReduced ? height : .925 * height, pictureNote.offsetTop - 20);
+    const marketTop = isReduced   // then the market lies under the first logo
       ? fold + 24
       : Math.min(Math.max(wordsEnd + 30, isPinned ? .44 * height : 0), marketBottom - .2 * height);
     const room = (marketBottom - marketTop - 26) / height;
@@ -369,7 +387,8 @@ void main() {
     const logoTop = isWide ? title.offsetTop + words.offsetTop + title.offsetHeight + 38 : wordsEnd + 26;
     const logoHeight = Math.min(logoFoot - logoTop, .68 * fold, width * 1.1);
     const screenHeight = window.innerHeight;
-    const logoStart = !isPinned && !isTall
+    const isBesideWords = !isPinned && !isReduced && width > screenHeight;   // a phone on its side, or a short window
+    const logoStart = isBesideWords
       ? [width * .81, 100 + (screenHeight - 124) / 2, Math.min(screenHeight - 124, width * .42)]
       : [width * (isWide ? .74 : .5), isWide ? logoTop + logoHeight / 2 : (logoTop + logoFoot) / 2, logoHeight];
 
@@ -446,7 +465,11 @@ void main() {
   let windowX = null;       // where the visitor's pointer has taken the window
   let windowHeld = 0;       // 0 when the window follows the scroll, 1 when it follows the pointer
 
-  /** Where the visitor is pointing, or null. */
+  /* `frame` is the Frame that shared/animation.js describes. `story` is how far the story has gone,
+     `time` is in seconds, and `visitor` is what findVisitor returns. */
+  /** Where the visitor is pointing over the drawing, or null.
+      @param {Frame} frame @param {DOMRect} box of the first screen @param {number} height
+      @returns {{ x: number, y: number, screenX: number, screenY: number } | null} */
   const findVisitor = (frame, box, height) => {
     const isFinger = performance.now() < finger.activeUntil;
     const source = isFinger ? finger : pointer;
@@ -456,7 +479,8 @@ void main() {
     return isThere ? { x, y, screenX: source.x, screenY: source.y } : null;
   };
 
-  /** Loosened points: around the pointer, or a small spot wandering over the logo by itself. */
+  /** Loosened points: around the pointer, or a small spot wandering over the logo by itself.
+      @param {Frame} frame @param {object | null} visitor @param {number} time */
   const moveTouch = (frame, visitor, time) => {
     const [logoX, logoY, logoHeight] = layout.logoStart;
     const wanderX = logoX + logoHeight * .3 * Math.sin(time * .31 + .9);
@@ -470,7 +494,9 @@ void main() {
     tilt = [tilt[0] + (tiltX - tilt[0]) * frame.ease(4), tilt[1] + (tiltY - tilt[1]) * frame.ease(4)];
   };
 
-  /** The clear window: it crosses the market as you scroll, or goes where the pointer is. */
+  /** The clear window: it crosses the market as you scroll, or goes where the pointer is.
+      @param {Frame} frame @param {object | null} visitor @param {number} story @param {number} time @param {number} width
+      @returns {number[]} its left side, right side and softness, in pixels */
   const moveWindow = (frame, visitor, story, time, width) => {
     const { halfWindow, marketTop, marketBottom, textStart } = layout;
     const lowest = Math.min(halfWindow + (width > PHONE_UP_TO ? 24 : 0), width / 2);
@@ -506,7 +532,8 @@ void main() {
     return [left, right, appeared > 0 ? Math.max(softness, .6) : 0];
   };
 
-  /** Violet: one straight edge that comes up from the foot of the screen and brings the statement with it. */
+  /** Violet: one straight edge that comes up from the foot of the screen and brings the statement with it.
+      @param {number} story @param {number} height @returns {number} the edge, in pixels from the top */
   const moveStatement = (story, height) => {
     const { isWide, statementTop, headerLogoTop, headerLogoHeight } = layout;
     const level = mix(height + 4, -4, evenShareOf(story, isWide ? STAGES.violet : STAGES.violetNarrow));
@@ -526,6 +553,7 @@ void main() {
     return level;
   };
 
+  /** The headline, the hint and the note. @param {number} story */
   const moveWords = (story) => {
     const left = softShareOf(story, layout.isWide ? STAGES.wordsLeave : STAGES.wordsLeaveNarrow);
     words.style.opacity = 1 - left;
@@ -535,6 +563,8 @@ void main() {
     pictureNote.style.opacity = softShareOf(story, STAGES.noteAppears) * (1 - softShareOf(story, STAGES.noteLeaves));
   };
 
+  /** @param {Frame} frame @param {number} story @param {number} time @param {number} width @param {number} height
+      @param {number[]} clearWindow from moveWindow @param {number} level from moveStatement */
   const drawPoints = (frame, story, time, width, height, clearWindow, level) => {
     const { pixelRatio } = frame;
     Parallax.fitCanvas(canvas, pixelRatio);

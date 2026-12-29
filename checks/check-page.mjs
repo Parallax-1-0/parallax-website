@@ -19,7 +19,7 @@ const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const SECTIONS = ['opening', 'how-it-works', 'what-we-build', 'candlesticks', 'pods', 'contact'];   // page order
 const MENU = ['contact'];          // the sections the header links to, in order
 const OPENING_LINKS = ['contact', 'how-it-works'];   // the two buttons under the headline
-const SHORT_SCREEN = [844, 390];   // a phone on its side: too short to pin the opening
+const SHORT_SCREENS = [[844, 390], [375, 553]];   // a phone on its side and a small iPhone: too short to pin the opening
 const SIZES = [[1440, 860], [1920, 1080], [1024, 700], [390, 844]];
 const PHONE_WIDTH = 700;          // narrower than this is treated as a touch phone
 const TIMED_SCROLL_MS = 2500;     // how long the timing check takes to scroll through the opening
@@ -272,6 +272,23 @@ const checkLateGrowth = async (browser, contact) => {
   await stop();
 };
 
+/** The header must stay while the opening is pinned and leave with it. */
+const checkHeaderTrack = async (browser, home) => {
+  await browser.visit(home);
+  const tops = await browser.inPage(`(async () => {
+    document.documentElement.style.setProperty('--opening-length', '500vh');
+    document.getElementById('opening').style.height = '500vh';
+    const found = [];
+    for (const screens of [0, 2, 4, 4.05, 5]) {
+      scrollTo({ top: innerHeight * screens, behavior: 'instant' });
+      await new Promise(requestAnimationFrame);
+      found.push(Math.round(document.querySelector('header').getBoundingClientRect().top / innerHeight * 100));
+    }
+    return found;
+  })()`);
+  check('header stays for a pinned opening, then leaves with it', tops.join() === '0,0,0,-5,-100', tops.join());
+};
+
 /* ---- The opening ---- */
 /** What the opening shows right now. `points` counts the pixels its points cover, read straight
     after a drawing, because the browser clears the canvas once it has been shown. */
@@ -287,9 +304,17 @@ const READ_OPENING = `new Promise((done) => {
     let points = 0, behindHeader = 0;
     for (let index = 0; index < seen.length; index += 1) if (seen[index]) { points += 1; if (index >= headerStart) behindHeader += 1; }
     const words = getComputedStyle(find('#opening .words'));
+    const ratio = canvas.width / canvas.clientWidth, place = canvas.getBoundingClientRect(), buttons = find('#opening .intro-buttons').getBoundingClientRect();
+    let overButtons = 0;
+    for (let y = Math.ceil((place.bottom - buttons.bottom) * ratio); y < (place.bottom - buttons.top) * ratio; y += 1) {
+      for (const button of document.querySelectorAll('#opening .button')) {
+        const { left, right } = button.getBoundingClientRect();
+        for (let x = Math.ceil(left * ratio); x < right * ratio; x += 1) if (seen[y * canvas.width + x]) overButtons += 1;
+      }
+    }
     const cut = (selector) => getComputedStyle(find(selector)).clipPath;
     done({
-      points, behindHeader,
+      points, behindHeader, overButtons,
       wordsShow: words.visibility === 'visible' && Number(words.opacity) === 1,
       wordsHidden: words.visibility === 'hidden',
       statementTop: Math.round(parseFloat(cut('.statement').slice(6)) || 0),   // of the violet screen, in pixels
@@ -313,7 +338,7 @@ const scrollOpening = async (browser, screens) => {
   })`);
   return browser.inPage(READ_OPENING);
 };
-const looksLikeStart = (seen) => seen.points > 1000 && seen.behindHeader === 0 && seen.wordsShow && !seen.overViolet && seen.colorCut === 'inset(0px)' && seen.headerTop === 0;
+const looksLikeStart = (seen) => seen.points > 1000 && seen.behindHeader === 0 && seen.overButtons === 0 && seen.wordsShow && !seen.overViolet && seen.colorCut === 'inset(0px)' && seen.headerTop === 0;
 
 /** Both words of the opening, and which picture it shows, without the pinned version. */
 const READ_UNPINNED = `(() => {
@@ -409,13 +434,17 @@ const checkLostWebGL = async (browser, home) => {
   await checkUnpinned(browser, 'lost WebGL for good', 'still');
 };
 
-const checkShortScreen = async (browser, home) => {
-  const [width, height] = SHORT_SCREEN;
-  await browser.setScreen(width, height);
-  await browser.visit(home);
-  await checkUnpinned(browser, `short screen ${width}x${height}`, 'points');
-  check('short screen: no errors and no sideways scrolling', browser.problems.length === 0 && await browser.inPage('document.documentElement.scrollWidth') <= width, browser.problems.join(' | '));
-  await browser.takePicture('short-screen');
+const checkShortScreens = async (browser, home) => {
+  for (const [width, height] of SHORT_SCREENS) {
+    const name = `short screen ${width}x${height}`;
+    await browser.setScreen(width, height);
+    await browser.visit(home);
+    await checkUnpinned(browser, name, 'points');
+    const seen = await browser.inPage(READ_OPENING);
+    check(`${name}: the logo is clear of the words`, seen.points > 1000 && seen.behindHeader === 0 && seen.overButtons === 0, JSON.stringify(seen));
+    check(`${name}: no errors and no sideways scrolling`, browser.problems.length === 0 && await browser.inPage('document.documentElement.scrollWidth') <= width, browser.problems.join(' | '));
+    await browser.takePicture(name);
+  }
 };
 
 const checkReducedOpening = async (browser, home) => {
@@ -425,7 +454,7 @@ const checkReducedOpening = async (browser, home) => {
     await browser.visit(home);
     await checkUnpinned(browser, name, 'points');
     const seen = await browser.inPage(READ_OPENING);
-    check(`${name}: the opening draws its still points`, seen.points > 1000 && seen.behindHeader === 0, JSON.stringify(seen));
+    check(`${name}: the opening draws its still points, clear of the words`, seen.points > 1000 && seen.behindHeader === 0 && seen.overButtons === 0, JSON.stringify(seen));
   }
 };
 
@@ -558,6 +587,7 @@ const run = async () => {
       await checkLateGrowth(browser, contact);
     },
     loop: async (browser) => {
+      await checkHeaderTrack(browser, home);
       await checkDrawingLoop(browser, home);
       await checkGlide(browser, home);
       await checkScriptsOff(browser, home, contact);
@@ -565,7 +595,7 @@ const run = async () => {
     'opening-fallbacks': async (browser) => {
       await checkHiddenButtons(browser, home);
       await checkNoWebGL(browser, home);
-      await checkShortScreen(browser, home);
+      await checkShortScreens(browser, home);
       await checkLostWebGL(browser, home);
     },
   };
