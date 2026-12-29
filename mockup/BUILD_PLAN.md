@@ -30,8 +30,8 @@
 | 0 | Save the approved mockup and this plan | Done |
 | 1 | Build the page frame: header, footer and shared code | Done |
 | 2 | Opening: logo to signal and back | Done |
-| 3 | How it works: six steps on a sideways track | Built, in review |
-| 4 | What we build: three cards that draw themselves | Planned |
+| 3 | How it works: six steps on a sideways track | Done |
+| 4 | What we build: three cards that draw themselves | Built, in review |
 | 5 | Closing sequence: candlesticks, three pods, logo ending with the NVIDIA badge | Planned |
 | 6 | Solid arrow cursor | Planned |
 | 7 | Test on Safari, Firefox and real phones | Planned |
@@ -122,10 +122,10 @@ A section joins this branch only when all of these are true:
 - **Needs first:** nothing.
 - **Depends on:** Phase 1.
 - **Risks:** it is the longest section. If early readers skip it, shorten the scroll before cutting a step.
-- **Status:** Built, 2026-12-28. It joins this branch through a pull request that Codex reviews, after Moulik has looked at it.
+- **Status:** Done, merged 2026-12-28 as f8585ab.
   - **Matches the mockup:** every painting instruction is the same, scrolling down, scrolling up and jumping, at the four sizes and with reduced motion.
   - **Smooth:** the line reverses direction once between "Map the connections" and "Write the thesis", like the mockup. Our own code takes about 2 milliseconds a frame.
-  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. Run the 488 checks for the whole page with `node checks/check-page.mjs`. Firefox and real phones are untested.
+  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. All 488 checks passed at the merge; run them with `node checks/check-page.mjs`. Firefox and real phones are untested.
   - **Different from the mockup on purpose:** in small windows where labels ran into each other or were cut off, the drawings use the stacked arrangement made for tall phones. On screens under 360 pixels wide, the headings shrink to fit, and under 350 the labels in steps 4 and 6 are slightly smaller. When a phone is turned sideways and back, the reader stays at the same step.
 
 ### 4. What we build
@@ -139,7 +139,12 @@ A section joins this branch only when all of these are true:
 - **Needs first:** nothing.
 - **Depends on:** Phase 1.
 - **Risks:** none beyond the shared checks.
-- **Status:** Planned.
+- **Status:** Built, 2026-12-28. It joins this branch through a pull request that Codex reviews, after Moulik has looked at it.
+  - **Matches the mockup:** every line, shape and color is the same, scrolling down, scrolling up and jumping, at 11 screen sizes and with reduced motion.
+  - **Smooth:** our own code takes about 1 millisecond a frame. Safari on a Mac and in the iPhone simulator kept 60 frames a second.
+  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. Run the 760 checks for the whole page with `node checks/check-page.mjs`. Firefox and real phones are untested.
+  - **Different from the mockup on purpose:** on very large and very tall screens the big drawings grow, because about a quarter of the screen stayed empty under the cards. When the window changes size or a phone is turned, the reader stays at the same card.
+  - **Changed in the shared code:** turning reduced motion on or off while the page is open now works in Chrome, for all sections. Before, Chrome never told the page about the change.
 
 ### 5. Closing sequence
 ![A day's price line becomes candlesticks, then three pods, then the logo](stills/closing.jpg)

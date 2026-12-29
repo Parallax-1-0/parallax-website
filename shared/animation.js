@@ -35,6 +35,8 @@
   /* ---- What the visitor's device wants ---- */
   /** `matches` is true when the visitor asked for reduced motion. */
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // The loop keeps its own copy: reading `matches` on every frame stops Chrome from sending the `change` event.
+  let isMotionReduced = reducedMotion.matches;
   const touchOnly = window.matchMedia('(pointer: coarse)');
   const SMALL_SCREEN = 860;
   /** @returns {boolean} */
@@ -82,7 +84,7 @@
   const moveGlide = (deltaSeconds) => {
     const target = window.scrollY;
     const jumped = glidePosition === null || Math.abs(target - glidePosition) > window.innerHeight * LONGEST_GLIDE;
-    if (jumped || reducedMotion.matches || touchOnly.matches) {
+    if (jumped || isMotionReduced || touchOnly.matches) {
       glidePosition = target;
       glideSpeed = 0;
       scrollLag = 0;
@@ -153,7 +155,7 @@
 
   const drawFrame = (now) => {
     window.requestAnimationFrame(drawFrame);
-    const still = reducedMotion.matches;
+    const still = isMotionReduced;
     const deltaSeconds = Math.min(LONGEST_STEP, (now - previousTime) / 1000);
     previousTime = now;
     if (still && !needsDrawing) return;
@@ -190,7 +192,10 @@
   window.requestAnimationFrame(drawFrame);
 
   for (const type of ['scroll', 'resize']) window.addEventListener(type, redraw, { passive: true });
-  reducedMotion.addEventListener('change', redraw);
+  reducedMotion.addEventListener('change', () => {
+    isMotionReduced = reducedMotion.matches;
+    redraw();
+  });
   if (document.fonts) document.fonts.ready.then(redraw);   // text drawn before its font arrived needs redrawing
 
   /* ---- Canvas and logo ---- */
