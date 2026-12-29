@@ -7,7 +7,8 @@
 //                                                 how-still, how-buttons, build-lines,
 //                                                 build-lines-2, build-still,
 //                                                 build-changes, closing-words, closing-words-2,
-//                                                 closing-still, closing-changes, timing, or
+//                                                 closing-still, closing-changes, cursor,
+//                                                 cursor-changes, timing, or
 //                                                 opening-1440x860, how-1440x860, build-1440x860
 //                                                 and closing-1440x860 (or another size)
 //
@@ -79,7 +80,7 @@ const FAST_SCROLL = 0.11;         // screens in one frame, a hard flick of the w
 const JOIN_CHANGES_AT_MOST = 0.0012;   // of the picture's pixels, where one section takes over from the last
 const ARM_CYCLE_SECONDS = 38.4;   // six moves of 6.4 seconds, as in sections/pods/pods.js
 const RESTORE_WAIT_MS = 2000;     // how long the opening waits for WebGL to come back
-const SETTLE_MS = 400;            // for fonts and the first drawing, after the page has loaded
+const SETTLE_MS = 200;            // for the first drawing, after the page has loaded; the fonts are waited for as long as they take
 const BROWSERS_AT_ONCE = 8;       // with many more, pages load too slowly and the checks time out
 const ANSWER_LIMIT_MS = 15_000;
 const TIME_LIMIT_MS = 90_000;
@@ -186,6 +187,10 @@ const openBrowser = async () => {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: phone });
       await send('Emulation.setTouchEmulationEnabled', { enabled: phone });
     },
+    /** The real mouse of this Chrome. `held` is the button that is down meanwhile. */
+    moveMouse: (x, y, held = 'none') => send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: held, buttons: held === 'left' ? 1 : 0 }),
+    pressMouse: (x, y, button = 'left') => send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button, buttons: button === 'left' ? 1 : 2, clickCount: 1 }),
+    releaseMouse: (x, y, button = 'left') => send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button, clickCount: 1 }),
     setReducedMotion: (on) => send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: on ? 'reduce' : 'no-preference' }] }),
     /** Run code before the page's own on every visit. Returns a function that stops it. */
     addEarlyScript: async (source) => {
@@ -199,6 +204,7 @@ const openBrowser = async () => {
       browser.requests = [];
       await open(address);
       await sleep(SETTLE_MS);
+      for (let tries = 0; tries < 100 && await inPage('document.fonts.status') !== 'loaded'; tries += 1) await sleep(50);
     },
     pressKey: async (key, code) => {
       const text = key === 'Enter' ? '\r' : undefined;
@@ -1431,8 +1437,9 @@ const checkClosingChanges = async (browser, home) => {
 
   // On touch screens all three pictures move by themselves. With a mouse, the second and third wait to be pointed at.
   const readMovement = () => browser.inPage(`(() => {
-    const [one, other] = [100001, 100003].map((seconds) => Parallax.closingSequence.podPieces(seconds));
-    return [[0, 21], [21, 42], [42, 63]].map(([from, to]) => one.slice(from, to).some((piece, i) => { const now = other[from + i]; return Math.hypot(now.x - piece.x, now.top - piece.top) > 2 || Math.abs(now.violet - piece.violet) > 0.2; }));
+    // Two seconds in small steps: the arm stands still for a moment when it grips a block, and its clock never skips ahead.
+    const [first, ...later] = Array.from({ length: 21 }, (_, step) => Parallax.closingSequence.podPieces(100001 + step / 10));
+    return [[0, 21], [21, 42], [42, 63]].map(([from, to]) => later.some((pieces) => pieces.slice(from, to).some((now, i) => { const piece = first[from + i]; return Math.hypot(now.x - piece.x, now.top - piece.top) > 2 || Math.abs(now.violet - piece.violet) > 0.2; })));
   })()`);
   await browser.setScreen(390, 844);
   await browser.visit(home);
@@ -1475,6 +1482,244 @@ const checkClosingChanges = async (browser, home) => {
     check(`contact: ${selector} brings the finished logo and its words again after a jump to the top`, Math.abs(away) <= 1 && seen.words === 'W', `${away} ${closingSummary(seen)}`);
   }
   check('closing changes: no errors', browser.problems.length === 0, browser.problems.join(' | '));
+};
+
+/* ---- The drawn arrow ---- */
+/** Which pointer the visitor sees, where the arrow's tip is, and its depth: how far its back lies to the right and below. */
+const READ_ARROW = `(() => {
+  const svg = document.querySelector('.drawn-arrow svg');
+  const [rim, outline] = svg.children;
+  const isDrawn = getComputedStyle(svg.parentElement).visibility === 'visible';
+  const isNormalHidden = getComputedStyle(document.documentElement).cursor === 'none' && getComputedStyle(document.body).cursor === 'none';
+  const { x, y } = svg.getBoundingClientRect();
+  const box = outline.getBBox();
+  return {
+    pointer: isDrawn && isNormalHidden ? 'arrow' : isDrawn ? 'both' : isNormalHidden ? 'none' : 'normal',
+    x, y, right: box.x < -0.01 ? box.x : box.x + box.width - 17, below: box.y + box.height - 24, hasRim: Boolean(rim.getAttribute('d')),
+  };
+})()`;
+/** Read the arrow once its last change has faded. */
+const readArrow = async (browser) => {
+  await browser.inPage(`new Promise((done) => {
+    const outline = document.querySelector('.drawn-arrow svg').children[1];
+    let last = '', steady = 0, frames = 0;
+    const look = () => {
+      const now = outline.getAttribute('d');
+      steady = now === last ? steady + 1 : 0;
+      last = now;
+      frames += 1;
+      if (steady === 4 || frames === 90) done(); else requestAnimationFrame(look);
+    };
+    look();
+  })`);
+  return browser.inPage(READ_ARROW);
+};
+const middleOf = (browser, selector, index = 0) => browser.inPage(`(() => { const { left, top, width, height } = document.querySelectorAll('${selector}')[${index}].getBoundingClientRect(); return [left + width / 2, top + height / 2]; })()`);
+const isAt = (seen, x, y) => seen.pointer === 'arrow' && Math.abs(seen.x - x) < 0.01 && Math.abs(seen.y - y) < 0.01;
+
+/** The tip is where the real pointer is, all over the page, and the arrow reacts to what is under it. */
+const checkCursor = async (browser, home) => {
+  for (const [width, height] of SIZES.filter(([screenWidth]) => screenWidth >= PHONE_WIDTH)) {
+    const name = `arrow ${width}x${height}`;
+    await browser.setScreen(width, height);
+    await browser.visit(home);
+    const before = await browser.inPage(READ_ARROW);
+    check(`${name}: the normal pointer shows until the mouse moves`, before.pointer === 'normal', JSON.stringify(before));
+    // Compares inside each movement, so an arrow that is even one frame late is noticed.
+    await browser.inPage(`(() => {
+      const svg = document.querySelector('.drawn-arrow svg');
+      window.arrowMoves = { count: 0, late: [] };
+      addEventListener('pointermove', ({ clientX, clientY }) => {
+        const { x, y } = svg.getBoundingClientRect();
+        arrowMoves.count += 1;
+        if (Math.abs(x - clientX) > 0.01 || Math.abs(y - clientY) > 0.01) arrowMoves.late.push([clientX, clientY, x, y].join(' '));
+      });
+    })()`);
+    for (const [id, screens] of [['opening', 0], ['opening', 3.9], ['how-it-works', 2.1], ['what-we-build', 1.95], ['candlesticks', 1.35], ['pods', 1.36], ['contact', 1.18]]) {
+      await browser.inPage(`scrollTo({ top: document.getElementById('${id}').getBoundingClientRect().top + scrollY + innerHeight * ${screens}, behavior: 'instant' })`);
+      await waitForDrawing(browser, id);
+      await browser.inPage('arrowMoves.count = 0; arrowMoves.late = []');
+      const wrong = [];
+      for (const [across, down] of [[0.02, 0.03], [0.96, 0.05], [0.3, 0.3], [0.5, 0.5], [0.72, 0.62], [0.17, 0.8], [0.5, 0.9], [0.995, 0.99]]) {
+        const [x, y] = [width * across + 0.25, height * down + 0.5];
+        await browser.moveMouse(x, y);
+        const seen = await browser.inPage(READ_ARROW);
+        if (!isAt(seen, x, y)) wrong.push(`${x},${y}: ${JSON.stringify(seen)}`);
+      }
+      const { count, late } = await browser.inPage('arrowMoves');
+      check(`${name}: at ${id} ${screens}, the tip is exactly at the pointer, without delay`, wrong.length === 0 && late.length === 0 && count >= 8, `${count} moves | ${[...late, ...wrong].join(' | ')}`);
+    }
+    check(`${name}: no errors and no sideways scrolling`, browser.problems.length === 0 && await browser.inPage('document.documentElement.scrollWidth') <= width, browser.problems.join(' | '));
+  }
+
+  // What it reacts to.
+  await browser.setScreen(1440, 860);
+  await browser.visit(home);
+  await browser.moveMouse(60, 600);
+  const atLeft = await readArrow(browser);
+  await browser.moveMouse(1380, 600);
+  const atRight = await readArrow(browser);
+  check('arrow: its depth swings from one side to the other across the screen', atLeft.right > 5 && atRight.right < -5 && atLeft.below > 2 && atRight.below > 2, JSON.stringify([atLeft, atRight]));
+  await browser.pressMouse(1380, 600);
+  const pressed = await readArrow(browser);
+  await browser.releaseMouse(1380, 600);
+  const released = await readArrow(browser);
+  check('arrow: pressing pushes it flat, and letting go brings it back', Math.hypot(pressed.right, pressed.below) < 2.5 && Math.abs(released.right - atRight.right) < 0.1, JSON.stringify([pressed, released]));
+  const deepAt = async (name, selector, index, hasRim) => {
+    const [x, y] = await middleOf(browser, selector, index);
+    await browser.moveMouse(x, y);
+    const seen = await readArrow(browser);
+    check(`arrow: deeper over ${name}, ${hasRim ? 'with' : 'without'} a pale rim`, isAt(seen, x, y) && Math.hypot(seen.right, seen.below) > 15.9 && seen.hasRim === hasRim, JSON.stringify(seen));
+    await browser.takePicture(`arrow-${name.replaceAll(' ', '-')}`);
+  };
+  await deepAt('the filled button', '#opening .button', 0, true);
+  await deepAt('the outlined button, which fills when pointed at', '#opening .button', 1, true);
+  await deepAt('the menu link', 'header nav a', 0, false);
+  await browser.inPage(`scrollTo({ top: document.getElementById('how-it-works').getBoundingClientRect().top + scrollY + innerHeight, behavior: 'instant' })`);
+  await waitForDrawing(browser, 'how-it-works');
+  await deepAt('a step button', '#how-it-works button', 3, false);
+  for (const [screens, expected] of [[0.9, 'card,,'], ['end', 'card,card,card']]) {
+    await scrollBuild(browser, screens);
+    const marked = await browser.inPage(`[...document.querySelectorAll('#what-we-build .card')].map((card) => card.dataset.cursor).join()`);
+    check(`arrow: at "What we build" ${screens}, only finished cards have a middle of their own`, marked === expected, marked);
+  }
+  for (const card of [0, 1, 2]) {
+    const [x, y] = await middleOf(browser, '#what-we-build .card', card);
+    await browser.moveMouse(x, y);
+    const seen = await readArrow(browser);
+    await browser.moveMouse(x - 120, y);
+    const aside = await readArrow(browser);
+    check(`arrow: straight over the middle of card ${card + 1}, and turned beside it`, Math.abs(seen.right) < 0.1 && aside.right > 3, JSON.stringify([seen, aside]));
+  }
+  const layer = await browser.inPage(`(() => { const layer = document.querySelector('.drawn-arrow'); return { hidden: layer.getAttribute('aria-hidden'), catches: getComputedStyle(layer).pointerEvents }; })()`);
+  check('arrow: screen readers skip it and it never catches a click', layer.hidden === 'true' && layer.catches === 'none', JSON.stringify(layer));
+  await browser.send('Emulation.setEmulatedMedia', { media: 'print' });
+  check('arrow: it is not printed', await browser.inPage(`getComputedStyle(document.querySelector('.drawn-arrow')).display`) === 'none');
+  await browser.send('Emulation.setEmulatedMedia', { media: '' });
+  check('arrow: no errors', browser.problems.length === 0, browser.problems.join(' | '));
+};
+
+/** The arrow never sticks or disappears, and gives way to the normal pointer where it should. */
+const checkCursorChanges = async (browser, home) => {
+  await browser.visit(home);
+  /** The normal pointer shows now, and the arrow is back at the next movement. */
+  const checkGivesWay = async (when) => {
+    const seen = await browser.inPage(READ_ARROW);
+    check(`arrow: the normal pointer shows ${when}`, seen.pointer === 'normal', JSON.stringify(seen));
+    await browser.moveMouse(700, 640);
+    const back = await browser.inPage(READ_ARROW);
+    check(`arrow: it is back after the normal pointer showed ${when}`, isAt(back, 700, 640), JSON.stringify(back));
+  };
+  await browser.moveMouse(700, 640);
+  await browser.moveMouse(-20, 400);
+  await checkGivesWay('outside the window');
+  await browser.pressMouse(700, 640);
+  await browser.moveMouse(-20, 640, 'left');
+  await checkGivesWay('outside the window with the button held down');
+  await browser.releaseMouse(700, 640);
+  await browser.inPage('getSelection().removeAllRanges()');
+  await browser.pressMouse(700, 640, 'right');
+  await browser.releaseMouse(700, 640, 'right');
+  await checkGivesWay('behind the right-click menu');
+  await browser.inPage(`window.dispatchEvent(new Event('blur'))`);
+  await checkGivesWay('when another window is in front');
+  await browser.inPage(`document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', clientX: 300, clientY: 300 }))`);
+  await checkGivesWay('after a touch');
+
+  const [linkX, linkY] = await middleOf(browser, 'header nav a');
+  await browser.moveMouse(linkX, linkY);
+  await browser.pressMouse(linkX, linkY);
+  for (const step of [30, 60, 90]) await browser.moveMouse(linkX - step, linkY + step, 'left');
+  const dragged = await browser.inPage(READ_ARROW);
+  await browser.releaseMouse(linkX - 90, linkY + 90);
+  check('arrow: the normal pointer shows while a link is dragged', dragged.pointer === 'normal', JSON.stringify(dragged));
+  await checkGivesWay('after a link was dragged');
+
+  const [titleX, titleY] = await browser.inPage(`(() => { const { left, top } = document.querySelector('#opening h1').getBoundingClientRect(); return [left + 20, top + 40]; })()`);
+  await browser.moveMouse(titleX, titleY);
+  const overWords = await browser.inPage(READ_ARROW);
+  await browser.pressMouse(titleX, titleY);
+  for (const step of [150, 300]) await browser.moveMouse(titleX + step, titleY, 'left');
+  const selecting = await browser.inPage(READ_ARROW);
+  const selected = await browser.inPage('getSelection().toString().length');
+  await browser.releaseMouse(titleX + 300, titleY);
+  const selectedAfter = await browser.inPage(READ_ARROW);
+  check('arrow: the normal pointer shows while text is selected, and the arrow right after', overWords.pointer === 'arrow' && selected > 3 && selecting.pointer === 'normal' && isAt(selectedAfter, titleX + 300, titleY), JSON.stringify([overWords, selected, selecting, selectedAfter]));
+
+  await browser.inPage(`document.body.insertAdjacentHTML('beforeend', '<div class="test-fields" style="position: fixed; z-index: 99; left: 100px; top: 300px; display: grid; width: 200px"><input style="height: 40px"><textarea style="height: 40px"></textarea><select style="height: 40px"></select><div contenteditable style="height: 40px"><b>Words</b></div></div>')`);
+  for (const [index, field] of ['a text field', 'a large text field', 'a list to choose from', 'text that can be edited'].entries()) {
+    await browser.moveMouse(110, 310 + index * 40);
+    await checkGivesWay(`over ${field}`);
+  }
+  await browser.inPage(`document.querySelector('.test-fields').remove()`);
+
+  // The page changes while the mouse stays where it is.
+  await scrollClosing(browser, 'contact', CLOSING.contact.restsAt);
+  const [x, y] = await middleOf(browser, '#contact .button');
+  await browser.inPage(`scrollTo({ top: document.getElementById('candlesticks').getBoundingClientRect().top + scrollY, behavior: 'instant' })`);
+  await waitForDrawing(browser, 'candlesticks');
+  await browser.moveMouse(x, y);
+  const beforeScroll = await readArrow(browser);
+  await scrollClosing(browser, 'contact', CLOSING.contact.restsAt);
+  const afterScroll = await readArrow(browser);
+  check('arrow: while the page scrolls under a still mouse, it stays in place and notices the button', isAt(beforeScroll, x, y) && isAt(afterScroll, x, y) && !beforeScroll.hasRim && afterScroll.hasRim, JSON.stringify([beforeScroll, afterScroll]));
+  await browser.moveMouse(1200, 640);
+  await browser.setScreen(1300, 800);
+  const smaller = await readArrow(browser);
+  check('arrow: a new window size leaves it at the pointer', isAt(smaller, 1200, 640), JSON.stringify(smaller));
+  await browser.setScreen(1024, 700);
+  await sleep(100);
+  await checkGivesWay('when the window has become smaller than where the mouse was');
+  await browser.setScreen(1440, 860);
+  await browser.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 });
+  await browser.moveMouse(400, 300);
+  const zoomed = await browser.inPage(`({ ...${READ_ARROW}, size: new DOMMatrix(getComputedStyle(document.querySelector('.drawn-arrow svg')).transform).a * visualViewport.scale, zoom: visualViewport.scale })`);
+  check('arrow: zooming in with two fingers does not enlarge it', zoomed.zoom === 2 && isAt(zoomed, 400, 300) && Math.abs(zoomed.size - 1) < 0.01, JSON.stringify(zoomed));
+  await browser.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
+
+  // The visitor's settings, switched while the page is open. The mouse does not move.
+  await browser.visit(home);
+  await browser.moveMouse(700, 640);
+  for (const [setting, feature, on, off] of [['reduced motion', 'prefers-reduced-motion', 'reduce', 'no-preference'], ['high contrast', 'forced-colors', 'active', 'none']]) {
+    const pointers = [];
+    for (const value of [on, off]) {
+      await browser.send('Emulation.setEmulatedMedia', { features: [{ name: feature, value }] });
+      await sleep(100);
+      pointers.push((await browser.inPage(READ_ARROW)).pointer);
+    }
+    check(`arrow: ${setting} turns it off and on again at once`, pointers.join() === 'normal,arrow', pointers.join());
+    await browser.send('Emulation.setEmulatedMedia', { features: [{ name: feature, value: on }] });
+    await browser.visit(home);
+    await browser.moveMouse(700, 640);
+    const fromStart = await browser.inPage(READ_ARROW);
+    check(`arrow: off from the start with ${setting}`, fromStart.pointer === 'normal', JSON.stringify(fromStart));
+    await browser.send('Emulation.setEmulatedMedia', { features: [{ name: feature, value: off }] });
+  }
+  check('arrow changes: no errors', browser.problems.length === 0, browser.problems.join(' | '));
+
+  await browser.setScreen(390, 844);
+  await browser.visit(home);
+  await browser.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 600 }] });
+  await browser.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  // Some touch screens report a mouse too. The device has none, so the arrow stays off.
+  await browser.inPage(`document.body.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: 200, clientY: 600 }))`);
+  await sleep(100);
+  const onTouch = await browser.inPage(READ_ARROW);
+  check('arrow: off on a touch screen', onTouch.pointer === 'normal', JSON.stringify(onTouch));
+
+  // An error, or a missing file, must never take the pointer away.
+  await browser.setScreen(1440, 860);
+  await browser.visit(home);
+  await browser.moveMouse(700, 640);
+  await browser.inPage(`document.querySelector('.drawn-arrow svg').children[1].setAttribute = () => { throw new Error('made to fail by the check'); }`);
+  await browser.moveMouse(200, 640);
+  await browser.moveMouse(300, 640);
+  const failed = await browser.inPage(READ_ARROW);
+  check('arrow: after an error the normal pointer shows, and the error is reported once', failed.pointer === 'normal' && browser.problems.length === 1 && browser.problems[0].includes('made to fail by the check'), `${JSON.stringify(failed)} ${browser.problems.join(' | ')}`);
+  await browser.send('Network.setBlockedURLs', { urls: ['*/shared/cursor.js'] });
+  await browser.visit(home);
+  await browser.moveMouse(700, 640);
+  check('arrow: without its script the normal pointer shows', await browser.inPage(`!document.querySelector('.drawn-arrow') && getComputedStyle(document.body).cursor === 'auto'`));
 };
 
 const checkReducedOpening = async (browser, home) => {
@@ -1570,16 +1815,23 @@ const checkFrameTime = async (browser, home) => {
         const start = section.getBoundingClientRect().top + scrollY - before, length = document.getElementById('${lastId}').getBoundingClientRect().bottom - section.getBoundingClientRect().top - innerHeight + before;
         scrollTo({ top: start, behavior: 'instant' });
         Parallax.frameTimes.length = 0;
+        window.mouseTimes = [];
         const started = performance.now();
         const scroll = () => {
           const share = Math.min(1, (performance.now() - started) / ${milliseconds});
           scrollTo({ top: start + length * share, behavior: 'instant' });
+          // The mouse moves too, all over the screen, because the arrow follows it in between the frames.
+          const x = innerWidth * (0.5 + 0.45 * Math.sin(share * 40)), y = innerHeight * (0.5 + 0.45 * Math.cos(share * 31));
+          const under = document.elementFromPoint(x, y);
+          const moved = performance.now();
+          under.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: x, clientY: y }));
+          mouseTimes.push(performance.now() - moved);
           if (share < 1) requestAnimationFrame(scroll); else done();
         };
         scroll();
       })`);
-      const times = await browser.inPage('[...Parallax.frameTimes].sort((a, b) => a - b)');
-      const slowest = times[Math.floor(times.length * 0.95)];   // all but the slowest 1 in 20
+      const [times, mouseTimes] = await browser.inPage('[Parallax.frameTimes, mouseTimes].map((list) => [...list].sort((a, b) => a - b))');
+      const slowest = times[Math.floor(times.length * 0.95)] + mouseTimes[Math.floor(mouseTimes.length * 0.95)];   // all but the slowest 1 in 20
       check(`${id} ${width}x${height}: own code under ${MAX_FRAME_MS} ms a frame`, slowest < MAX_FRAME_MS, `${slowest} ms over ${times.length} frames`);
       if (onlyGroup === 'timing') console.log(`${id} ${width}x${height}: ${slowest.toFixed(1)} ms a frame, all but the slowest 1 in 20 of ${times.length}`);
     }
@@ -1595,6 +1847,7 @@ const checkScriptsOff = async (browser, home, contact) => {
   await checkHowWords(browser, 'scripts off', { withPictures: false });
   await checkBuildFinished(browser, 'scripts off', 1440);
   await checkClosingFinished(browser, 'scripts off', { withPictures: false });
+  check('scripts off: the normal pointer shows', await browser.inPage(`getComputedStyle(document.body).cursor`) === 'auto');
   await browser.takePicture('scripts-off');
   await checkOldContactLink(browser, contact, ' with scripts off');
 };
@@ -1622,6 +1875,8 @@ const run = async () => {
     'closing-words-2': (browser) => checkClosingWords(browser, home, CLOSING_WORD_SCREENS.filter((_, index) => index % 2 === 1)),
     'closing-still': (browser) => checkClosingStill(browser, home),
     'closing-changes': (browser) => checkClosingChanges(browser, home),
+    'cursor-changes': (browser) => checkCursorChanges(browser, home),
+    cursor: (browser) => checkCursor(browser, home),
     'build-still': (browser) => checkBuildStill(browser, home),
     'build-changes': (browser) => checkBuildChanges(browser, home),
     'how-labels': (browser) => checkHowLabels(browser, home),
