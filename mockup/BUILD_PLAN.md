@@ -6,10 +6,9 @@
 
 - **What we are building:** a new landing page that explains Parallax as you scroll. A logo breaks into a noisy market signal, the signal becomes a clear line, and that line leads through how we work, what we build and our three pods. It ends with the logo rebuilt beside "Interested? Let's talk."
 - **Why:** the live page is one short screen. It says what Parallax does but does not show it. The new page is written for technology investors.
-- **Where it stands (2026-12-29):** the whole page is built, checked and joined on this branch (phases 0 to 6). The tests on real devices (phase 7) are under way, and the launch is left. The live site has not changed.
+- **Where it stands (2026-12-29):** the whole page is built, checked and tested on a real iPhone and a Mac (phases 0 to 7). Only the launch is left. The live site has not changed.
 - **How we keep the live site safe:** each section gets its own small branch, is tested there, and only then joins this branch. This branch reaches `main` once, at launch.
 - **Not finished:**
-  - Two fixes still need Moulik's own look: the pictures on an iPhone held sideways, and the page keeping up with VoiceOver, the Mac's built-in screen reader. The Contact email link has not been tried on the iPhone.
   - Firefox, real Android phones, Windows and tablets with a mouse are untested. Moulik accepted these as exceptions on 2026-12-29.
   - The mockup folder and the old site's unused files are still on this branch. Phase 8 deletes them.
 - **What you need to decide or do:** see the next section.
@@ -36,10 +35,10 @@
 | 4 | What we build: three cards that draw themselves | Done |
 | 5 | Closing sequence: candlesticks, three pods, logo ending with the NVIDIA badge | Done |
 | 6 | Solid arrow cursor | Done |
-| 7 | Test the whole page on real devices | In progress |
+| 7 | Test the whole page on real devices | Done |
 | 8 | Launch | Planned |
 
-- **Order:** Phase 7 is under way. Phase 8, the launch, comes last.
+- **Order:** only phase 8, the launch, is left.
 - **Review as you go:** each section is shown to Moulik before it joins this branch.
 
 ## Words used here
@@ -202,10 +201,10 @@ A section joins this branch only when all of these are true:
 - **Needs first:** an iPhone, and Moulik's time for the tests by hand.
 - **Depends on:** Phases 2 to 6.
 - **Risks:** older phones may draw the opening slowly and need fewer points. A fault that only Firefox, Android or Windows shows would first be seen by visitors.
-- **Status:** In progress, 2026-12-29.
-  - **Real iPhone (440 pixels wide, Safari):** Moulik scrolled the whole page down and back up three times. It kept about 60 frames a second, with no errors. Some movements still felt choppy or too fast, because each frame moved the picture too far. After the fixes below, Moulik approved the speed. Held sideways, the page showed still pictures instead of animations; that is fixed below and still needs a look on the iPhone.
+- **Status:** Done, 2026-12-29.
+  - **Real iPhone (440 pixels wide, Safari):** Moulik scrolled the whole page down and back up three times. It kept about 60 frames a second, with no errors. Some movements still felt choppy or too fast, because each frame moved the picture too far. After the fixes below, Moulik approved the speed. Held sideways, the page showed still pictures instead of animations; that is fixed below, and Moulik confirmed it on the iPhone. The Contact email link works there too.
   - **Safari on a Mac, by hand:** Moulik scrolled the page and found that the market picture stopped and that steps 3 to 5 of "How it works" went too fast. After the fixes, Moulik approved the speed. Pointing at and clicking the buttons with a real mouse works.
-  - **VoiceOver on a Mac, by hand:** everything is read, but the page fell behind the voice as Moulik went on. That is fixed below and still needs another listen.
+  - **VoiceOver on a Mac, by hand:** everything is read, but the page fell behind the voice as Moulik went on. That is fixed below, and Moulik confirmed it by listening again.
   - **Chrome and Safari on a Mac, automatic:** every word shows while scrolling down and up, the five links land in the right place, and both keep 60 frames a second. Safari was also tested with the page opened as a file. These Safari runs were made before the fixes below. All 1,259 checks pass in Chrome with the fixes; run them with `node checks/check-page.mjs`.
   - **Simulated only:** Safari in an iPhone 17 simulator, and Chrome at two Android screen sizes with the processor slowed 4 and 6 times. Both pass. Neither counts as a real phone.
   - **Slow connection:** on slow 3G the first words show after about 1.5 seconds, and the whole page is about 207 KB. Contact pressed before the page has finished loading still leads to the contact section. If a script or the fonts do not arrive, the words can still be read.
@@ -221,7 +220,6 @@ A section joins this branch only when all of these are true:
   - **Fixed after Codex's review:** a tap on the market moves the clear window again, and after a very fast flick the drawings no longer run past the page and come back. Both faults came from this phase's own changes.
   - **Longer page:** the page is now 27.5 screens long on a laptop (21.8 before this phase) and 25 on a phone (19.1).
   - **Known limit:** on phones, a screen reader can read a card in "What we build" a moment before its drawing is finished and its words show.
-  - **Not finished:** Moulik's second look at the iPhone held sideways and at VoiceOver, and the Contact email link on the iPhone.
   - **Exceptions accepted by Moulik, 2026-12-29:** Firefox, a real Android phone, Windows, and a tablet with a mouse are untested.
 
 ### 8. Launch
@@ -237,7 +235,7 @@ A section joins this branch only when all of these are true:
 
 ## History
 
-- **2026-12-29, fourth version:** phase 6 is done and phase 7 has started. Moulik left Firefox, real Android phones, Windows and tablets with a mouse out of phase 7. Moulik's own tests on an iPhone and a Mac led to slower drawings, a longer page, moving pictures on a phone held sideways, and a page that keeps up with a screen reader.
+- **2026-12-29, fourth version:** phases 6 and 7 are done. Moulik left Firefox, real Android phones, Windows and tablets with a mouse out of phase 7. Moulik's own tests on an iPhone and a Mac led to slower drawings, a longer page, moving pictures on a phone held sideways, and a page that keeps up with a screen reader.
 - **2026-12-28, third version:** phases 1 to 5 are done, so the summary, the decisions and phases 7 and 8 now describe the built page instead of the mockup. Two fixes outside the phases also joined: resizing the window keeps the reader's place in "How it works" (14187f0), and the fonts are kept in the site so a slow Google Fonts cannot freeze the page (763a900).
 - **2026-12-28, second version:** three changes from Moulik. The NVIDIA badge moved from its own strip to the contact section. Frontier's picture became a moving robotic arm, because the old bars looked too much like Value macro's. The opening was retimed because it felt choppy: some stages finished in two or three clicks of a mouse wheel. The largest step in one frame fell from 10.1% to 3.4%.
 - **2026-12-28:** first version. The approved drawings are kept and moved over, not rewritten, because their timing was already corrected several times. The frame around them is rebuilt.
