@@ -726,6 +726,22 @@ const checkHowButtons = async (browser, home) => {
   await sleep(300);
   const taller = await settle();
   check('how it works: a taller window keeps the reader at the same step', taller.pinnedTop === 0 && taller.headings.join() === HOW_STEPS[4].heading, summary(taller));
+  // Only someone who has the section at the middle of the screen is reading it. Others are not pulled into it.
+  for (const [place, isReading] of [[0.6, false], [0.4, true]]) {
+    await browser.setScreen(390, 844);
+    await browser.visit(home);
+    await browser.inPage(`(() => {
+      window.pulls = 0;
+      const original = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (...args) { if (this.closest('#how-it-works')) window.pulls += 1; return original.apply(this, args); };
+      scrollTo({ top: document.getElementById('how-it-works').getBoundingClientRect().top + scrollY - innerHeight * ${place}, behavior: 'instant' });
+    })()`);
+    await waitForDrawing(browser, 'how-it-works');
+    await browser.setScreen(390, 600);
+    await sleep(300);
+    const seen = await browser.inPage(`({ pulls: window.pulls, isStill: document.getElementById('how-it-works').classList.contains('is-still') })`);
+    check(`how it works: a shorter window ${isReading ? 'keeps' : 'does not pull in'} someone with the section ${isReading ? 'above' : 'below'} the middle`, seen.isStill && seen.pulls === (isReading ? 1 : 0), JSON.stringify(seen));
+  }
   check('how it works buttons: no errors', browser.problems.length === 0, browser.problems.join(' | '));
 };
 

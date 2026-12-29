@@ -1372,7 +1372,8 @@
     measureAgain();
   };
   /* Whether the section is at the middle of the screen. The browser reports this after it has laid the page
-     out again, so during a resize it still says where the visitor was before the opening above changed its height. */
+     out again, so during a resize it still says where the visitor was before the opening above changed its height.
+     Browsers take the 50% of the screen's height here, although the standard says width; how-buttons checks it. */
   let isReading = false;
   new IntersectionObserver((entries) => { isReading = entries.at(-1).isIntersecting; }, { rootMargin: '-50% 0px' }).observe(section);
   /** Pick the version that suits the screen and the visitor. Runs again when either changes. */
