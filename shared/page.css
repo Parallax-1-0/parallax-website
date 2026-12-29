@@ -96,6 +96,8 @@ main:focus { outline: none; }   /* "Skip to content" lands here; it is not a con
 .button-outline:hover { box-shadow: inset 0 0 0 1px var(--text); }
 .theme-light .button { background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end)); color: #fff; }
 .theme-light .button:hover { filter: brightness(.9); }
+/* High Contrast: Windows removes the fill, so an edge keeps the button's shape visible. */
+@media (forced-colors: active) { .button { border: 1px solid ButtonText; } }
 
 /* ---------- Skip to content ---------- */
 .skip-link {

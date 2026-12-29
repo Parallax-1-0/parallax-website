@@ -13,14 +13,18 @@
   'use strict';
 
   /* ---- Small number helpers ---- */
+  /** @param {number} value @param {number} [min] @param {number} [max] @returns {number} */
   const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+  /** @param {number} from @param {number} to @param {number} share 0 to 1 @returns {number} */
   const mix = (from, to, share) => from + (to - from) * share;
-  /** 0 before `start`, 1 after `end`, and a soft curve between them. */
+  /** 0 before `start`, 1 after `end`, and a soft curve between them.
+      @param {number} start @param {number} end @param {number} value @returns {number} */
   const smoothStep = (start, end, value) => {
     const share = clamp((value - start) / (end - start));
     return share * share * (3 - 2 * share);
   };
-  /** Repeatable random numbers, so made-up data looks the same on every visit. */
+  /** Repeatable random numbers, so made-up data looks the same on every visit.
+      @param {number} seed @returns {() => number} each call gives the next number, 0 to 1 */
   const seededRandom = (seed) => () => {
     seed = seed + 0x6D2B79F5 | 0;
     let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
@@ -33,6 +37,7 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const touchOnly = window.matchMedia('(pointer: coarse)');
   const SMALL_SCREEN = 860;
+  /** @returns {boolean} */
   const isSmallScreen = () => window.innerWidth <= SMALL_SCREEN;
 
   /* ---- Pointer ----
@@ -109,22 +114,27 @@
   const redraw = () => { needsDrawing = true; };
 
   /**
-   * Run `draw` on every frame while `element` is on screen.
-   *
-   * `draw` receives:
-   *   seconds       time since the element was first on screen
-   *   deltaSeconds  time since the last frame
-   *   progress      0 to 1. For an element taller than the screen: 0 when its top meets
-   *                 the top of the screen, 1 when its bottom meets the bottom. For a
-   *                 shorter one: 0 as it enters from below, 1 as it leaves at the top.
-   *   scrollLag     how many pixels the drawing trails the page, already in `progress`
-   *   width, height, pixelRatio   of the screen
-   *   still         true with reduced motion: draw the finished picture
-   *   ease(speed)   the share of the way to move toward a target this frame. It gives the
-   *                 same motion at any frame rate
-   *
-   * If `draw` throws an error, it is reported and only that drawing stops.
-   * Returns a function that stops the drawing.
+   * What a drawing is told on every frame.
+   * @typedef {object} Frame
+   * @property {number} seconds       time since the element was first on screen
+   * @property {number} deltaSeconds  time since the last frame
+   * @property {number} progress      0 to 1. For an element taller than the screen: 0 when its
+   *   top meets the top of the screen, 1 when its bottom meets the bottom. For a shorter
+   *   one: 0 as it enters from below, 1 as it leaves at the top
+   * @property {number} scrollLag     pixels the drawing trails the page, already in `progress`
+   * @property {number} width         of the screen, in pixels
+   * @property {number} height        of the screen, in pixels
+   * @property {number} pixelRatio    of the screen, at most 2
+   * @property {boolean} still        true with reduced motion: draw the finished picture
+   * @property {(speed: number) => number} ease  the share of the way to move toward a target
+   *   this frame, which gives the same motion at any frame rate
+   */
+  /**
+   * Run `draw` on every frame while `element` is on screen. If `draw` throws an error, it is
+   * reported and only that drawing stops.
+   * @param {Element} element
+   * @param {(frame: Frame) => void} draw
+   * @returns {() => void} stops the drawing
    */
   const onFrame = (element, draw) => {
     const drawing = { element, draw, firstSeen: null };
@@ -184,7 +194,9 @@
   if (document.fonts) document.fonts.ready.then(redraw);   // text drawn before its font arrived needs redrawing
 
   /* ---- Canvas and logo ---- */
-  /** Match a canvas to its size on the page. Returns true when the size changed. */
+  /** Match a canvas to its size on the page.
+      @param {HTMLCanvasElement} canvas @param {number} pixelRatio
+      @returns {boolean} true when the size changed, which also clears the canvas */
   const fitCanvas = (canvas, pixelRatio) => {
     const width = Math.round(canvas.clientWidth * pixelRatio);
     const height = Math.round(canvas.clientHeight * pixelRatio);

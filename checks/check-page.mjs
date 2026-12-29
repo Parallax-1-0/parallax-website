@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, extname, join, normalize, resolve } from 'node:path';
+import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -39,13 +39,14 @@ const check = (name, passed, detail = '') => {
 
 /* ---- A small web server, so addresses behave as they do on the live site ---- */
 const server = createServer(async (request, response) => {
-  const path = normalize(decodeURIComponent(new URL(request.url, 'http://localhost').pathname));
-  const file = join(SITE, path === '/' ? 'index.html' : path);
   try {
+    const path = normalize(decodeURIComponent(new URL(request.url, 'http://localhost').pathname));
+    const file = join(SITE, path === '/' ? 'index.html' : path);
+    if (!file.startsWith(SITE + sep)) throw new Error(`outside the site: ${path}`);
     const body = await readFile(file);
     response.writeHead(200, { 'content-type': FILE_TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
     response.end(body);
-  } catch {
+  } catch {   // a missing file; the page's error list names it
     response.writeHead(404).end();
   }
 });
@@ -294,6 +295,26 @@ const checkDrawingLoop = async (browser, home) => {
   check('a failing drawing is reported once and does not stop the others', browser.problems.length === 1 && browser.problems[0].includes('A drawing stopped'), browser.problems.join(' | '));
 };
 
+/** One click of a mouse wheel must reach the drawings as a glide, not a jump, and never overshoot. */
+const checkGlide = async (browser, home) => {
+  await browser.visit(home);
+  const { travel, target } = await browser.inPage(`(async () => {
+    const travel = [];
+    const opening = document.getElementById('opening');
+    opening.style.height = '300vh';
+    Parallax.onFrame(opening, (frame) => travel.push(scrollY - frame.scrollLag));
+    await new Promise((done) => setTimeout(done, 200));
+    travel.length = 0;
+    scrollBy({ top: 100, behavior: 'instant' });
+    await new Promise((done) => setTimeout(done, 1500));
+    return { travel, target: scrollY };
+  })()`);
+  const steps = travel.slice(1).map((position, index) => position - travel[index]);
+  const largest = Math.max(travel[0], ...steps);
+  check('a wheel click glides', largest > 0 && largest < target * 0.5, `largest step ${largest} of ${target}`);
+  check('the glide never overshoots and arrives', steps.every((step) => step >= 0) && travel.at(-1) === target, `ended at ${travel.at(-1)} of ${target}`);
+};
+
 const checkStillDrawing = async (browser, home) => {
   await browser.visit(home);
   const drawn = await browser.inPage(`(async () => {
@@ -359,6 +380,7 @@ const run = async () => {
     async (browser) => {
       await checkHeaderTrack(browser, home);
       await checkDrawingLoop(browser, home);
+      await checkGlide(browser, home);
       await checkScriptsOff(browser, home, contact);
     },
   ];
