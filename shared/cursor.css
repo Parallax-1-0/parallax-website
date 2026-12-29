@@ -1,0 +1,7 @@
+/* The solid arrow: the pointer drawn by shared/cursor.js. Without that script nothing here applies, and the
+   visitor keeps the normal pointer. The script adds has-drawn-arrow to <html> only while the arrow shows. */
+.drawn-arrow { position: fixed; z-index: 1000; inset: 0; contain: strict; visibility: hidden; pointer-events: none; }
+.drawn-arrow svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; transform-origin: 0 0; will-change: transform; stroke-linejoin: round; stroke-linecap: round; }
+.has-drawn-arrow .drawn-arrow { visibility: visible; }
+.has-drawn-arrow, .has-drawn-arrow * { cursor: none !important; }
+@media print { .drawn-arrow { display: none; } }

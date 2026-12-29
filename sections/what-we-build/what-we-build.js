@@ -966,6 +966,7 @@
     const { classList } = card.item;
     for (const name of ['waiting', 'drawing', 'finished']) classList.toggle(`is-${name}`, name === state);
     classList.remove('is-settled');
+    card.item.dataset.cursor = state === 'finished' ? 'card' : '';   // for shared/cursor.js
     if (state === 'finished') {
       void card.item.offsetWidth;   // so the card takes its finished colors at once, and only pointing at it is softened
       classList.add('is-settled');
