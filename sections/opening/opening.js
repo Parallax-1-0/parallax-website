@@ -43,6 +43,8 @@
   const SHORTEST_PINNED = 560;   // pixels; a shorter screen has no room to pin the words and the drawing
   const WIDE_FROM = 900;         // wider than this, words and logo stand side by side; matches opening.css
   const PHONE_UP_TO = 600;       // matches opening.css
+  // On these screens the violet statement's logo stands above its words, not beside them; matches opening.css.
+  const logoAboveStatement = window.matchMedia(`(max-width: ${WIDE_FROM}px) and (orientation: portrait)`);
   const REDUCED_SCREENS = 1.6;   // height of the first screen with reduced motion; matches opening.css
   const POINTS = Parallax.isSmallScreen() ? 14000 : 21000;
   const RESTORE_WAIT_MS = 2000;  // how long to wait for lost WebGL before showing the still picture
@@ -394,10 +396,11 @@ void main() {
 
     // The logo in the violet statement
     const statementTop = statementText.offsetTop;
-    const endHeight = isWide ? .64 * height : Math.min(.4 * height, statementTop - HEADER_HEIGHT - 56);
-    const logoEnd = isWide
-      ? [width * .74, .52 * height, endHeight]
-      : [width * .5, HEADER_HEIGHT + (statementTop - HEADER_HEIGHT) / 2 + 4, endHeight];
+    const isAbove = logoAboveStatement.matches;
+    const endHeight = isAbove ? Math.min(.4 * height, statementTop - HEADER_HEIGHT - 56) : .64 * height;
+    const logoEnd = isAbove
+      ? [width * .5, HEADER_HEIGHT + (statementTop - HEADER_HEIGHT) / 2 + 4, endHeight]
+      : [width * .74, .52 * height, endHeight];
 
     layout = {
       isWide,

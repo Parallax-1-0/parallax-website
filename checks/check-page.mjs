@@ -3,7 +3,8 @@
 //   node checks/check-page.mjs                    run every check
 //   node checks/check-page.mjs --pictures FOLDER  also save a picture of each section at each size
 //   node checks/check-page.mjs --only NAME        run one group: sizes, reduced-motion, links, loop,
-//                                                 opening-fallbacks, opening-1440x860 (or another size) or timing
+//                                                 violet-statement, opening-fallbacks, opening-1440x860
+//                                                 (or another size) or timing
 //
 // It ends with "All checks passed", or lists what failed and returns an error code.
 import { spawn } from 'node:child_process';
@@ -20,6 +21,7 @@ const SECTIONS = ['opening', 'how-it-works', 'what-we-build', 'candlesticks', 'p
 const MENU = ['contact'];          // the sections the header links to, in order
 const OPENING_LINKS = ['contact', 'how-it-works'];   // the two buttons under the headline
 const SHORT_SCREENS = [[844, 390], [375, 553]];   // a phone on its side and a small iPhone: too short to pin the opening
+const SIDEWAYS_SCREENS = [[900, 560], [610, 600]];   // narrow, but wider than tall, and just tall enough to pin the opening
 const SIZES = [[1440, 860], [1920, 1080], [1024, 700], [390, 844]];
 const PHONE_WIDTH = 700;          // narrower than this is treated as a touch phone
 const TIMED_SCROLL_MS = 2500;     // how long the timing check takes to scroll through the opening
@@ -447,6 +449,32 @@ const checkShortScreens = async (browser, home) => {
   }
 };
 
+/** The violet statement's logo must stand clear of its words and the header at the end of the story. */
+const checkStatementLogo = async (browser, home) => {
+  for (const [width, height] of [...SIZES, ...SIDEWAYS_SCREENS]) {
+    const name = `violet statement ${width}x${height}`;
+    await browser.setScreen(width, height);
+    await browser.visit(home);
+    const { length } = width > NARROW_WIDTH ? OPENING_WIDE : OPENING_NARROW;
+    const end = await scrollOpening(browser, length);
+    const seen = await browser.inPage(`(() => {
+      const box = (item) => { const { left, right, top, bottom } = item.getBoundingClientRect(); return { left, right, top, bottom }; };
+      const textBox = (item) => { const range = document.createRange(); range.selectNodeContents(item); return box(range); };   // the letters, not the empty space beside them
+      const logo = box(document.querySelector('#opening .statement-logo'));
+      const words = [...document.querySelectorAll('#opening h2 span, #opening .statement p')].map(textBox);
+      return {
+        logo,
+        overWords: words.filter((word) => logo.left < word.right && logo.right > word.left && logo.top < word.bottom && logo.bottom > word.top).length,
+        headerFoot: document.querySelector('header').getBoundingClientRect().bottom,
+      };
+    })()`);
+    const { logo, overWords, headerFoot } = seen;
+    check(`${name}: the opening is pinned and ends on it`, end.statementTop === 0 && end.wordsHidden && end.headerTop === 0, JSON.stringify(end));
+    check(`${name}: its logo is clear of the words and the header, and on the screen`, logo.bottom - logo.top > 100 && overWords === 0 && logo.top >= headerFoot && logo.bottom <= height && logo.left >= 0 && logo.right <= width, JSON.stringify(seen));
+    check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
+  }
+};
+
 const checkReducedOpening = async (browser, home) => {
   for (const [width, height] of SIZES) {
     const name = `reduced motion ${width}x${height}`;
@@ -592,6 +620,7 @@ const run = async () => {
       await checkGlide(browser, home);
       await checkScriptsOff(browser, home, contact);
     },
+    'violet-statement': (browser) => checkStatementLogo(browser, home),
     'opening-fallbacks': async (browser) => {
       await checkHiddenButtons(browser, home);
       await checkNoWebGL(browser, home);
