@@ -1,0 +1,5 @@
+/* Contact: this section's own styles. Phase 5 fills this file. Start every rule with #contact. */
+
+/* The menu and the old contact page land on #contact. If phase 5 overlaps this section
+   with the pods, move the landing point with scroll-margin-top (a negative value lands
+   further down) and keep the id where it is. */
