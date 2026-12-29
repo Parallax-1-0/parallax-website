@@ -331,7 +331,8 @@ void main() {
   chooseMode();
   reducedMotion.addEventListener('change', chooseMode);
   window.addEventListener('resize', chooseMode);
-  if (document.fonts) document.fonts.ready.then(measureAgain);
+  // Measure again as each font arrives. On a slow connection the headline's own font can come seconds before the others.
+  document.fonts?.forEach((font) => font.loaded.then(measureAgain, () => {}));
 
   /* A browser can take WebGL away, for example from a tab in the background on an iPhone.
      It usually gives it back, so wait a moment before settling for the still picture. */

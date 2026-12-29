@@ -135,7 +135,7 @@ const openBrowser = async () => {
   const waiting = new Map();
   let lastId = 0;
   let loaded = () => {};
-  const browser = { problems: [], requests: [] };   // errors the page reported and addresses it asked for, since the last visit
+  const browser = { problems: [], requests: [], heldRequests: [] };   // errors the page reported and addresses it asked for, since the last visit, and requests held back by a check
 
   const send = (method, params = {}) => new Promise((done, failed) => {
     lastId += 1;
@@ -154,6 +154,8 @@ const openBrowser = async () => {
       browser.requests.push(params.request.url);
     } else if (method === 'Page.loadEventFired') {
       loaded();
+    } else if (method === 'Fetch.requestPaused') {
+      browser.heldRequests.push({ id: params.requestId, address: params.request.url });
     } else if (method === 'Runtime.exceptionThrown') {
       browser.problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
     } else if (method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(params.type)) {
@@ -1852,6 +1854,46 @@ const checkScriptsOff = async (browser, home, contact) => {
   await checkOldContactLink(browser, contact, ' with scripts off');
 };
 
+/** On a slow connection the headline's font can arrive long before the other two. The headline must fit the page meanwhile. */
+const checkSlowFonts = async (browser, home) => {
+  const headline = () => browser.inPage(`(() => {
+    const { left, right } = document.querySelector('#opening .headline').getBoundingClientRect();
+    return { left: Math.round(left), right: Math.round(right), screen: innerWidth };
+  })()`);
+  const fits = ({ left, right, screen }) => left >= 0 && right <= screen;
+  const isLoaded = (family) => browser.inPage(`[...(document.fonts ?? [])].some((font) => font.family.replaceAll('"', '') === '${family}' && font.status === 'loaded')`);
+  const waitFor = async (condition) => {
+    for (let tries = 0; tries < 100 && !await condition(); tries += 1) await sleep(50);
+  };
+  await browser.setScreen(1440, 860);
+  await browser.inPage(`location.replace('about:blank')`);
+  await sleep(SETTLE_MS);
+  browser.heldRequests = [];
+  await browser.send('Fetch.enable', { patterns: [{ urlPattern: '*/geist.woff2' }, { urlPattern: '*/inter.woff2' }] });
+  const isHeld = (file) => browser.heldRequests.some(({ address }) => address.endsWith(file));
+  /** Chrome can ask for a held file twice, so keep letting it through until the font is there. */
+  const letThrough = (file, family) => waitFor(async () => {
+    const ready = browser.heldRequests.filter(({ address }) => address.endsWith(file));
+    browser.heldRequests = browser.heldRequests.filter((request) => !ready.includes(request));
+    for (const { id } of ready) await browser.send('Fetch.continueRequest', { requestId: id });
+    return isLoaded(family);
+  });
+  await browser.send('Page.navigate', { url: home });
+  await waitFor(() => isHeld('/geist.woff2') && isHeld('/inter.woff2'));
+  await waitFor(() => browser.inPage(`Boolean(document.querySelector('#opening-title')?.style.fontSize)`));   // the page has measured without them
+  await sleep(SETTLE_MS);
+  await letThrough('/geist.woff2', 'Geist');
+  await sleep(SETTLE_MS);
+  const early = await headline();
+  check('slow fonts: the text font is still on its way', await isLoaded('Geist') && isHeld('/inter.woff2') && !await isLoaded('Inter'));
+  check('slow fonts: the headline fits as soon as its own font is there', fits(early), JSON.stringify(early));
+  await letThrough('/inter.woff2', 'Inter');
+  await browser.send('Fetch.disable');
+  await sleep(SETTLE_MS);
+  const late = await headline();
+  check('slow fonts: the headline still fits with all fonts', fits(late), JSON.stringify(late));
+};
+
 const checkSizes = async (browser, home, mode) => {
   for (const [width, height] of SIZES) await checkLayout(browser, home, width, height, mode);
 };
@@ -1907,6 +1949,7 @@ const run = async () => {
       await checkNoWebGL(browser, home);
       await checkShortScreens(browser, home);
       await checkLostWebGL(browser, home);
+      await checkSlowFonts(browser, home);
     },
   };
   const names = [...Object.keys(groups), 'timing'];
