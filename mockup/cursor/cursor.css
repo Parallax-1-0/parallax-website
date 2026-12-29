@@ -1,9 +1,0 @@
-/* Solid arrow: the drawn cursor. Everything here is inert until a cursor is started. */
-#pxc{position:fixed;inset:0;pointer-events:none;z-index:2147483000;contain:strict;visibility:hidden}
-#pxc svg{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;will-change:transform}
-html.pxc-on,html.pxc-on *{cursor:none!important}
-/* Form fields keep the system cursor. */
-html.pxc-on :is(input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=range]),textarea,[contenteditable]:not([contenteditable=false]),[contenteditable]:not([contenteditable=false]) *){cursor:text!important}
-html.pxc-on :is(select,input[type=range]){cursor:default!important}
-/* The switcher is white, so its focus ring needs the darker violet. */
-#curbar button:focus-visible{outline-color:#6c4fd6;outline-offset:-3px}
