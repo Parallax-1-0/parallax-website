@@ -28,7 +28,7 @@
 | Phase | In one line | Status |
 |---|---|---|
 | 0 | Save the approved mockup and this plan | Done |
-| 1 | Build the page frame: header, footer and shared code | Next |
+| 1 | Build the page frame: header, footer and shared code | Built, waiting for Moulik's review |
 | 2 | Opening: logo to signal and back | Planned |
 | 3 | How it works: six steps on a sideways track | Planned |
 | 4 | What we build: three cards that draw themselves | Planned |
@@ -92,7 +92,7 @@ A section joins this branch only when all of these are true:
 - **Needs first:** the decision on the contact page.
 - **Depends on:** Phase 0.
 - **Risks:** old links to the contact page could break. The forwarding page prevents that.
-- **Status:** Next.
+- **Status:** Built on 2026-12-28, waiting for Moulik's review before it joins this branch. All 90 checks pass in Chrome on a Mac; run them with `node checks/check-page.mjs`. Safari, Firefox and phones are untested. Dropping the contact page was approved on 2026-12-28.
 
 ### 2. Opening
 ![The logo made of points, the noisy signal with a clear window, the line forming the logo, and the violet screen](stills/opening.jpg)
