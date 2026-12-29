@@ -46,7 +46,7 @@ const HOW_STEPS = [
   { heading: 'Execute', labels: ['Price', 'The order, in parts', 'Everyone else’s trades', 'Sent in parts'] },
   { heading: 'Manage the position', labels: ['The position', 'Few plants can make them', 'Demand is rising', 'Orders are growing', 'Prices have barely reacted', 'Still true'] },
 ];
-const HOW_LABEL_SCREENS = [...SIZES, ...SIDEWAYS_SCREENS, [610, 640], [700, 700], [800, 640], [860, 700], [320, 620]];   // the approved mockup's labels ran into each other on some of these
+const HOW_LABEL_SCREENS = [...SIZES, ...SIDEWAYS_SCREENS, [610, 640], [700, 700], [800, 640], [860, 700], [360, 640], [340, 640], [320, 620]];   // the approved mockup's labels ran into each other on some of these
 const RESTORE_WAIT_MS = 2000;     // how long the opening waits for WebGL to come back
 const SETTLE_MS = 400;            // for fonts and the first drawing, after the page has loaded
 const BROWSERS_AT_ONCE = 4;       // with many more, pages load too slowly and the checks time out
@@ -539,7 +539,7 @@ const READ_HOW = `(() => {
   const items = [...section.querySelectorAll('.steps > li')];
   const canvas = section.querySelector('.moving-picture');
   const pinned = section.querySelector('.pinned-area').getBoundingClientRect();
-  const inside = (item) => { const box = item.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth && box.top >= pinned.top && box.bottom <= pinned.bottom; };
+  const inside = (item) => { const words = document.createRange(); words.selectNodeContents(item); const box = words.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth && box.top >= pinned.top && box.bottom <= pinned.bottom; };
   return {
     pinnedTop: Math.round(pinned.top),
     headings: items.filter((item) => getComputedStyle(item).opacity === '1').map((item) => item.querySelector('h3').textContent),
@@ -625,6 +625,7 @@ const checkHowLabels = async (browser, home) => {
     if (isPinned) for (let step = 0; step < HOW_STEPS.length; step += 1) pictures.push(await scrollHow(browser, step + HOW_FINISHED));
     else pictures.push(...await readStillPictures(browser));
     const clashes = pictures.flatMap((picture, step) => findClashes(picture).map((clash) => `step ${step + 1}: ${clash}`));
+    if (isPinned) check(`${name}: every heading and text is inside the screen`, pictures.every(({ wordsFit }) => wordsFit));
     check(`${name}: no label is cut off or runs into another`, pictures.every(({ labels }) => labels.length > 0) && clashes.length === 0, clashes.join(' | '));
     check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
   }

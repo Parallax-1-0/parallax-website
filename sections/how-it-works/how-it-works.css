@@ -83,12 +83,15 @@
 }
 /* how-it-works.js holds the same 860 in WIDE_FROM: change both together. */
 @media (max-width: 860px) {
-  #how-it-works.is-pinned { --nudge: 14px; height: 660vh; }
+  #how-it-works.is-pinned {
+    --nudge: 14px; height: 660vh;
+    /* The longest heading, "Manage the position", is just under 9.1 times as wide as its size. Under 360px this keeps it on screen. */
+    --heading-size: min(clamp(36px, 7.4vw, 56px), (100vw - var(--page-margin) - 12px) / 9.1);
+  }
   #how-it-works.is-pinned h2 { top: 84px; font-size: 18px; }
   #how-it-works.is-pinned .picture-note { left: var(--page-margin); right: auto; top: 108px; font-size: 12px; }
-  #how-it-works.is-pinned h3 { font-size: clamp(36px, 7.4vw, 56px); }
   #how-it-works.is-pinned .step-text {
-    left: var(--page-margin); top: calc(var(--words-top) + clamp(36px, 7.4vw, 56px) + 12px);
+    left: var(--page-margin); top: calc(var(--words-top) + var(--heading-size) + 12px);
     max-width: 30em; font-size: 16px; line-height: 1.5;
   }
   #how-it-works.is-pinned .step-buttons { bottom: 16px; gap: 6px; }

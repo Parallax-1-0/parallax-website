@@ -125,8 +125,8 @@ A section joins this branch only when all of these are true:
 - **Status:** Built, 2026-12-28. It joins this branch through a pull request that Codex reviews, after Moulik has looked at it.
   - **Matches the mockup:** every painting instruction is the same, scrolling down, scrolling up and jumping, at the four sizes and with reduced motion.
   - **Smooth:** the line reverses direction once between "Map the connections" and "Write the thesis", like the mockup. Our own code takes about 2 milliseconds a frame.
-  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. Run the 472 checks for the whole page with `node checks/check-page.mjs`. Firefox and real phones are untested.
-  - **Different from the mockup on purpose:** in small windows where labels ran into each other or were cut off, the drawings use the stacked arrangement made for tall phones. On screens under 350 pixels wide, the labels in steps 4 and 6 are slightly smaller. When a phone is turned sideways and back, the reader stays at the same step.
+  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. Run the 488 checks for the whole page with `node checks/check-page.mjs`. Firefox and real phones are untested.
+  - **Different from the mockup on purpose:** in small windows where labels ran into each other or were cut off, the drawings use the stacked arrangement made for tall phones. On screens under 360 pixels wide, the headings shrink to fit, and under 350 the labels in steps 4 and 6 are slightly smaller. When a phone is turned sideways and back, the reader stays at the same step.
 
 ### 4. What we build
 ![Large drawings above three cards that fill in one by one](stills/what-we-build.jpg)
