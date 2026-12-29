@@ -199,9 +199,11 @@
     if (whole > 0) drawLogo(context, whole, moment);
   };
 
-  // A link reached with the Tab key before the words have appeared brings them into view.
+  // A link reached with the Tab key where the words do not show brings them into view. This asks where the page is,
+  // not for is-shown, which stays from an earlier visit while the section is off screen.
   words.addEventListener('focusin', () => {
-    if (section.classList.contains('is-pinned') && !words.classList.contains('is-shown')) section.scrollIntoView({ behavior: 'instant' });
+    const story = -section.getBoundingClientRect().top / pinnedArea.clientHeight;
+    if (section.classList.contains('is-pinned') && story <= WORDS_APPEAR) section.scrollIntoView({ behavior: 'instant' });
   });
 
   closingSequence.addScene({ section, length: STORY_LENGTH, restsAt: RESTS_AT, draw, measure, clear: () => words.classList.remove('is-shown') });

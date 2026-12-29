@@ -1463,6 +1463,17 @@ const checkClosingChanges = async (browser, home) => {
     check(`contact: Tab ${press + 1} reaches ${selector}, with its outline, the words and the finished logo`, focus.isRight && focus.outline === 'solid' && Math.abs(away) <= 1 && seen.words === 'W', `${JSON.stringify(focus)} ${away} ${closingSummary(seen)}`);
   }
   await browser.takePicture('contact-keyboard');
+  // The same after a jump back to the top: the words still carry their mark from the first visit.
+  for (const selector of ['.button', '.email']) {
+    await scrollClosing(browser, 'contact', CLOSING.contact.restsAt);
+    await browser.inPage(`document.activeElement.blur(); scrollTo({ top: 0, behavior: 'instant' })`);
+    await sleep(200);
+    await browser.inPage(`document.querySelector('#contact ${selector}').focus()`);
+    const away = await awayFromContact(browser);
+    await waitForDrawing(browser, 'contact');
+    const seen = await browser.inPage(READ_CLOSING);
+    check(`contact: ${selector} brings the finished logo and its words again after a jump to the top`, Math.abs(away) <= 1 && seen.words === 'W', `${away} ${closingSummary(seen)}`);
+  }
   check('closing changes: no errors', browser.problems.length === 0, browser.problems.join(' | '));
 };
 
