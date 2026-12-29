@@ -18,8 +18,8 @@
 
 | Decision | Recommendation | Needed before |
 |---|---|---|
-| May the pod names and their one-line descriptions be public? | Yes, once both founders have read the exact words. They are drafts. | Phase 5 |
-| Are the three candlestick captions right? | Keep them. They explain the picture in one line each. | Phase 5 |
+| May the pod names and their one-line descriptions be public? | **Decided 2026-12-28:** yes. Both founders approved these words. Frontier: "New technology while it is still early, from AI to robotics." Value macro: "Prices that have moved away from what the economy says they are worth." Social arbitrage: "Changes in what people talk about and buy, before results show them." | Phase 5 |
+| Are the three candlestick captions right? | **Decided 2026-12-28:** Moulik kept the first and replaced the other two, because they did not lead into the next section. They now read "Up close, it is one day.", "On its own, it says little." and "A quarter holds many kinds of opportunity." | Phase 5 |
 | Keep the separate contact page? | No. Its form only opens the visitor's email app, which the new button does too. Send the old address to the new contact section. | Phase 1 |
 | Who gives the final approval of the wording and the launch? | Both founders. | Phase 8 |
 
@@ -31,8 +31,8 @@
 | 1 | Build the page frame: header, footer and shared code | Done |
 | 2 | Opening: logo to signal and back | Done |
 | 3 | How it works: six steps on a sideways track | Done |
-| 4 | What we build: three cards that draw themselves | Built, in review |
-| 5 | Closing sequence: candlesticks, three pods, logo ending with the NVIDIA badge | Planned |
+| 4 | What we build: three cards that draw themselves | Done |
+| 5 | Closing sequence: candlesticks, three pods, logo ending with the NVIDIA badge | Built, in review |
 | 6 | Solid arrow cursor | Planned |
 | 7 | Test on Safari, Firefox and real phones | Planned |
 | 8 | Launch | Planned |
@@ -139,10 +139,10 @@ A section joins this branch only when all of these are true:
 - **Needs first:** nothing.
 - **Depends on:** Phase 1.
 - **Risks:** none beyond the shared checks.
-- **Status:** Built, 2026-12-28. It joins this branch through a pull request that Codex reviews, after Moulik has looked at it.
+- **Status:** Done, merged 2026-12-28 as 18709f1.
   - **Matches the mockup:** every line, shape and color is the same, scrolling down, scrolling up and jumping, at 11 screen sizes and with reduced motion.
   - **Smooth:** our own code takes about 1 millisecond a frame. Safari on a Mac and in the iPhone simulator kept 60 frames a second.
-  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. Run the 768 checks for the whole page with `node checks/check-page.mjs`. Firefox and real phones are untested.
+  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. All 783 checks passed at the merge; run them with `node checks/check-page.mjs`. Firefox and real phones are untested.
   - **Different from the mockup on purpose:** on very large and very tall screens the big drawings grow, because about a quarter of the screen stayed empty under the cards. When the window changes size or a phone is turned, the reader stays at the same card.
   - **Changed in the shared code:** turning reduced motion on or off while the page is open now works in Chrome, for all sections. Before, Chrome never told the page about the change.
 
@@ -157,7 +157,13 @@ A section joins this branch only when all of these are true:
 - **Needs first:** the decisions on the pod wording and the captions.
 - **Depends on:** Phase 1.
 - **Risks:** a change to one section can break the next. They are always tested together.
-- **Status:** Planned.
+- **Status:** Built, 2026-12-28. It joins this branch through a pull request that Codex reviews, after Moulik has looked at it.
+  - **Matches the mockup:** the drawings and words are the same, scrolling down and up, at the common laptop and phone sizes, apart from the changes below.
+  - **Smooth:** the picture is the same on both sides of each hand-over, and the arm runs a full cycle without a jump. Our own code takes about 1 millisecond a frame. Safari on a Mac and in the iPhone simulator kept 60 frames a second.
+  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. Run the 1,148 checks for the whole page with `node checks/check-page.mjs`. Firefox and real phones are untested.
+  - **Different from the mockup on purpose, approved by Moulik:** on tall screens the "Three pods" heading sits lower, closer to its pictures. Short screens show still pictures. The still version shows all three captions together. During a very fast scroll the picture holds until the drawing catches up.
+  - **Changed at Moulik's request:** on phones the three pictures are centered, and the robotic arm is about 40% larger. In the mockup they stood at the left.
+  - **Small corrections:** on short screens the three groups of candlesticks shrink a little to stay clear of the heading, the logo is smaller on a phone on its side, and outlines no longer shift by a pixel where the pods hand over to the logo.
 
 ### 6. Solid arrow cursor
 - **What:** a small solid arrow with depth, in place of the normal pointer.
