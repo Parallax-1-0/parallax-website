@@ -3,7 +3,7 @@
 
    Everything is read from the scroll position alone, so scrolling back up plays it
    backwards. The timing was tuned with a mouse wheel over several rounds: after changing
-   any of it, run the smoothness check in mockup/tools/smooth-opening.mjs.
+   any of it, run the smoothness check in checks/smooth-opening.mjs.
    shared/animation.js explains how to draw. */
 (() => {
   'use strict';
@@ -89,7 +89,7 @@
 
   /* ---- The points, moved by the graphics card ----
      This program places one point. It runs for every point on every frame.
-     mockup/tools/smooth-opening.mjs finds the stages by the names apart, win, squeeze,
+     checks/smooth-opening.mjs finds the stages by the names apart, win, squeeze,
      rise and level: change them there too. */
   const POINT_PROGRAM = `#version 300 es
 precision highp float;

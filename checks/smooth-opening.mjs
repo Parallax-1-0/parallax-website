@@ -1,4 +1,4 @@
-// Turns the mouse wheel through the whole opening and measures how far each stage moves in one frame. node smooth-opening.mjs PAGE
+// Turns the mouse wheel through the whole opening and measures how far each stage moves in one frame. node checks/smooth-opening.mjs index.html
 import {spawn} from 'node:child_process';import {mkdtempSync,readFileSync,existsSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join,resolve} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'px-')),ch=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--remote-debugging-port=0','--user-data-dir='+dir,'--no-first-run','--hide-scrollbars','--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist','--allow-file-access-from-files','--disable-smooth-scrolling','about:blank'],{stdio:'ignore'}),zz=t=>new Promise(r=>setTimeout(r,t));
 const end=(ok=true)=>{ch.kill();setTimeout(()=>{rmSync(dir,{recursive:true,force:true});process.exit(ok?0:1)},400)};setTimeout(()=>{console.error('FAIL: timed out');end(false)},50000);

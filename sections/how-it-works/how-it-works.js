@@ -12,7 +12,7 @@
    To change one step, change its function, its measurements and its row in STEPS. A step
    never reads another step's drawing: whatever crosses from one to the next comes in through
    its three inputs, `sketch`, `layout` and `moment`. After changing any timing, run the
-   smoothness check in mockup/tools/smooth-how.mjs.
+   smoothness check in checks/smooth-how.mjs.
    shared/animation.js explains how to draw. */
 (() => {
   'use strict';
@@ -42,7 +42,7 @@
   const HEADING_FONT = 'Geist,Inter,system-ui,sans-serif';
   const BODY_FONT = 'Inter,system-ui,sans-serif';
   const LINE_WIDTH = 2.5;
-  const TIP_RADIUS = 4.5;                     // mockup/tools/smooth-how.mjs finds the line's tip by this size
+  const TIP_RADIUS = 4.5;                     // checks/smooth-how.mjs finds the line's tip by this size
 
   /** The section's own colors. The first five come from shared/page.css. */
   const COLORS = {

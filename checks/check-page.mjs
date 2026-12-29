@@ -35,10 +35,10 @@ const PHONE_WIDTH = 700;          // narrower than this is treated as a touch ph
 const TIMED_SECTIONS = [['opening', 'opening', 0, 1200], ['how-it-works', 'how-it-works', 0, 1200], ['what-we-build', 'what-we-build', 0.6, 1200], ['candlesticks', 'contact', 0.6, 1800]];
 const MAX_FRAME_MS = 4;           // our own code's share of a frame, from the build plan
 const NARROW_WIDTH = 900;         // the opening is shorter up to here, as in sections/opening/opening.css
-// The opening's length, and where its violet screen is halfway up, in screens of scrolling. From the approved mockup.
+// The opening's length, and where its violet screen is halfway up, in screens of scrolling.
 const OPENING_WIDE = { length: 4, violetHalfway: 3.52 };
-const OPENING_NARROW = { length: 4.72, violetHalfway: 3.92 };   // longer than the mockup's 3.72, for flicks of the finger
-// "How it works": its length in screens of scrolling, and up to which width the shorter one applies. Longer than the mockup's 6.6 and 5.6.
+const OPENING_NARROW = { length: 4.72, violetHalfway: 3.92 };   // longer than on a wide screen, for flicks of the finger
+// "How it works": its length in screens of scrolling, and up to which width the shorter one applies.
 const HOW_WIDE = 12.3;
 const HOW_NARROW = 10.55;
 const HOW_NARROW_WIDTH = 860;
@@ -54,7 +54,7 @@ const HOW_STEPS = [
   { heading: 'Execute', labels: ['Price', 'The order, in parts', 'Everyone else’s trades', 'Sent in parts'] },
   { heading: 'Manage the position', labels: ['The position', 'Few plants can make them', 'Demand is rising', 'Orders are growing', 'Prices have barely reacted', 'Still true'] },
 ];
-const HOW_LABEL_SCREENS = [...SIZES, ...SIDEWAYS_SCREENS, [610, 640], [700, 700], [800, 640], [860, 700], [360, 640], [340, 640], [320, 620]];   // the approved mockup's labels ran into each other on some of these
+const HOW_LABEL_SCREENS = [...SIZES, ...SIDEWAYS_SCREENS, [610, 640], [700, 700], [800, 640], [860, 700], [360, 640], [340, 640], [320, 620]];   // labels once ran into each other on some of these
 // "What we build": the cards' titles, and what each card does at places in the story, counted in screens since the
 // section reached the top. w is waiting, d is drawing, f is finished. From STORY in sections/what-we-build/what-we-build.js.
 const BUILD_CARDS = ['Novel research engines', 'Investment pipelines', 'Reasoning on the record'];
