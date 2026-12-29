@@ -1,0 +1,101 @@
+/* How it works: this section's own styles. Start every rule with #how-it-works.
+
+   Without its script the section is an ordinary list: six headings and their words.
+   The script adds one of these classes:
+
+     is-pinned    the section holds still on screen while scrolling moves a track sideways
+     is-still     six pictures, one under the other: finished ones with reduced motion;
+                  on a screen too short to pin, each draws itself as it comes up
+
+   While pinned, the script also sets --title-top, --words-top and --heading-size here. */
+
+#how-it-works { position: relative; }
+#how-it-works h2 { padding: 96px var(--page-margin) 8px; color: var(--text-soft); font: 500 22px/1.2 var(--font-heading); }
+#how-it-works .picture-note { padding: 0 var(--page-margin); color: var(--text-soft); font: 400 13px/1.3 var(--font-body); }
+#how-it-works :is(.moving-picture, .still-picture, .step-buttons) { display: none; }
+/* For screen readers only. */
+#how-it-works .picture-description { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#how-it-works li { padding: 40px var(--page-margin); }
+#how-it-works h3 { font: 500 clamp(36px, 5.6vw, 84px)/1 var(--font-heading); letter-spacing: -.045em; }
+#how-it-works .step-text { max-width: 25em; margin-top: 16px; color: var(--text-soft); font: 400 17px/1.55 var(--font-body); }
+
+/* ---------- Step buttons: a thin rule that fills as its step goes by ---------- */
+#how-it-works button {
+  position: relative;
+  min-height: 48px; padding: 12px 0 0; border: 0;
+  background: none; color: var(--text-soft);
+  font: 400 14px/1.2 var(--font-body); text-align: left; white-space: nowrap;
+  cursor: pointer;
+}
+#how-it-works button::before, #how-it-works button::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 1px; background: var(--line); }
+#how-it-works button::after { width: calc(var(--share, 0) * 100%); height: 2px; background: var(--accent); }
+#how-it-works button[aria-current=step], #how-it-works button:hover { color: var(--text); }
+#how-it-works .step-number { margin-right: .15em; }
+
+/* ---------- Pinned: one picture that slides sideways, and one step's words at a time ---------- */
+#how-it-works.is-pinned { height: 1330vh; }
+#how-it-works.is-pinned .pinned-area {
+  position: sticky; top: 0; overflow: clip;
+  height: 100vh; height: 100svh;
+  /* Safari on iPhone colors its own bars from this. */
+  background: var(--background);
+  transition: opacity .18s linear;
+}
+/* A step button for a step further away fades the picture out, jumps, and fades it in. */
+#how-it-works.is-pinned .pinned-area.is-jumping { opacity: 0; transition-duration: .09s; }
+#how-it-works.is-pinned h2 { position: absolute; z-index: 2; left: var(--page-margin); top: var(--title-top, 108px); padding: 0; transform: translateY(-50%); }
+#how-it-works.is-pinned .picture-note { position: absolute; z-index: 2; right: var(--page-margin); top: calc(var(--title-top, 108px) + 3px); padding: 0; transform: translateY(-50%); }
+#how-it-works.is-pinned .moving-picture { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+#how-it-works.is-pinned .steps { position: absolute; inset: 0; pointer-events: none; }
+
+#how-it-works.is-pinned li { position: absolute; inset: 0; padding: 0; opacity: 0; transform: translateX(var(--nudge, 28px)); }
+#how-it-works.is-pinned li.is-past { transform: translateX(calc(var(--nudge, 28px) * -1)); }
+#how-it-works.is-pinned li.is-current { opacity: 1; transform: none; }
+#how-it-works.is-pinned li.is-current > * { pointer-events: auto; }
+/* The first words are simply there. Later ones change over softly. */
+#how-it-works.is-pinned.has-changed li { transition: opacity .13s linear, transform .13s ease-in; }
+#how-it-works.is-pinned.has-changed li.is-current { transition: opacity .24s linear .09s, transform .42s cubic-bezier(.2, .7, .2, 1) .09s; }
+
+#how-it-works.is-pinned h3 { position: absolute; left: var(--page-margin); top: var(--words-top, calc(100% - 212px)); font-size: var(--heading-size, clamp(40px, 5.6vw, 84px)); white-space: nowrap; }
+#how-it-works.is-pinned .step-text {
+  position: absolute; left: 62%; right: var(--page-margin); margin: 0;
+  top: calc(var(--words-top, calc(100% - 212px)) + var(--heading-size, clamp(40px, 5.6vw, 84px)) * .15 - 7px);
+}
+#how-it-works.is-pinned .step-buttons {
+  position: absolute; z-index: 2; left: var(--page-margin); right: var(--page-margin); bottom: 20px;
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+}
+
+/* ---------- Still: finished pictures, one under the other ---------- */
+#how-it-works.is-still { padding-bottom: 40px; }
+#how-it-works.is-still .step-buttons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 28px var(--page-margin) 0; }
+#how-it-works.is-still li { padding: 48px 0 24px; scroll-margin-top: 16px; }
+#how-it-works.is-still .still-picture { display: block; }
+#how-it-works.is-still .still-picture canvas { display: block; width: 100%; height: 56vh; min-height: 360px; }
+#how-it-works.is-still :is(h3, .step-text) { margin-inline: var(--page-margin); }
+#how-it-works.is-still h3 { margin-top: 24px; }
+
+/* ---------- Smaller screens ---------- */
+@media (max-width: 1180px) {
+  #how-it-works .step-rest { display: none; }
+  #how-it-works.is-pinned .step-text { left: 58%; }
+}
+/* how-it-works.js holds the same 860 in WIDE_FROM: change both together. */
+@media (max-width: 860px) {
+  #how-it-works.is-pinned {
+    --nudge: 14px; height: 1155vh;
+    /* The longest heading, "Manage the position", is just under 9.1 times as wide as its size. Under 360px this keeps it on screen. */
+    --heading-size: min(clamp(36px, 7.4vw, 56px), (100vw - var(--page-margin) - 12px) / 9.1);
+  }
+  #how-it-works.is-pinned h2 { top: 84px; font-size: 18px; }
+  #how-it-works.is-pinned .picture-note { left: var(--page-margin); right: auto; top: 108px; font-size: 12px; }
+  #how-it-works.is-pinned .step-text {
+    left: var(--page-margin); top: calc(var(--words-top) + var(--heading-size) + 12px);
+    max-width: 30em; font-size: 16px; line-height: 1.5;
+  }
+  #how-it-works.is-pinned .step-buttons { bottom: 16px; gap: 6px; }
+  #how-it-works:is(.is-pinned, .is-still) .step-word { display: none; }
+  #how-it-works button { font-size: 15px; }
+  #how-it-works.is-still .still-picture canvas { height: 400px; min-height: 0; }
+}

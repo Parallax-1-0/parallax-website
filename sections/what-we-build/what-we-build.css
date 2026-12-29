@@ -1,0 +1,80 @@
+/* What we build: this section's own styles. Start every rule with #what-we-build.
+
+   The rules down to "While it moves" are the finished section: a heading and three cards with
+   small drawings. That is all a visitor gets without scripts or with reduced motion.
+   The script adds these classes:
+
+     is-moving    the cards wait, then build as the visitor scrolls
+     is-pinned    the heading and the row of cards also hold still on screen, with a large
+                  drawing between them; only on screens that are wide and tall enough
+
+   and one of these to each card: is-waiting, is-drawing, is-finished. */
+
+/* The space at the foot tops up the next section's own, so from the cards to its words is about 140px. */
+#what-we-build {
+  position: relative; z-index: 1;
+  padding-top: clamp(64px, 9vw, 120px);
+  padding-bottom: max(0px, 140px - clamp(72px, 10vw, 150px));
+  box-shadow: 0 2px 0 var(--background);
+}
+#what-we-build h2 { width: fit-content; font-weight: 500; font-size: clamp(32px, 4.2vw, 64px); line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+#what-we-build .cards { display: grid; gap: 24px; margin-top: clamp(28px, 3.6vw, 52px); }
+#what-we-build .card {
+  position: relative;
+  padding: 28px 28px 30px; border: 1px solid var(--line); border-radius: 16px;
+  background: linear-gradient(180deg, var(--surface), var(--background));
+  transition: border-color .16s ease-out, transform .16s ease-out;
+}
+#what-we-build .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+#what-we-build .card-drawing { display: block; width: 168px; height: 80px; margin-bottom: 30px; color: var(--text-soft); overflow: visible; }
+#what-we-build .card-number { position: absolute; top: 28px; right: 28px; color: var(--text-soft); font: 400 14px/1 var(--font-mono); }
+/* The title's gradient is wider than the title. The script slides it across as the card builds. */
+#what-we-build h3 {
+  position: relative; width: fit-content;
+  margin-bottom: -.14em; padding-bottom: .14em;   /* room for the tails of g and p, which the clip would cut */
+  background: linear-gradient(90deg, var(--gradient-start) 0%, var(--gradient-end) 40%, var(--text) 60%, var(--text) 100%) 0 0 / 250% 100% no-repeat;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  font-weight: 500; font-size: 24px; line-height: 1.3; letter-spacing: -.015em;
+}
+#what-we-build .card p { margin-top: 8px; color: var(--text-soft); font: 400 17px/1.6 var(--font-body); }
+
+/* what-we-build.js holds the same 880 in SIDE_BY_SIDE_FROM: change both together. */
+@media (min-width: 880px) {
+  #what-we-build .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 880px) and (max-width: 1100px) {
+  #what-we-build .card { padding-inline: 24px; }
+  #what-we-build .card-number { right: 24px; }
+  #what-we-build h3 { font-size: 22px; }
+  #what-we-build .card p { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #what-we-build .card:hover { transform: none; }
+}
+
+/* ---------- While it moves ---------- */
+#what-we-build :is(.moving-drawing, .card-outline) { display: none; }
+#what-we-build.is-moving .card { isolation: isolate; transition: none; }
+#what-we-build.is-moving .card.is-settled { transition: border-color .16s ease-out, transform .16s ease-out; }
+#what-we-build.is-moving .card:not(.is-finished) { border-color: transparent; background: none; transform: none; }
+/* The card's surface, which fills in as the card builds. --lid at 0 leaves the top edge open while a drawing is on its way in. */
+#what-we-build.is-moving .card:not(.is-finished)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  border-radius: 15px;
+  background: linear-gradient(180deg, var(--surface), var(--background));
+  opacity: var(--fill, 0);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, var(--lid, 1)), #000 96px);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, var(--lid, 1)), #000 96px);
+}
+#what-we-build.is-moving .card:not(.is-finished) .card-outline {
+  display: block; position: absolute; left: -1px; top: -1px; z-index: -1;
+  overflow: visible; pointer-events: none; fill: none;
+}
+#what-we-build.is-moving .card.is-waiting .card-drawing { visibility: hidden; }
+#what-we-build.is-moving .card.is-drawing .moving-drawing { display: inline; }
+#what-we-build.is-moving .card.is-drawing .finished-drawing { display: none; }
+
+/* The pinned area is only as tall as the finished layout. When it lets go, the next section is already right underneath. */
+#what-we-build.is-pinned { padding-block: 0; }
+#what-we-build.is-pinned .pinned-area { position: sticky; top: 0; padding-top: var(--heading-top); }

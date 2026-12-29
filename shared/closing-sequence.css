@@ -1,0 +1,31 @@
+/* The closing sequence: what the candlesticks, the pods and the contact section share. Each section's own
+   styles are in its folder.
+
+   Without scripts the three are ordinary sections with their words. shared/closing-sequence.js adds one of
+   these classes to all three together:
+
+     is-pinned    each picture holds still on screen while scrolling moves it forward
+     is-still     three pictures, one under the other: finished ones with reduced motion; on a short screen each draws itself
+
+   and, while pinned:
+
+     is-live      on the one section whose picture shows now
+     is-held      also there, while a fast scroll is ahead of the drawing: its picture stays on the screen */
+
+.closing-scene { position: relative; }
+.closing-scene canvas { display: none; }
+.closing-scene:is(.is-pinned, .is-still) .pinned-area { position: relative; }
+.closing-scene:is(.is-pinned, .is-still) canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* --story-length is set by the script, in screens. The pinned area adds one screen. */
+.closing-scene.is-pinned { height: calc((var(--story-length) + 1) * 100vh); height: calc((var(--story-length) + 1) * 100svh); }
+.closing-scene.is-pinned .pinned-area { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--background); }
+.closing-scene.is-pinned.is-held .pinned-area { position: fixed; left: 0; right: 0; }
+
+/* A section stays pinned for half a screen longer than its story, and the next one already lies over it. So
+   there is always a picture underneath when they change places, even if the browser scrolls ahead of the script. */
+.closing-scene.is-pinned:not(:last-of-type) { height: calc((var(--story-length) + 1.5) * 100vh); height: calc((var(--story-length) + 1.5) * 100svh); }
+.closing-scene + .closing-scene.is-pinned { margin-top: -150vh; margin-top: -150svh; }
+/* See-through until it takes over. Opacity keeps its words and links within reach of screen readers and the Tab key. */
+.closing-scene + .closing-scene.is-pinned:not(.is-live) { background: none; box-shadow: none; pointer-events: none; }
+.closing-scene + .closing-scene.is-pinned:not(.is-live) .pinned-area { opacity: 0; }

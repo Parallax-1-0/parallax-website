@@ -3,128 +3,292 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Parallax Fund</title>
-  <meta name="description" content="Parallax Fund — Reimagining the investment frontier">
-  <meta name="theme-color" content="#fbfafc">
+  <title>Parallax Fund: Reimagining the investment frontier</title>
+  <meta name="description" content="We build AI systems that research investments, challenge every thesis and show their reasoning.">
+  <meta name="theme-color" content="#0d0c11">
+  <link rel="canonical" href="https://parallaxfundai.com/">
+
+  <!-- What a shared link shows. The picture needs its full web address. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Parallax Fund">
+  <meta property="og:url" content="https://parallaxfundai.com/">
+  <meta property="og:title" content="Parallax Fund: Reimagining the investment frontier">
+  <meta property="og:description" content="We build AI systems that research investments, challenge every thesis and show their reasoning.">
+  <meta property="og:image" content="https://parallaxfundai.com/assets/shared-link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Parallax Fund logo beside the words: Reimagining the investment frontier">
+  <meta name="twitter:card" content="summary_large_image">
+
   <link rel="icon" type="image/svg+xml" href="assets/parallax-fund-mark-flat.svg">
   <link rel="apple-touch-icon" href="assets/parallax-fund-icon-3d-on-black.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@500&family=Geist+Mono&family=Inter:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <script>
-    // Set before first paint: the colour theme (a saved choice, else the device's setting).
-    (function () {
-      var theme = null;
-      try { theme = localStorage.getItem("theme"); } catch (e) {}
-      if (theme !== "light" && theme !== "dark") {
-        theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      }
-      document.documentElement.setAttribute("data-theme", theme);
-      // Headings start in the ink colour and turn violet as they come on screen
-      // (js/site.js); it is withdrawn if that script never starts.
-      if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        document.documentElement.classList.add("ink-anim");
-        window.addEventListener("load", function () {
-          if (!window.__inkReady) document.documentElement.classList.remove("ink-anim");
-        });
-      }
-    })();
-  </script>
+
+  <!-- With scripts off, ask for the fonts right away, so the text does not change size after the page has gone to a
+       section. Only then: when the page is opened from a disk, Safari refuses this request and then drops the font. -->
+  <noscript>
+    <link rel="preload" href="assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+  </noscript>
+
+  <link rel="stylesheet" href="shared/page.css">
+  <link rel="stylesheet" href="shared/cursor.css">
+  <link rel="stylesheet" href="shared/closing-sequence.css">
+  <link rel="stylesheet" href="sections/opening/opening.css">
+  <link rel="stylesheet" href="sections/how-it-works/how-it-works.css">
+  <link rel="stylesheet" href="sections/what-we-build/what-we-build.css">
+  <link rel="stylesheet" href="sections/candlesticks/candlesticks.css">
+  <link rel="stylesheet" href="sections/pods/pods.css">
+  <link rel="stylesheet" href="sections/contact/contact.css">
+
+  <!-- The shared code comes first. Then each section draws itself. -->
+  <script src="shared/animation.js" defer></script>
+  <script src="shared/cursor.js" defer></script>
+  <script src="shared/spoken-words.js" defer></script>
+  <script src="shared/closing-sequence.js" defer></script>
+  <script src="sections/opening/opening.js" defer></script>
+  <script src="sections/how-it-works/how-it-works.js" defer></script>
+  <script src="sections/what-we-build/what-we-build.js" defer></script>
+  <script src="sections/candlesticks/candlesticks.js" defer></script>
+  <script src="sections/pods/pods.js" defer></script>
+  <script src="sections/contact/contact.js" defer></script>
 </head>
-<body class="page-home">
-  <a class="skip" href="#main">Skip to content</a>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="site-header">
-    <div class="wrap site-header__row">
-      <a class="brand" href="index.html" aria-label="Parallax Fund — home">
-        <img class="brand__mark" src="assets/parallax-fund-mark.svg" alt="" width="71" height="92">
-        <span class="brand__word"><img src="assets/parallax-fund-wordmark.svg" alt="" width="780" height="104"></span>
+  <div class="site-header-track">
+    <header class="site-header theme-dark">
+      <a class="site-logo" href="#opening" aria-label="Parallax Fund, back to the top">
+        <span class="site-logo-color">
+          <img class="site-logo-mark" src="assets/parallax-fund-mark.svg" alt="" width="34" height="44">
+          <img class="site-logo-name" src="assets/parallax-fund-wordmark.svg" alt="" width="128" height="17">
+        </span>
+        <!-- Takes over from the colored logo as the opening's violet screen passes behind it. -->
+        <span class="site-logo-white" aria-hidden="true">
+          <svg class="site-logo-mark" viewBox="8.5 -7.5 89 115" width="34" height="44" fill="#fff">
+            <polygon points="34,28 34,80 40,74 40,22" fill-opacity="0.55"/>
+            <polygon points="70,80 70,92 76,86 76,74" fill-opacity="0.55"/>
+            <polygon points="22,28 34,28 40,22 28,22" fill-opacity="0.8"/>
+            <polygon points="34,80 70,80 76,74 40,74" fill-opacity="0.8"/>
+            <polygon points="22,28 34,28 34,80 70,80 70,92 22,92"/>
+            <polygon points="78,8 78,72 84,66 84,2" fill-opacity="0.45"/>
+            <polygon points="30,8 78,8 84,2 36,2" fill-opacity="0.75"/>
+            <polygon points="30,8 78,8 78,72 66,72 66,20 30,20" fill-opacity="0.92"/>
+          </svg>
+          <img class="site-logo-name" src="assets/parallax-fund-wordmark.svg" alt="" width="128" height="17">
+        </span>
       </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a class="nav-link" href="contact.html">Contact</a>
-        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode">
-          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg>
-          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2Z"/></svg>
-        </button>
+      <nav class="site-menu" aria-label="Main">
+        <a href="#contact">Contact</a>
       </nav>
-    </div>
-  </header>
+    </header>
+  </div>
 
-  <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="wrap hero__grid">
-        <div class="measure">
-          <p class="eyebrow">Reimagining the investment frontier</p>
-          <h1 id="hero-title">We build AI systems that research investments and show their reasoning.</h1>
-          <p class="lead">No black boxes. Every thesis is sourced, challenged and written out before it moves forward.</p>
-          <p class="actions"><a class="btn" href="contact.html">Contact us</a></p>
-          <!-- NVIDIA Inception membership. This is NVIDIA's official Inception Program
-               badge from the member portal's brand kit, used unaltered: full-colour
-               version, with its own white panel, frame and built-in clear space.
-               Do not recolour, crop, restyle or redraw it. -->
-          <p class="membership">
-            <span>A Member of</span>
-            <img class="membership__badge" src="assets/nvidia-inception-program-badge-rgb-for-screen.svg" alt="NVIDIA Inception Program" width="167" height="72">
-          </p>
+  <main id="main" tabindex="-1">
+    <!-- Opening: sections/opening/ -->
+    <section id="opening" class="theme-dark" aria-labelledby="opening-title">
+      <div class="pinned-area">
+        <div class="first-screen">
+          <!-- The still picture, for browsers that cannot draw the points or have scripts off. -->
+          <svg class="still-picture" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+            <path fill="none" stroke="#c4b4fa" stroke-width="2" vector-effect="non-scaling-stroke" d="M0 705.3 L5 713.7 L10 721.5 L15 728.4 L20 734.4 L25 739.2 L30 742.8 L35 745.2 L40 746.3 L45 746.2 L50 745.0 L55 742.9 L60 740.0 L65 736.6 L70 732.9 L75 729.1 L80 725.3 L85 721.9 L90 718.9 L95 716.5 L100 714.7 L105 713.6 L110 713.1 L115 713.2 L120 713.8 L125 714.8 L130 716.0 L135 717.4 L140 718.6 L145 719.7 L150 720.5 L155 720.9 L160 720.9 L165 720.6 L170 719.8 L175 718.7 L180 717.4 L185 716.1 L190 714.8 L195 713.7 L200 713.0 L205 712.8 L210 713.1 L215 714.1 L220 715.9 L225 718.2 L230 721.2 L235 724.8 L240 728.6 L245 732.7 L250 736.7 L255 740.6 L260 743.9 L265 746.6 L270 748.4 L275 749.1 L280 748.7 L285 747.1 L290 744.2 L295 740.1 L300 734.8 L305 728.4 L310 721.1 L315 713.1 L320 704.7 L325 695.9 L330 687.1 L335 678.4 L340 670.0 L345 662.1 L350 654.8 L355 648.1 L360 642.1 L365 636.7 L370 631.9 L375 627.6 L380 623.7 L385 620.1 L390 616.6 L395 613.1 L400 609.6 L405 605.9 L410 602.1 L415 598.1 L420 594.0 L425 589.8 L430 585.7 L435 581.7 L440 578.1 L445 575.0 L450 572.5 L455 571.0 L460 570.4 L465 570.8 L470 572.5 L475 575.3 L480 579.2 L485 584.2 L490 590.2 L495 596.9 L500 604.2 L505 611.9 L510 619.7 L515 627.4 L520 634.8 L525 641.6 L530 647.7 L535 652.9 L540 657.2 L545 660.5 L550 662.8 L555 664.1 L560 664.6 L565 664.5 L570 663.8 L575 662.7 L580 661.4 L585 660.2 L590 659.1 L595 658.4 L600 658.0 L605 658.1 L610 658.7 L615 659.8 L620 661.3 L625 663.1 L630 665.2 L635 667.4 L640 669.5 L645 671.5 L650 673.2 L655 674.5 L660 675.4 L665 675.9 L670 675.9 L675 675.5 L680 674.8 L685 674.0 L690 673.3 L695 672.6 L700 672.4 L705 672.7 L710 673.7 L715 675.5 L720 678.3 L725 682.0 L730 686.8 L735 692.6 L740 699.3 L745 706.7 L750 714.8 L755 723.2 L760 731.8 L765 740.3 L770 748.5 L775 756.1 L780 763.0 L785 768.9 L790 773.9 L795 777.6 L800 780.2 L805 781.7 L810 782.0 L815 781.3 L820 779.8 L825 777.5 L830 774.7 L835 771.5 L840 768.0 L845 764.5 L850 761.0 L855 757.6 L860 754.4 L865 751.3 L870 748.4 L875 745.5 L880 742.5 L885 739.4 L890 736.1 L895 732.3 L900 728.0 L905 723.1 L910 717.6 L915 711.3 L920 704.4 L925 696.9 L930 688.8 L935 680.4 L940 671.7 L945 663.1 L950 654.7 L955 646.7 L960 639.3 L965 632.8 L970 627.2 L975 622.8 L980 619.6 L985 617.6 L990 616.8 L995 617.1 L1000 618.5"/>
+          </svg>
+          <div class="window-marks" aria-hidden="true">
+            <i class="window-edge"></i><i class="window-edge"></i>
+            <span class="noise-label">Noise</span><span class="signal-label">Signal</span>
+          </div>
+          <div class="words">
+            <h1 id="opening-title"><span class="headline"><span>Reimagining the </span><span>investment frontier</span></span></h1>
+            <div class="intro">
+              <p class="intro-text">We build AI systems that research investments, challenge every thesis and show their reasoning.</p>
+              <p class="intro-buttons">
+                <a class="button" href="#contact">Contact us</a>
+                <a class="button button-outline" href="#how-it-works">How it works</a>
+              </p>
+            </div>
+          </div>
+          <p class="picture-note">Each point is a made-up price. Illustration only, not market data.</p>
+          <p class="scroll-hint" aria-hidden="true"><i></i>Scroll to break it apart</p>
+          <canvas role="img" aria-label="The Parallax logo, made of points. The points scatter into noisy prices, settle into one clean line, then build the logo again"></canvas>
         </div>
-
-        <figure class="figure">
-          <canvas id="figure" role="img" aria-label="Animated illustration: a price chart, a branching graph and short calculations."></canvas>
-          <figcaption>Illustration only: generated figures, not market or fund data.</figcaption>
-        </figure>
+        <div class="statement">
+          <div class="statement-text">
+            <h2><span>Markets are </span><span>mostly noise. </span><span>We look for </span><span>the signal.</span></h2>
+            <p>Most price moves in a day tell you nothing. Our AI systems look past them for the themes underneath, then write out the evidence for each one.</p>
+          </div>
+          <svg class="statement-logo" viewBox="22 2 62 90" fill="#fff" aria-hidden="true">
+            <g>
+              <polygon points="34,28 34,80 40,74 40,22" fill-opacity="0.55"/>
+              <polygon points="70,80 70,92 76,86 76,74" fill-opacity="0.55"/>
+              <polygon points="22,28 34,28 40,22 28,22" fill-opacity="0.8"/>
+              <polygon points="34,80 70,80 76,74 40,74" fill-opacity="0.8"/>
+              <polygon points="22,28 34,28 34,80 70,80 70,92 22,92"/>
+            </g>
+            <g>
+              <polygon points="78,8 78,72 84,66 84,2" fill-opacity="0.45"/>
+              <polygon points="30,8 78,8 84,2 36,2" fill-opacity="0.75"/>
+              <polygon points="30,8 78,8 78,72 66,72 66,20 30,20" fill-opacity="0.92"/>
+            </g>
+          </svg>
+        </div>
       </div>
     </section>
 
-    <section class="section" id="principles" aria-labelledby="build-title">
-      <div class="wrap">
-        <h2 id="build-title">What we build</h2>
-        <ul class="cards" role="list">
-          <li class="card">
-            <svg class="card__glyph" viewBox="0 0 120 56" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true">
-              <path d="M60 28 30 14M60 28 28 43M60 28 88 12M60 28 92 39M30 14 10 8M30 14 12 27M88 12 108 6M92 39 111 31M92 39 108 50"/>
-              <g fill="currentColor" stroke="none"><circle cx="30" cy="14" r="2.4"/><circle cx="28" cy="43" r="2.4"/><circle cx="88" cy="12" r="2.4"/><circle cx="92" cy="39" r="2.4"/><circle cx="10" cy="8" r="1.8"/><circle cx="12" cy="27" r="1.8"/><circle cx="108" cy="6" r="1.8"/><circle cx="111" cy="31" r="1.8"/><circle cx="108" cy="50" r="1.8"/></g>
-              <circle class="hot" cx="60" cy="28" r="4"/>
-            </svg>
-            <span class="card__num" aria-hidden="true">01</span>
-            <h3>Novel research engines</h3>
-            <p>AI systems that surface emerging themes and develop them into complete, sourced investment theses.</p>
+    <!-- How it works: sections/how-it-works/ -->
+    <section id="how-it-works" class="theme-dark" aria-labelledby="how-it-works-title">
+      <div class="pinned-area">
+        <h2 id="how-it-works-title">How it works</h2>
+        <p class="picture-note">Illustration only, not market data</p>
+        <!-- On narrower screens a button shows less: the number and first word, then the number alone. -->
+        <nav class="step-buttons" aria-label="Steps">
+          <button type="button" aria-label="1 Read the market"><span class="step-number">1</span><span class="step-word"> Read</span><span class="step-rest"> the market</span></button>
+          <button type="button" aria-label="2 Map the connections"><span class="step-number">2</span><span class="step-word"> Map</span><span class="step-rest"> the connections</span></button>
+          <button type="button" aria-label="3 Write the thesis"><span class="step-number">3</span><span class="step-word"> Write</span><span class="step-rest"> the thesis</span></button>
+          <button type="button" aria-label="4 Challenge it"><span class="step-number">4</span><span class="step-word"> Challenge</span><span class="step-rest"> it</span></button>
+          <button type="button" aria-label="5 Execute"><span class="step-number">5</span><span class="step-word"> Execute</span></button>
+          <button type="button" aria-label="6 Manage the position"><span class="step-number">6</span><span class="step-word"> Manage</span><span class="step-rest"> the position</span></button>
+        </nav>
+        <canvas class="moving-picture" aria-hidden="true"></canvas>
+        <!-- Each step has its words, a description of its picture for screen readers, and a still picture for reduced motion. -->
+        <ol class="steps">
+          <li>
+            <h3>Read the market</h3>
+            <p class="step-text">Prices, filings and news arrive all day. We gather them in one place and watch for what has changed.</p>
+            <p class="picture-description">A live candlestick chart. A filing is published, a news report follows, and the price makes a small move between them, marked: something changed.</p>
+            <figure class="still-picture" aria-hidden="true"><canvas></canvas></figure>
           </li>
-          <li class="card">
-            <svg class="card__glyph" viewBox="0 0 120 56" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="14" cy="28" r="8"/><circle cx="58" cy="28" r="8"/>
-              <path d="M22 28h24M41 23l5 5-5 5M66 28h24M85 23l5 5-5 5"/>
-              <circle class="hot" cx="102" cy="28" r="8"/>
-            </svg>
-            <span class="card__num" aria-hidden="true">02</span>
-            <h3>Investment pipelines</h3>
-            <p>Review, risk and execution in one process, built to act quickly on a perceived edge.</p>
+          <li>
+            <h3>Map the connections</h3>
+            <p class="step-text">Each piece of evidence becomes a typed signal: what happened, to whom, and when. Signals link companies that look unrelated.</p>
+            <p class="picture-description">A turning cloud of points lines up into six linked companies: data center operator, utility, grid builder, transformer maker, steel supplier, mine. Each link carries a dated piece of evidence, such as: signed a power contract, March.</p>
+            <figure class="still-picture" aria-hidden="true"><canvas></canvas></figure>
           </li>
-          <li class="card">
-            <svg class="card__glyph" viewBox="0 0 120 56" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true">
-              <path d="M4 10h76M4 22h100M4 34h58M4 46h34"/>
-              <rect class="hot" x="44" y="40" width="3" height="12" rx="1"/>
-            </svg>
-            <span class="card__num" aria-hidden="true">03</span>
-            <h3>Reasoning on the record</h3>
-            <p>Every thesis is challenged before it moves forward, with its reasoning written out to be examined.</p>
+          <li>
+            <h3>Write the thesis</h3>
+            <p class="step-text">When the links hold together, the system drafts an investment thesis with a source for every claim.</p>
+            <p class="picture-description">A page titled Transformer maker, with four claims and a source for each. Data centers need more power: contract, March. Utilities are ordering more transformers: company filing, April. Few plants can make them: trade report, May. Prices have barely reacted: price history.</p>
+            <figure class="still-picture" aria-hidden="true"><canvas></canvas></figure>
+          </li>
+          <li>
+            <h3>Challenge it</h3>
+            <p class="step-text">Other agents look for the assumption that breaks it. Risk review then decides how much the idea deserves.</p>
+            <p class="picture-description">A beam rests on four supports: demand, orders, supply and price. Each is tested by a question. What if demand slows? Holds. What if orders are canceled? Holds. What if new plants open? This is the weakest point, and the support bends. Is it already in the price? Holds. Part of the size requested is approved and the rest is declined.</p>
+            <figure class="still-picture" aria-hidden="true"><canvas></canvas></figure>
+          </li>
+          <li>
+            <h3>Execute</h3>
+            <p class="step-text">An approved idea becomes an order, split into parts to limit its effect on the price.</p>
+            <p class="picture-description">The approved order is split into parts that sit inside everyone else’s trades across one trading day. Each part moves the price a little. Sent as one order, it would push the price away before it fell back.</p>
+            <figure class="still-picture" aria-hidden="true"><canvas></canvas></figure>
+          </li>
+          <li>
+            <h3>Manage the position</h3>
+            <p class="step-text">We keep checking the reasons for holding it. When one stops being true, the position is reviewed.</p>
+            <p class="picture-description">The position moves up and down. Below it, four reasons for holding it are checked at regular intervals. Few plants can make them: no longer true. The other three are still true. The position is reviewed.</p>
+            <figure class="still-picture" aria-hidden="true"><canvas></canvas></figure>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- What we build: sections/what-we-build/ -->
+    <section id="what-we-build" class="theme-light page-margin" aria-labelledby="what-we-build-title">
+      <div class="pinned-area">
+        <div class="page-width">
+          <h2 id="what-we-build-title">What we build</h2>
+          <!-- Each card holds its finished drawing. The script draws the same picture as the visitor scrolls, so a
+               change to a drawing belongs in both places; checks/check-page.mjs compares them. -->
+          <ul class="cards">
+            <li class="card">
+              <svg class="card-drawing" viewBox="0 0 168 80" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="finished-drawing"><path d="M73 39Q52 29.5 31 20M73 39Q50.5 49.5 28 60M73 39Q92.5 28 112 17M73 39Q95.5 47 118 55M31 20Q17 15.5 3 11M31 20Q18.5 29 6 38M112 17Q126 12.5 140 8M118 55Q131 49 144 43M118 55Q129 62.5 140 70" stroke-width="1.25" style="stroke: var(--text-soft);"/><circle cx="31" cy="20" r="3.2" style="fill: var(--text-soft);"/><circle cx="28" cy="60" r="3.2" style="fill: var(--text-soft);"/><circle cx="112" cy="17" r="3.2" style="fill: var(--text-soft);"/><circle cx="118" cy="55" r="3.2" style="fill: var(--text-soft);"/><circle cx="3" cy="11" r="2.5" style="fill: var(--text-soft);"/><circle cx="6" cy="38" r="2.5" style="fill: var(--text-soft);"/><circle cx="140" cy="8" r="2.5" style="fill: var(--text-soft);"/><circle cx="144" cy="43" r="2.5" style="fill: var(--text-soft);"/><circle cx="140" cy="70" r="2.5" style="fill: var(--text-soft);"/><circle cx="73" cy="39" r="5.5" style="fill: var(--accent);"/></g></svg>
+              <span class="card-number" aria-hidden="true">01</span>
+              <h3>Novel research engines</h3>
+              <p>AI systems that surface emerging themes and develop them into complete, sourced investment theses.</p>
+            </li>
+            <li class="card">
+              <svg class="card-drawing" viewBox="0 0 168 80" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="finished-drawing"><path style="stroke: var(--text-soft); opacity: 1;" d="M43.2 14.92A7.52 25.08 0 0 0 43.2 65.08" stroke-width="1.44"/><path style="stroke: var(--text-soft); opacity: 1;" d="M123.2 27.84A3.65 12.16 0 0 0 123.2 52.16" stroke-width="1.44"/><path stroke-linecap="butt" d="M0 3.52L1.29 3.8L2.98 4.21L4.98 4.7L7.22 5.24L9.61 5.79L12.09 6.31L14.56 6.76L16.96 7.11L19.2 7.32L21.33 7.4L23.47 7.38L25.6 7.29L27.73 7.13L29.87 6.92L32 6.67L34.13 6.39L36.27 6.1L38.4 5.8L40.64 5.46L43.04 5.04L45.51 4.56L47.99 4.06L50.38 3.55L52.62 3.07L54.62 2.63L56.31 2.27L57.6 2" stroke-width="3.85" style="stroke: var(--surface); opacity: 1;"/><path d="M0 3.52L1.29 3.8L2.98 4.21L4.98 4.7L7.22 5.24L9.61 5.79L12.09 6.31L14.56 6.76L16.96 7.11L19.2 7.32L21.33 7.4L23.47 7.38L25.6 7.29L27.73 7.13L29.87 6.92L32 6.67L34.13 6.39L36.27 6.1L38.4 5.8L40.64 5.46L43.04 5.04L45.51 4.56L47.99 4.06L50.38 3.55L52.62 3.07L54.62 2.63L56.31 2.27L57.6 2" stroke-width="1.25" style="stroke: var(--text-soft); opacity: 0.58;"/><path stroke-linecap="butt" d="M0 14.92L1.39 15.94L3.19 17.38L5.33 19.11L7.73 21.02L10.3 22.97L12.98 24.83L15.67 26.47L18.3 27.77L20.8 28.6L23.23 28.86L25.7 28.64L28.21 28.07L30.73 27.28L33.27 26.41L35.79 25.59L38.3 24.96L40.77 24.65L43.2 24.8L45.58 25.48L47.93 26.6L50.25 28.04L52.55 29.66L54.84 31.34L57.13 32.96L59.41 34.4L61.7 35.52L64 36.2L66.31 36.4L68.62 36.22L70.93 35.76L73.24 35.12L75.56 34.38L77.87 33.64L80.18 33L82.49 32.56L84.8 32.4L87.13 32.52L89.48 32.81L91.85 33.23L94.22 33.75L96.58 34.34L98.9 34.95L101.19 35.55L103.43 36.11L105.6 36.58L107.79 37.01L110.06 37.46L112.36 37.9L114.61 38.34L116.76 38.76L118.76 39.14L120.53 39.48L122.03 39.77L123.2 40" stroke-width="3.85" style="stroke: var(--surface); opacity: 1;"/><path d="M0 14.92L1.39 15.94L3.19 17.38L5.33 19.11L7.73 21.02L10.3 22.97L12.98 24.83L15.67 26.47L18.3 27.77L20.8 28.6L23.23 28.86L25.7 28.64L28.21 28.07L30.73 27.28L33.27 26.41L35.79 25.59L38.3 24.96L40.77 24.65L43.2 24.8L45.58 25.48L47.93 26.6L50.25 28.04L52.55 29.66L54.84 31.34L57.13 32.96L59.41 34.4L61.7 35.52L64 36.2L66.31 36.4L68.62 36.22L70.93 35.76L73.24 35.12L75.56 34.38L77.87 33.64L80.18 33L82.49 32.56L84.8 32.4L87.13 32.52L89.48 32.81L91.85 33.23L94.22 33.75L96.58 34.34L98.9 34.95L101.19 35.55L103.43 36.11L105.6 36.58L107.79 37.01L110.06 37.46L112.36 37.9L114.61 38.34L116.76 38.76L118.76 39.14L120.53 39.48L122.03 39.77L123.2 40" stroke-width="1.25" style="stroke: var(--text-soft); opacity: 1;"/><path stroke-linecap="butt" d="M0 50.64L1.39 49.6L3.19 48.05L5.33 46.16L7.73 44.12L10.3 42.09L12.98 40.25L15.67 38.8L18.3 37.89L20.8 37.72L23.23 38.49L25.7 40.12L28.21 42.36L30.73 44.99L33.27 47.74L35.79 50.39L38.3 52.67L40.77 54.36L43.2 55.2L45.58 55.11L47.93 54.29L50.25 52.93L52.55 51.22L54.84 49.33L57.13 47.46L59.41 45.79L61.7 44.51L64 43.8L66.31 43.71L68.62 44.08L70.93 44.77L73.24 45.67L75.56 46.64L77.87 47.56L80.18 48.3L82.49 48.74L84.8 48.74L87.13 48.26L89.48 47.4L91.85 46.26L94.22 44.95L96.58 43.55L98.9 42.18L101.19 40.94L103.43 39.92L105.6 39.24L107.79 38.88L110.06 38.73L112.36 38.76L114.61 38.92L116.76 39.15L118.76 39.42L120.53 39.69L122.03 39.89L123.2 40" stroke-width="3.85" style="stroke: var(--surface); opacity: 1;"/><path d="M0 50.64L1.39 49.6L3.19 48.05L5.33 46.16L7.73 44.12L10.3 42.09L12.98 40.25L15.67 38.8L18.3 37.89L20.8 37.72L23.23 38.49L25.7 40.12L28.21 42.36L30.73 44.99L33.27 47.74L35.79 50.39L38.3 52.67L40.77 54.36L43.2 55.2L45.58 55.11L47.93 54.29L50.25 52.93L52.55 51.22L54.84 49.33L57.13 47.46L59.41 45.79L61.7 44.51L64 43.8L66.31 43.71L68.62 44.08L70.93 44.77L73.24 45.67L75.56 46.64L77.87 47.56L80.18 48.3L82.49 48.74L84.8 48.74L87.13 48.26L89.48 47.4L91.85 46.26L94.22 44.95L96.58 43.55L98.9 42.18L101.19 40.94L103.43 39.92L105.6 39.24L107.79 38.88L110.06 38.73L112.36 38.76L114.61 38.92L116.76 39.15L118.76 39.42L120.53 39.69L122.03 39.89L123.2 40" stroke-width="1.25" style="stroke: var(--text-soft); opacity: 1;"/><path stroke-linecap="butt" d="M0 59L1.39 59.89L3.19 61.19L5.33 62.77L7.73 64.49L10.3 66.22L12.98 67.81L15.67 69.13L18.3 70.04L20.8 70.4L23.23 70.16L25.7 69.44L28.21 68.35L30.73 66.97L33.27 65.44L35.79 63.84L38.3 62.29L40.77 60.9L43.2 59.76L45.59 58.75L47.96 57.69L50.31 56.64L52.64 55.63L54.95 54.71L57.24 53.93L59.52 53.35L61.77 52.99L64 52.92L66.21 53.2L68.4 53.81L70.58 54.69L72.73 55.76L74.86 56.94L76.98 58.16L79.07 59.33L81.15 60.4L83.2 61.28L85.32 62.03L87.56 62.77L89.84 63.48L92.1 64.14L94.27 64.77L96.3 65.33L98.1 65.83L99.63 66.26L100.8 66.6" stroke-width="3.85" style="stroke: var(--surface); opacity: 1;"/><path d="M0 59L1.39 59.89L3.19 61.19L5.33 62.77L7.73 64.49L10.3 66.22L12.98 67.81L15.67 69.13L18.3 70.04L20.8 70.4L23.23 70.16L25.7 69.44L28.21 68.35L30.73 66.97L33.27 65.44L35.79 63.84L38.3 62.29L40.77 60.9L43.2 59.76L45.59 58.75L47.96 57.69L50.31 56.64L52.64 55.63L54.95 54.71L57.24 53.93L59.52 53.35L61.77 52.99L64 52.92L66.21 53.2L68.4 53.81L70.58 54.69L72.73 55.76L74.86 56.94L76.98 58.16L79.07 59.33L81.15 60.4L83.2 61.28L85.32 62.03L87.56 62.77L89.84 63.48L92.1 64.14L94.27 64.77L96.3 65.33L98.1 65.83L99.63 66.26L100.8 66.6" stroke-width="1.25" style="stroke: var(--text-soft); opacity: 0.58;"/><path stroke-linecap="butt" d="M43.2 14.92A7.52 25.08 0 0 1 43.2 65.08" stroke-width="3.85" style="stroke: var(--surface); opacity: 1;"/><path style="stroke: var(--text-soft); opacity: 1;" d="M43.2 14.92A7.52 25.08 0 0 1 43.2 65.08" stroke-width="1.44"/><path stroke-linecap="butt" d="M123.2 27.84A3.65 12.16 0 0 1 123.2 52.16" stroke-width="3.85" style="stroke: var(--surface); opacity: 1;"/><path style="stroke: var(--text-soft); opacity: 1;" d="M123.2 27.84A3.65 12.16 0 0 1 123.2 52.16" stroke-width="1.44"/><circle cx="57.6" cy="2" r="3.1" stroke-width="1.25" style="fill: var(--surface); stroke: var(--text-soft);"/><circle cx="100.8" cy="66.6" r="3.1" stroke-width="1.25" style="fill: var(--surface); stroke: var(--text-soft);"/><path style="stroke: var(--accent);" d="M123.2 40L160 40" stroke-width="2"/><circle cx="160" cy="40" r="4.5" style="fill: var(--accent);"/></g></svg>
+              <span class="card-number" aria-hidden="true">02</span>
+              <h3>Investment pipelines</h3>
+              <p>Review, risk and execution in one process, built to act quickly on a perceived edge.</p>
+            </li>
+            <li class="card">
+              <svg class="card-drawing" viewBox="0 0 168 80" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="finished-drawing"><path style="stroke: var(--accent);" d="M125 14.84L125 14.84L127.76 14.84L130.13 14.84L132.17 14.84L133.94 14.84L135.49 14.84L136.88 14.84L138.16 14.84L139.38 14.84L140.6 14.84L141.88 14.84L143.27 14.84L144.82 14.84L146.59 14.84L148.63 14.84L151 14.84L153.76 14.84" stroke-width="1"/><path style="stroke: var(--accent);" d="M131.56 40L131.56 40L133.69 40L135.52 40L137.1 40L138.46 40L139.66 40L140.73 40L141.72 40L142.66 40L143.6 40L144.59 40L145.66 40L146.86 40L148.22 40L149.8 40L151.63 40L153.76 40" stroke-width="1"/><path style="stroke: var(--accent);" d="M102.04 65.16L102.04 65.16L107 65.16L111.26 65.16L114.94 65.16L118.12 65.16L120.91 65.16L123.4 65.16L125.7 65.16L127.9 65.16L130.1 65.16L132.4 65.16L134.89 65.16L137.68 65.16L140.86 65.16L144.54 65.16L148.8 65.16L153.76 65.16" stroke-width="1"/><path d="M41.36 40L42.18 37.89L43 36.72L43.82 36.69L44.64 37.55L45.46 38.8L46.28 40L47.1 40.91L47.92 41.5L48.74 41.8L49.56 41.74L50.38 41.17L51.2 40L52.02 38.37L52.84 36.77L53.66 35.84L54.48 36.1L55.3 37.64L56.12 40L56.94 42.36L57.76 43.89L58.58 44.15L59.4 43.22L60.22 41.62L61.04 40L61.86 38.83L62.68 38.27L63.5 38.21L64.32 38.5L65.14 39.09L65.96 40L66.78 41.2L67.6 42.47L68.42 43.33L69.24 43.3L70.06 42.11L70.88 40" stroke-width="1.3" style="opacity: 0.58; stroke: var(--text-soft);"/><path d="M2 14.84L2.89 12.97L3.79 11.23L4.68 10.33L5.57 10.74L6.46 12.44L7.36 14.84L8.25 17.09L9.14 18.43L10.04 18.55L10.93 17.63L11.82 16.21L12.71 14.84L13.61 13.84L14.5 13.29L15.39 13.11L16.29 13.26L17.18 13.81L18.07 14.84L18.96 16.27L19.86 17.73L20.75 18.65L21.64 18.51L22.54 17.12L23.43 14.84L24.32 12.44L25.22 10.78L26.11 10.4L27 11.31L27.89 13.02L28.79 14.84L29.68 16.18L30.57 16.8L31.47 16.79L32.36 16.37L33.25 15.71L34.14 14.84L35.04 13.78L35.93 12.69L36.82 11.91L37.72 11.88L38.61 12.9L39.5 14.84L40.39 17.14L41.29 18.97L42.18 19.63L43.07 18.88L43.97 17.04L44.86 14.84L45.75 13.06L46.64 12.18L47.54 12.23L48.43 12.93L49.32 13.88L50.22 14.84M58.42 14.84L59.3 13.41L60.19 12.75L61.07 12.78L61.95 13.26L62.84 13.98L63.72 14.84L64.61 15.84L65.49 16.86L66.38 17.6L67.26 17.64L68.15 16.7L69.03 14.84L69.92 12.59L70.8 10.75L71.69 10.04L72.57 10.75L73.45 12.59L74.34 14.84L75.22 16.71L76.11 17.66L76.99 17.62L77.88 16.87L78.76 15.85L79.65 14.84L80.53 13.98L81.42 13.27L82.3 12.8L83.18 12.77L84.07 13.43L84.95 14.84L85.84 16.73L86.72 18.49L87.61 19.38L88.49 18.95L89.38 17.24L90.26 14.84L91.15 12.61L92.03 11.29L92.92 11.18L93.8 12.09L94.68 13.49L95.57 14.84L96.45 15.82L97.34 16.38L98.22 16.57L99.11 16.43L99.99 15.88L100.88 14.84L101.76 13.39L102.65 11.91L103.53 10.98L104.42 11.14L105.3 12.55L106.18 14.84L107.07 17.24L107.95 18.89L108.84 19.25L109.72 18.34L110.61 16.63L111.49 14.84L112.38 13.52L113.26 12.91L114.15 12.91L115.03 13.32L115.92 13.97L116.8 14.84M2 40L2.82 38.13L3.64 36.39L4.46 35.49L5.28 35.9L6.1 37.6L6.92 40L7.74 42.25L8.56 43.59L9.38 43.71L10.2 42.79L11.02 41.37L11.84 40L12.66 39L13.48 38.45L14.3 38.27L15.12 38.42L15.94 38.97L16.76 40L17.58 41.43L18.4 42.89L19.22 43.81L20.04 43.67L20.86 42.28L21.68 40L22.5 37.6L23.32 35.94L24.14 35.56L24.96 36.47L25.78 38.18L26.6 40L27.42 41.34L28.24 41.96L29.06 41.95L29.88 41.53L30.7 40.87L31.52 40M80.72 40L81.61 39.13L82.5 38.47L83.39 38.04L84.27 38.03L85.16 38.65L86.05 40L86.94 41.82L87.83 43.54L88.71 44.45L89.6 44.07L90.49 42.4L91.38 40L92.27 37.73L93.16 36.35L94.05 36.2L94.93 37.12L95.82 38.58L96.71 40L97.6 41.02L98.49 41.57L99.38 41.73L100.26 41.55L101.15 41L102.04 40L102.93 38.62L103.82 37.19L104.71 36.28L105.59 36.4L106.48 37.75L107.37 40L108.26 42.4L109.15 44.09L110.04 44.5L110.92 43.6L111.81 41.86L112.7 40L113.59 38.62L114.48 37.97L115.36 38L116.25 38.45L117.14 39.14L118.03 40L118.92 41.02L119.81 42.08L120.7 42.84L121.58 42.88L122.47 41.9L123.36 40M2 65.16L2.85 63.29L3.71 61.55L4.56 60.65L5.41 61.06L6.26 62.76L7.12 65.16L7.97 67.41L8.82 68.75L9.68 68.87L10.53 67.95L11.38 66.53L12.23 65.16L13.09 64.16L13.94 63.61L14.79 63.43L15.64 63.58L16.5 64.13L17.35 65.16L18.2 66.59L19.06 68.05L19.91 68.97L20.76 68.83L21.61 67.44L22.47 65.16L23.32 62.76L24.17 61.1L25.03 60.72L25.88 61.63L26.73 63.34L27.58 65.16L28.44 66.5L29.29 67.12L30.14 67.11L31 66.69L31.85 66.03L32.7 65.16L33.55 64.1L34.41 63.01L35.26 62.23L36.11 62.2L36.96 63.22L37.82 65.16M46.02 65.16L46.88 63.22L47.74 62.21L48.6 62.24L49.46 63.02L50.32 64.11L51.18 65.16L52.04 66.03L52.89 66.69L53.75 67.12L54.61 67.13L55.47 66.5L56.33 65.16L57.19 63.34L58.05 61.62L58.91 60.71L59.77 61.09L60.63 62.76L61.49 65.16L62.35 67.44L63.21 68.82L64.07 68.96L64.93 68.04L65.79 66.58L66.65 65.16L67.51 64.13L68.37 63.58L69.23 63.43L70.09 63.61L70.95 64.16L71.81 65.16L72.67 66.54L73.53 67.96L74.39 68.88L75.25 68.76L76.1 67.41L76.96 65.16L77.82 62.76L78.68 61.07L79.54 60.65L80.4 61.55L81.26 63.29L82.12 65.16L82.98 66.55L83.84 67.19L84.7 67.17L85.56 66.71L86.42 66.02L87.28 65.16" stroke-width="1.3" style="opacity: 1; stroke: var(--text-soft);"/><path style="stroke: var(--accent); opacity: 1;" d="M74.49 39.52L38.08 40.48" stroke-width="1.63"/><circle cx="156.16" cy="14.84" r="2.8" style="fill: var(--text-soft);"/><circle cx="156.16" cy="40" r="2.8" style="fill: var(--text-soft);"/><circle cx="156.16" cy="65.16" r="2.8" style="fill: var(--text-soft);"/><rect style="fill: var(--accent);" x="91.98" y="57.16" width="2.6" height="14" rx="1"/></g></svg>
+              <span class="card-number" aria-hidden="true">03</span>
+              <h3>Reasoning on the record</h3>
+              <p>Every thesis is challenged before it moves forward, with its reasoning written out to be examined.</p>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- The last three sections play as one, from a day of prices to the finished logo: shared/closing-sequence.js -->
+    <!-- Candlesticks: sections/candlesticks/ -->
+    <section id="candlesticks" class="closing-scene theme-light" aria-label="From one day of prices to a quarter">
+      <div class="pinned-area">
+        <canvas role="img" aria-label="A line of prices over one day folds into a single candlestick. The view pulls back until it is one of 63 candlesticks in a chart, which then parts into three groups."></canvas>
+        <div class="captions page-margin">
+          <p>Up close, it is one day.</p>
+          <p>On its own, it says little.</p>
+          <p>A quarter holds many kinds of opportunity.</p>
+        </div>
+        <p class="picture-note">Illustration only, not market data</p>
+      </div>
+    </section>
+
+    <!-- Pods: sections/pods/ -->
+    <section id="pods" class="closing-scene theme-light" aria-labelledby="pods-title">
+      <div class="pinned-area">
+        <canvas aria-hidden="true"></canvas>
+        <div class="heading">
+          <div class="page-width">
+            <h2 id="pods-title">Three pods</h2>
+            <p class="lead">Each one looks for a different kind of opportunity. All three follow the same six steps.</p>
+          </div>
+        </div>
+        <ul class="pods">
+          <li>
+            <h3>Frontier</h3>
+            <p>New technology while it is still early, from AI to robotics.</p>
+          </li>
+          <li>
+            <h3>Value macro</h3>
+            <p>Prices that have moved away from what the economy says they are worth.</p>
+          </li>
+          <li>
+            <h3>Social arbitrage</h3>
+            <p>Changes in what people talk about and buy, before results show them.</p>
           </li>
         </ul>
       </div>
     </section>
+
+    <!-- Contact: sections/contact/ -->
+    <section id="contact" class="closing-scene theme-light" aria-labelledby="contact-title">
+      <div class="pinned-area">
+        <canvas role="img" aria-label="The Parallax logo"></canvas>
+        <div class="beside-logo page-margin">
+          <div class="page-width">
+            <div class="words">
+              <h2 id="contact-title">Interested? Let’s talk.</h2>
+              <p class="links">
+                <a class="button" href="mailto:info@parallaxfundai.com">Contact us</a>
+                <a class="email" href="mailto:info@parallaxfundai.com">info@parallaxfundai.com</a>
+              </p>
+              <!-- NVIDIA's official badge, exactly as supplied. Do not recolor, crop or redraw it. -->
+              <p class="membership"><span>A Member of</span><img src="assets/nvidia-inception-program-badge-rgb-for-screen.svg" alt="NVIDIA Inception Program" width="167" height="72"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="wrap">
-      <div class="site-footer__row">
-        <span>© 2026 Parallax Fund</span>
-        <a href="contact.html">Contact</a>
-      </div>
-      <p class="site-footer__legal measure">NVIDIA and the NVIDIA logo are trademarks and/or registered trademarks of NVIDIA Corporation in the U.S. and other countries.</p>
+  <footer class="site-footer theme-light page-margin">
+    <div class="page-width">
+      <p>© 2026 Parallax Fund</p>
+      <p class="site-footer-legal">NVIDIA and the NVIDIA logo are trademarks and/or registered trademarks of NVIDIA Corporation in the U.S. and other countries.</p>
     </div>
   </footer>
-
-  <script src="js/figure.js" defer></script>
-  <script src="js/site.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,26 @@
+/* Candlesticks: this section's own styles. Start every rule with #candlesticks.
+   shared/closing-sequence.css explains is-pinned and is-still. While pinned, the script also adds has-parted to
+   the section, once the words must leave, and is-current to one caption. */
+
+#candlesticks { margin-top: -1px; }   /* covers a hairline where the section above ends on a fraction of a pixel */
+#candlesticks .captions { padding-block: 72px 12px; font-weight: 500; font-size: clamp(28px, 3.3vw, 52px); line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
+#candlesticks .picture-note { padding: 0 var(--page-margin) 72px; color: var(--text-soft); font: 400 13px/1.4 var(--font-body); }
+
+/* ---------- Pinned: one caption at a time, under the picture ---------- */
+#candlesticks.is-pinned .captions { position: absolute; left: 0; right: 0; bottom: 44px; display: grid; align-items: end; padding-block: 0; padding-right: calc(var(--page-margin) + 220px); }   /* 220px keeps a long caption clear of the note */
+#candlesticks.is-pinned .captions p { grid-area: 1 / 1; opacity: 0; transform: translateY(10px); transition: opacity .28s ease-out, transform .28s ease-out; }
+#candlesticks.is-pinned .captions p.is-current { opacity: 1; transform: none; }
+#candlesticks.is-pinned .picture-note { position: absolute; right: 0; bottom: 52px; padding-bottom: 0; transition: opacity .28s linear; }
+#candlesticks.is-pinned.has-parted .picture-note { opacity: 0; }
+
+/* ---------- Still: the whole quarter, with every caption under it ---------- */
+#candlesticks.is-still .pinned-area { padding-top: max(100vh - 200px, 340px); padding-top: max(100svh - 200px, 340px); }
+#candlesticks.is-still canvas { bottom: auto; height: max(100vh - 60px, 480px); height: max(100svh - 60px, 480px); }
+#candlesticks.is-still .captions { padding-top: 0; }
+#candlesticks.is-still .captions p { display: inline; }
+
+/* closing-sequence.js holds the same 700 in NARROW_UP_TO. */
+@media (max-width: 700px) {
+  #candlesticks.is-pinned .captions { bottom: 64px; padding-right: var(--page-margin); }
+  #candlesticks.is-pinned .picture-note { left: 0; right: auto; bottom: 30px; }
+}
