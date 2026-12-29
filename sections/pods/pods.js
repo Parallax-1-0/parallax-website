@@ -161,11 +161,12 @@
   const RESTS_AT = 1.36;
   const HEADING_FROM = .22;
   const WORDS_LEAVE = 1.46;        // the pictures stay, for the contact section to pick up
-  const FIRST_POD = .16;           // when the first group starts to change
+  const FIRST_POD = 0;             // when the first group starts to change: at once, because a wait here looks like a freeze
+  const POD_CHANGES = .52;         // how long each piece takes
   /** The groups change one after the other. On phones they have to pass each other to reach their rows, so there
       they go nearly together and the words wait. @param {number} pod @param {boolean} isNarrow @returns {number} */
   const podStarts = (pod, isNarrow) => FIRST_POD + pod * (isNarrow ? .05 : .26);
-  const wordsStart = (pod, isNarrow) => (isNarrow ? .62 + pod * .16 : podStarts(pod, isNarrow) + .24);
+  const wordsStart = (pod, isNarrow) => (isNarrow ? .62 + pod * .16 : podStarts(pod, isNarrow) + .40);
 
   const TALLEST_GAP = .22;         // of the screen, between the heading and the pictures
 
@@ -278,26 +279,42 @@
   /** @param {CanvasRenderingContext2D} context @param {number} drawn 0 to 1 */
   const drawPodLines = (context, drawn) => boxes.forEach((_, pod) => drawLine(context, pod, drawn));
 
+  /** On a short screen the words are there from the start. So each group of candlesticks starts inside its own picture's
+      box, clear of the words. @param {Piece[]} candles of one group @param {Box} box @returns {Piece[]} */
+  const fitInBox = (candles, { left, bottom, width, height }) => {
+    const firstX = Math.min(...candles.map(({ x }) => x));
+    const lastX = Math.max(...candles.map(({ x }) => x));
+    const highest = Math.min(...candles.map(({ wickTop }) => wickTop));
+    const lowest = Math.max(...candles.map(({ wickBottom }) => wickBottom));
+    const scale = Math.min(1, height / (lowest - highest));
+    const down = (y) => bottom - (lowest - y) * scale;
+    return candles.map((candle) => ({
+      ...candle, x: left + (candle.x - firstX) / (lastX - firstX) * width,
+      top: down(candle.top), bottom: down(candle.bottom), wickTop: down(candle.wickTop), wickBottom: down(candle.wickBottom),
+    }));
+  };
+
   /** @param {CanvasRenderingContext2D} context @param {Moment} moment */
-  const draw = (context, { story, seconds, isPinned, width, height, layout, ease }) => {
+  const draw = (context, { story, seconds, isPinned, isMoving, width, height, layout, ease }) => {
     const { isNarrow } = layout;
     const wordsStay = story < WORDS_LEAVE;
     heading.classList.toggle('is-shown', story > HEADING_FROM && wordsStay);
     pods.forEach((pod, i) => pod.classList.toggle('is-shown', story > wordsStart(i, isNarrow) && wordsStay));
 
     interest.forEach((now, pod) => {
-      if (cannotPoint.matches) interest[pod] = isPinned && pod > 0 ? 1 : 0;   // the arm keeps its own calm pace
-      else interest[pod] += ((isPinned && pointedAt === pod ? 1 : 0) - now) * ease(5);
+      if (cannotPoint.matches) interest[pod] = isMoving && pod > 0 ? 1 : 0;   // the arm keeps its own calm pace
+      else interest[pod] += ((isMoving && pointedAt === pod ? 1 : 0) - now) * ease(5);
     });
     const pieces = podPieces(seconds);
-    const candles = isPinned ? closingSequence.partedPieces(width, height, seconds, layout) : null;
+    let candles = isMoving ? closingSequence.partedPieces(width, height, seconds, layout) : null;
+    if (candles && !isPinned) candles = boxes.flatMap((box, pod) => fitInBox(candles.slice(pod * EACH, (pod + 1) * EACH), box));
     pods.forEach((_, pod) => {
       const start = podStarts(pod, isNarrow);
-      drawLine(context, pod, isPinned ? glide((story - start - .22) / .32) : 1);
+      drawLine(context, pod, isMoving ? glide((story - start - .36) / .32) : 1);
       for (let i = 0; i < EACH; i += 1) {
         const piece = pieces[pod * EACH + i];
         const candle = candles?.[pod * EACH + (pod ? i : CANDLE_FOR_PART[i])];
-        drawPiece(context, candle ? blendPieces(candle, piece, glide((story - start - i * .006) / .42)) : piece);
+        drawPiece(context, candle ? blendPieces(candle, piece, glide((story - start - i * .006) / POD_CHANGES)) : piece);
       }
     });
   };
@@ -310,5 +327,6 @@
   };
 
   Object.assign(closingSequence, { podPieces, drawPodLines });
-  closingSequence.addScene({ section, length: STORY_LENGTH, restsAt: RESTS_AT, draw, measure, clear });
+  const spoken = [...heading.querySelectorAll('h2, p'), ...pods].map((words) => ({ words, at: RESTS_AT }));
+  closingSequence.addScene({ section, length: STORY_LENGTH, restsAt: RESTS_AT, spoken, draw, measure, clear });
 })();

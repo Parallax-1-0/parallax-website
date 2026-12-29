@@ -70,31 +70,55 @@
   document.documentElement.addEventListener('pointerleave', () => { pointer.lastMoved = -Infinity; });
 
   /* ---- Scroll glide ----
-     A mouse wheel moves the page in jumps of about 100 pixels. The drawings follow
-     a spring instead, which turns those jumps into one continuous glide and never
-     overshoots. The page itself always scrolls normally. The glide is off for touch,
-     where scrolling is already continuous, and for jumps longer than a screen or so,
-     such as menu links. */
+     A mouse wheel moves the page in jumps of about 100 pixels, and a flick of the finger
+     moves it half a screen in a few frames. The drawings follow a spring instead, which
+     turns both into one continuous glide and never overshoots. The page itself always
+     scrolls normally. The glide is off for jumps longer than a screen or so, such as menu
+     links. */
   const SPRING = 11;             // higher follows the page more closely
+  const TOUCH_SPRING = 8;        // softer, because a flick is much faster than a wheel
   const LONGEST_GLIDE = 1.4;     // in screens
+  const TURN_SHARE = .5;         // of the page's speed, for a drawing that was still behind when the page turned around
+  const TURN_EASE = 22;          // higher turns the drawing around sooner
+  const LONGEST_TOUCH_LAG = .9;  // in screens; on a very fast flick the drawings keep this distance and do not snap to the page
+  let lastTarget = 0;
   let glidePosition = null;
   let glideSpeed = 0;
   let scrollLag = 0;             // how many pixels the drawings trail the page
 
   const moveGlide = (deltaSeconds) => {
     const target = window.scrollY;
-    const jumped = glidePosition === null || Math.abs(target - glidePosition) > window.innerHeight * LONGEST_GLIDE;
-    if (jumped || isMotionReduced || touchOnly.matches) {
+    const isTouch = touchOnly.matches;
+    const moved = target - lastTarget;
+    lastTarget = target;
+    const jumped = glidePosition === null || Math.abs(isTouch ? moved : target - glidePosition) > window.innerHeight * LONGEST_GLIDE;
+    if (jumped || isMotionReduced) {
       glidePosition = target;
       glideSpeed = 0;
       scrollLag = 0;
       return;
     }
     const distance = glidePosition - target;
-    const decay = Math.exp(-SPRING * deltaSeconds);
-    const push = (glideSpeed + SPRING * distance) * deltaSeconds;
+    if (moved * distance > 0 && deltaSeconds > 0) {
+      /* The page turned around before the drawing had caught up. The spring would carry it on the old way for a moment,
+         which looks like a freeze. Instead it turns too, and moves more slowly until the page meets it. */
+      glideSpeed += (moved * TURN_SHARE / deltaSeconds - glideSpeed) * (1 - Math.exp(-deltaSeconds * TURN_EASE));
+      glidePosition += glideSpeed * deltaSeconds;
+      scrollLag = target - glidePosition;
+      return;
+    }
+    const spring = isTouch ? TOUCH_SPRING : SPRING;
+    const decay = Math.exp(-spring * deltaSeconds);
+    const push = (glideSpeed + spring * distance) * deltaSeconds;
     glidePosition = target + (distance + push) * decay;
-    glideSpeed = (glideSpeed - SPRING * push) * decay;
+    glideSpeed = (glideSpeed - spring * push) * decay;
+    const longestLag = window.innerHeight * LONGEST_TOUCH_LAG;
+    if (isTouch && Math.abs(target - glidePosition) > longestLag) {
+      glidePosition = target - Math.sign(target - glidePosition) * longestLag;
+      /* Any faster, and the spring would carry the drawing past the page when the page stops, and then back. */
+      const fastest = spring * longestLag;
+      glideSpeed = deltaSeconds > 0 ? Math.max(-fastest, Math.min(fastest, moved / deltaSeconds)) : 0;
+    }
     if (Math.abs(glidePosition - target) < 0.08 && Math.abs(glideSpeed) < 2) {
       glidePosition = target;
       glideSpeed = 0;
@@ -124,6 +148,7 @@
    *   top meets the top of the screen, 1 when its bottom meets the bottom. For a shorter
    *   one: 0 as it enters from below, 1 as it leaves at the top
    * @property {number} scrollLag     pixels the drawing trails the page, already in `progress`
+   * @property {boolean} cameBack     true on the first frame, and after the element was off the screen
    * @property {number} width         of the screen, in pixels
    * @property {number} height        of the screen, in pixels
    * @property {number} pixelRatio    of the screen, at most 2
@@ -139,7 +164,7 @@
    * @returns {() => void} stops the drawing
    */
   const onFrame = (element, draw) => {
-    const drawing = { element, draw, firstSeen: null };
+    const drawing = { element, draw, firstSeen: null, isAway: true };
     drawings.add(drawing);
     redraw();
     return () => { drawings.delete(drawing); };
@@ -151,6 +176,23 @@
       ? -(box.top + scrollLag) / pinnedDistance
       : (screenHeight - box.top - scrollLag) / (screenHeight + box.height);
     return clamp(share);
+  };
+
+  /* A screen too short to pin a picture, such as a phone on its side, scrolls past it instead. There the picture draws
+     itself while it climbs from near the foot of the screen to the middle, and backward on the way down. */
+  const CLIMB_STARTS = .85;      // of the screen's height
+  /** @param {number} quickest the fewest seconds the picture takes, however fast the page scrolls
+      @returns {(box: DOMRect, frame: Frame) => number} how far the picture has drawn, 0 to 1; call it on every frame */
+  const drawnByClimbing = (quickest) => {
+    let drawn = null;
+    return (box, { height, deltaSeconds, scrollLag: lag }) => {
+      const start = height * CLIMB_STARTS;
+      const wanted = clamp((start - box.top - lag) / (start - (height - box.height) / 2));
+      const isSeen = box.bottom > 0 && box.top < height;
+      const longest = isSeen && drawn !== null ? deltaSeconds / quickest : 1;
+      drawn = (drawn ?? wanted) + clamp(wanted - (drawn ?? wanted), -longest, longest);
+      return drawn;
+    };
   };
 
   const drawFrame = (now) => {
@@ -167,7 +209,9 @@
     const height = window.innerHeight;
     for (const drawing of drawings) {
       const box = drawing.element.getBoundingClientRect();
-      if (box.bottom < -OFFSCREEN_MARGIN || box.top > height + OFFSCREEN_MARGIN) continue;
+      const cameBack = drawing.isAway;
+      drawing.isAway = box.bottom < -OFFSCREEN_MARGIN || box.top > height + OFFSCREEN_MARGIN;
+      if (drawing.isAway) continue;
       drawing.firstSeen ??= now;
       try {
         drawing.draw({
@@ -175,6 +219,7 @@
           deltaSeconds,
           progress: progressOf(box, height),
           scrollLag,
+          cameBack,
           width,
           height,
           pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO),
@@ -226,7 +271,7 @@
   window.Parallax = {
     clamp, mix, smoothStep, seededRandom,
     reducedMotion, isSmallScreen, pointer,
-    onFrame, redraw, frameTimes,
+    onFrame, redraw, frameTimes, drawnByClimbing,
     fitCanvas, LOGO_SHAPES,
   };
 })();

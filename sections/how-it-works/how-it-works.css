@@ -4,8 +4,8 @@
    The script adds one of these classes:
 
      is-pinned    the section holds still on screen while scrolling moves a track sideways
-     is-still     six finished pictures, one under the other, because of reduced motion
-                  or a screen too short to pin
+     is-still     six pictures, one under the other: finished ones with reduced motion;
+                  on a screen too short to pin, each draws itself as it comes up
 
    While pinned, the script also sets --title-top, --words-top and --heading-size here. */
 
@@ -34,7 +34,7 @@
 #how-it-works .step-number { margin-right: .15em; }
 
 /* ---------- Pinned: one picture that slides sideways, and one step's words at a time ---------- */
-#how-it-works.is-pinned { height: 760vh; }
+#how-it-works.is-pinned { height: 1330vh; }
 #how-it-works.is-pinned .pinned-area {
   position: sticky; top: 0; overflow: clip;
   height: 100vh; height: 100svh;
@@ -84,7 +84,7 @@
 /* how-it-works.js holds the same 860 in WIDE_FROM: change both together. */
 @media (max-width: 860px) {
   #how-it-works.is-pinned {
-    --nudge: 14px; height: 660vh;
+    --nudge: 14px; height: 1155vh;
     /* The longest heading, "Manage the position", is just under 9.1 times as wide as its size. Under 360px this keeps it on screen. */
     --heading-size: min(clamp(36px, 7.4vw, 56px), (100vw - var(--page-margin) - 12px) / 9.1);
   }

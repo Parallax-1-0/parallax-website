@@ -6,11 +6,10 @@
 
 - **What we are building:** a new landing page that explains Parallax as you scroll. A logo breaks into a noisy market signal, the signal becomes a clear line, and that line leads through how we work, what we build and our three pods. It ends with the logo rebuilt beside "Interested? Let's talk."
 - **Why:** the live page is one short screen. It says what Parallax does but does not show it. The new page is written for technology investors.
-- **Where it stands (2026-12-28):** every section of the page is built, checked and joined on this branch (phases 0 to 5). The arrow cursor, the tests on real devices and the launch are left. The live site has not changed.
+- **Where it stands (2026-12-29):** the whole page is built, checked and tested on a real iPhone and a Mac (phases 0 to 7). Only the launch is left. The live site has not changed.
 - **How we keep the live site safe:** each section gets its own small branch, is tested there, and only then joins this branch. This branch reaches `main` once, at launch.
 - **Not finished:**
-  - The solid arrow cursor (phase 6) is built and in review.
-  - Firefox, real phones, screen readers and slow connections are untested. So far the page has been tested in Chrome and Safari on one Mac, and in Safari in an iPhone simulator.
+  - Firefox, real Android phones, Windows and tablets with a mouse are untested. Moulik accepted these as exceptions on 2026-12-29.
   - The mockup folder and the old site's unused files are still on this branch. Phase 8 deletes them.
 - **What you need to decide or do:** see the next section.
 
@@ -21,7 +20,8 @@
 | May the pod names and their one-line descriptions be public? | **Decided 2026-12-28:** yes. Both founders approved these words. Frontier: "New technology while it is still early, from AI to robotics." Value macro: "Prices that have moved away from what the economy says they are worth." Social arbitrage: "Changes in what people talk about and buy, before results show them." | Phase 5 |
 | Are the three candlestick captions right? | **Decided 2026-12-28:** Moulik kept the first and replaced the other two, because they did not lead into the next section. They now read "Up close, it is one day.", "On its own, it says little." and "A quarter holds many kinds of opportunity." | Phase 5 |
 | Keep the separate contact page? | **Decided 2026-12-28:** no. Its form only opened the visitor's email app, which the new button does too. The old address leads to the new contact section. | Phase 1 |
-| Which Android phone do we test on? | Borrow one. If nobody has one, use a paid service that lends real phones over the internet. | Phase 7 |
+| Which Android phone do we test on? | **Decided 2026-12-29:** none. Moulik chose to launch without a test on a real Android phone. | Phase 7 |
+| Do we test in Firefox? | **Decided 2026-12-29:** no. It is not on this Mac, and Moulik does not want to download it. | Phase 7 |
 | Who gives the final approval of the wording and the launch? | Both founders. | Phase 8 |
 
 ## Phases at a glance
@@ -34,11 +34,11 @@
 | 3 | How it works: six steps on a sideways track | Done |
 | 4 | What we build: three cards that draw themselves | Done |
 | 5 | Closing sequence: candlesticks, three pods, logo ending with the NVIDIA badge | Done |
-| 6 | Solid arrow cursor | Built, in review |
-| 7 | Test on Safari, Firefox and real phones | Planned |
+| 6 | Solid arrow cursor | Done |
+| 7 | Test the whole page on real devices | Done |
 | 8 | Launch | Planned |
 
-- **Order:** Phase 6 is next. Phase 7 needs the whole page, and Phase 8 comes last.
+- **Order:** only phase 8, the launch, is left.
 - **Review as you go:** each section is shown to Moulik before it joins this branch.
 
 ## Words used here
@@ -110,6 +110,7 @@ A section joins this branch only when all of these are true:
   - **Matches the mockup:** every number sent to the graphics card is the same, scrolling down and up, at the four sizes. The header differs on purpose: it links only to Contact.
   - **Smooth:** the largest steps are 1.6% for the logo breaking apart and 3.1% for any other stage. Our own code takes about 1 millisecond a frame.
   - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator. All 215 checks passed at the merge; run them with `node checks/check-page.mjs`. Firefox and real phones are untested.
+  - **Changed in phase 7:** on phones it takes one more screen of scrolling than the mockup, 4.7 instead of 3.7, and a mouse that only rests on the market no longer stops the clear window.
   - **Added after testing in Safari:** the points return if the browser takes WebGL away for a moment, iPhone Safari's own bars stay dark, the layout no longer switches while a small iPhone's toolbar shrinks, and the logo no longer covers a button on small iPhones.
 
 ### 3. How it works
@@ -122,12 +123,14 @@ A section joins this branch only when all of these are true:
 - **Done when:** all six steps match the mockup and none feels rushed.
 - **Needs first:** nothing.
 - **Depends on:** Phase 1.
-- **Risks:** it is the longest section. If early readers skip it, shorten the scroll before cutting a step.
+- **Risks:** it is the longest section, and phase 7 made it longer. If early readers skip it, shorten the scroll before cutting a step.
 - **Status:** Done, merged 2026-12-28 as f8585ab.
   - **Matches the mockup:** every painting instruction is the same, scrolling down, scrolling up and jumping, at the four sizes and with reduced motion.
   - **Smooth:** the line reverses direction once between "Map the connections" and "Write the thesis", like the mockup. Our own code takes about 2 milliseconds a frame.
   - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. All 488 checks passed at the merge; run them with `node checks/check-page.mjs`. Firefox and real phones are untested.
   - **Different from the mockup on purpose:** in small windows where labels ran into each other or were cut off, the drawings use the stacked arrangement made for tall phones. On screens under 360 pixels wide, the headings shrink to fit, and under 350 the labels in steps 4 and 6 are slightly smaller. When a phone is turned sideways and back, the reader stays at the same step.
+  - **Changed in phase 7, on screens too short to pin, such as a phone on its side:** each of the six pictures draws itself as it comes up. Before, they were finished, still pictures.
+  - **Changed in phase 7, at Moulik's request:** the pictures draw much more slowly, above all in steps 3, 4 and 5. The section takes 12.3 screens of scrolling on a laptop (the mockup had 6.6) and 10.6 on a phone (5.6).
 
 ### 4. What we build
 ![Large drawings above three cards that fill in one by one](stills/what-we-build.jpg)
@@ -145,6 +148,7 @@ A section joins this branch only when all of these are true:
   - **Smooth:** our own code takes about 1 millisecond a frame. Safari on a Mac and in the iPhone simulator kept 60 frames a second.
   - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. All 783 checks passed at the merge; run them with `node checks/check-page.mjs`. Firefox and real phones are untested.
   - **Different from the mockup on purpose:** on very large and very tall screens the big drawings grow, because about a quarter of the screen stayed empty under the cards. When the window changes size or a phone is turned, the reader stays at the same card.
+  - **Changed in phase 7, at Moulik's request:** on phones each card draws over more scrolling, and takes at least 0.7 seconds.
   - **Changed in the shared code:** turning reduced motion on or off while the page is open now works in Chrome, for all sections. Before, Chrome never told the page about the change.
 
 ### 5. Closing sequence
@@ -162,9 +166,10 @@ A section joins this branch only when all of these are true:
   - **Matches the mockup:** the drawings and words are the same, scrolling down and up, at the common laptop and phone sizes, apart from the changes below.
   - **Smooth:** the picture is the same on both sides of each hand-over, and the arm runs a full cycle without a jump. Our own code takes about 1 millisecond a frame. Safari on a Mac and in the iPhone simulator kept 60 frames a second.
   - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. All 1,154 checks for the whole page passed before the merge; run them with `node checks/check-page.mjs`. Firefox and real phones are untested.
-  - **Different from the mockup on purpose, approved by Moulik:** on tall screens the "Three pods" heading sits lower, closer to its pictures. Short screens show still pictures. The still version shows all three captions together. During a very fast scroll the picture holds until the drawing catches up.
+  - **Different from the mockup on purpose, approved by Moulik:** on tall screens the "Three pods" heading sits lower, closer to its pictures. Short screens do not pin the pictures: they scroll past, with all three captions together (since phase 7 they draw themselves there). During a very fast scroll the picture holds until the drawing catches up.
   - **Changed at Moulik's request:** on phones the three pictures are centered, and the robotic arm is about 40% larger. In the mockup they stood at the left. On touch screens, which have no pointer, Value macro and Social arbitrage move by themselves; with a mouse they move while pointed at.
   - **Small corrections:** on short screens the three groups of candlesticks shrink a little to stay clear of the heading, the logo is smaller on a phone on its side, and outlines no longer shift by a pixel where the pods hand over to the logo.
+  - **Changed in phase 7:** the candlesticks change into the pods without a wait. Before, nothing moved for almost half a screen of scrolling, which looked like a freeze. On screens too short to pin, such as a phone on its side, the three pictures draw themselves as they come up, clear of the words.
   - **Fixed after Codex's review:** someone using the Tab key could land on a contact link that was not visible yet. The page now brings the finished logo and its words into view.
 
 ### 6. Solid arrow cursor
@@ -176,27 +181,46 @@ A section joins this branch only when all of these are true:
 - **Needs first:** nothing.
 - **Depends on:** Phase 1.
 - **Risks:** some visitors dislike custom cursors. It can be removed without touching anything else. If the page ever freezes for a moment, a drawn pointer freezes with it.
-- **Status:** Built, 2026-12-28. It joins this branch through a pull request that Codex reviews, after Moulik has looked at it.
+- **Status:** Done, merged 2026-12-29 as 966ef65.
   - **Matches the mockup:** the shapes, colors and place are the same at every spot compared, at three window sizes, while moving, pressing and letting go.
   - **Exact:** the tip is where the real pointer is within the same movement, so it is never a frame late.
   - **Different from the mockup on purpose, approved by Moulik:** the normal pointer shows behind the right-click menu, where the mockup's arrow stayed stuck, and outside the window while a button is held down, where the mockup showed no pointer at all. Zooming in with two fingers does not enlarge the arrow. With reduced motion it is off, as this plan says; the mockup drew a calmer arrow.
   - **Left out:** the mockup's switcher between cursors, and its rule for charts, which no section used.
   - **Corrected on the way:** the outlined "How it works" button in the opening stays outlined when pointed at, as in the mockup. It filled with violet.
   - **Changed in "What we build":** one line that marks a finished card, so the arrow turns around the middle of that card.
-  - **Tested in:** Chrome and Safari on a Mac. Our own code takes at most about 2 milliseconds a frame with the mouse moving, and Safari kept about 60 frames a second. All 1,231 checks for the whole page pass; run them with `node checks/check-page.mjs`. Firefox and Windows are untested.
+  - **Tested in:** Chrome and Safari on a Mac. Our own code takes at most about 2 milliseconds a frame with the mouse moving, and Safari kept about 60 frames a second. All 1,231 checks for the whole page passed at the merge; run them with `node checks/check-page.mjs`. Firefox and Windows are untested.
 
 ### 7. Test the whole page on real devices
 ![The page on a phone](stills/phone.jpg)
 
-- **What:** the complete page in Safari, Firefox and Chrome, on a Mac, an iPhone and an Android phone.
+- **What:** the complete page in Safari and Chrome on a Mac and in Safari on an iPhone, with a slow connection, the keyboard and a screen reader. Firefox and a real Android phone were planned too, and left out by Moulik's decision.
 - **How:** go through the page on each device in both directions, and record what fails. Then fix it and test again.
-- **Why:** so far the page has been tested in Chrome and Safari on one Mac, and in Safari in an iPhone simulator. A simulator does not show how fast a real phone draws, and nothing has been tested in Firefox or on Android.
+- **Why:** before this phase the page had been tested only in Chrome and Safari on one Mac, and in Safari in an iPhone simulator. A simulator does not show how fast a real phone draws.
 - **Tests:** the shared checks on each device, plus loading on a slow connection and reading the page with a screen reader.
 - **Done when:** every device passes, or a founder accepts a named exception.
-- **Needs first:** an Android phone to borrow, or a testing service.
+- **Needs first:** an iPhone, and Moulik's time for the tests by hand.
 - **Depends on:** Phases 2 to 6.
-- **Risks:** older phones may draw the opening slowly and need fewer points. Firefox may need changes to the pinned sections.
-- **Status:** Planned.
+- **Risks:** older phones may draw the opening slowly and need fewer points. A fault that only Firefox, Android or Windows shows would first be seen by visitors.
+- **Status:** Done, 2026-12-29.
+  - **Real iPhone (440 pixels wide, Safari):** Moulik scrolled the whole page down and back up three times. It kept about 60 frames a second, with no errors. Some movements still felt choppy or too fast, because each frame moved the picture too far. After the fixes below, Moulik approved the speed. Held sideways, the page showed still pictures instead of animations; that is fixed below, and Moulik confirmed it on the iPhone. The Contact email link works there too.
+  - **Safari on a Mac, by hand:** Moulik scrolled the page and found that the market picture stopped and that steps 3 to 5 of "How it works" went too fast. After the fixes, Moulik approved the speed. Pointing at and clicking the buttons with a real mouse works.
+  - **VoiceOver on a Mac, by hand:** everything is read, but the page fell behind the voice as Moulik went on. That is fixed below, and Moulik confirmed it by listening again.
+  - **Chrome and Safari on a Mac, automatic:** every word shows while scrolling down and up, the five links land in the right place, and both keep 60 frames a second. Safari was also tested with the page opened as a file. These Safari runs were made before the fixes below. All 1,259 checks pass in Chrome with the fixes; run them with `node checks/check-page.mjs`.
+  - **Simulated only:** Safari in an iPhone 17 simulator, and Chrome at two Android screen sizes with the processor slowed 4 and 6 times. Both pass. Neither counts as a real phone.
+  - **Slow connection:** on slow 3G the first words show after about 1.5 seconds, and the whole page is about 207 KB. Contact pressed before the page has finished loading still leads to the contact section. If a script or the fonts do not arrive, the words can still be read.
+  - **Keyboard and screen reader structure:** every link and button can be reached, is visible and shows a ring when selected, at three screen sizes and with reduced motion. The list of names that Chrome gives to screen readers is complete at every place on the page.
+  - **Fixed, slow connection:** the headline ran past the right edge of a laptop screen until all three fonts had arrived. It is now measured as each font arrives. Tested in Chrome and Safari.
+  - **Fixed, scrolling:**
+    - After a flick of the finger the drawings now glide, as they already did for a mouse wheel.
+    - When the reader turns around, the drawings turn within 0.1 seconds. They used to go on the old way for 0.15 seconds.
+    - In "How it works" the pictures have a top speed. After one flick, steps 3 to 5 take 2.0 to 2.4 seconds to draw, instead of less than one.
+    - The changes to single sections are listed under phases 2 to 5.
+  - **Fixed, iPhone held sideways:** there is no room to pin a picture beside its words, so the page showed nine finished, still pictures. Now each one draws itself while it scrolls into view, over about two seconds at least, and plays backward on the way back. Small iPhones and very low windows get the same. With reduced motion they stay still.
+  - **Fixed, screen readers:** a pinned section shows its words one after the other in the same place, so a screen reader thought they were all on the screen and never scrolled. 53 of 78 texts were read while the page showed something else. Now each text has a place in the page where it shows, and going to it brings up its picture. In Safari on a Mac, all 74 texts tested match, going down and back up.
+  - **Fixed after Codex's review:** a tap on the market moves the clear window again, and after a very fast flick the drawings no longer run past the page and come back. Both faults came from this phase's own changes.
+  - **Longer page:** the page is now 27.5 screens long on a laptop (21.8 before this phase) and 25 on a phone (19.1).
+  - **Known limit:** on phones, a screen reader can read a card in "What we build" a moment before its drawing is finished and its words show.
+  - **Exceptions accepted by Moulik, 2026-12-29:** Firefox, a real Android phone, Windows, and a tablet with a mouse are untested.
 
 ### 8. Launch
 - **What:** the new page replaces the live site.
@@ -211,6 +235,7 @@ A section joins this branch only when all of these are true:
 
 ## History
 
+- **2026-12-29, fourth version:** phases 6 and 7 are done. Moulik left Firefox, real Android phones, Windows and tablets with a mouse out of phase 7. Moulik's own tests on an iPhone and a Mac led to slower drawings, a longer page, moving pictures on a phone held sideways, and a page that keeps up with a screen reader.
 - **2026-12-28, third version:** phases 1 to 5 are done, so the summary, the decisions and phases 7 and 8 now describe the built page instead of the mockup. Two fixes outside the phases also joined: resizing the window keeps the reader's place in "How it works" (14187f0), and the fonts are kept in the site so a slow Google Fonts cannot freeze the page (763a900).
 - **2026-12-28, second version:** three changes from Moulik. The NVIDIA badge moved from its own strip to the contact section. Frontier's picture became a moving robotic arm, because the old bars looked too much like Value macro's. The opening was retimed because it felt choppy: some stages finished in two or three clicks of a mouse wheel. The largest step in one frame fell from 10.1% to 3.4%.
 - **2026-12-28:** first version. The approved drawings are kept and moved over, not rewritten, because their timing was already corrected several times. The frame around them is rebuilt.

@@ -18,11 +18,12 @@
   const LINE_DRAWS = [-.55, .22];
   const LINE_FOLDS = [.26, .66];
   const VIEW_PULLS_BACK = [.68, 1.26];
-  const QUARTER_PARTS = [1.44, 1.90];
   const STORY_LENGTH = 2.05;
+  const QUARTER_PARTS = [1.44, STORY_LENGTH];  // to the very end, where the pods start: a wait here looks like a freeze
   const RESTS_AT = 1.35;                       // the whole quarter, before it parts
   const CAPTIONS_FROM = [-Infinity, .5, .94];  // when each caption takes over from the last
   const CAPTIONS_LEAVE = 1.64;
+  const CAPTIONS_SPOKEN = [.05, .70, 1.35];    // more than half a screen apart, or a screen reader has no need to scroll to the next
 
   const DAYS = PIECES;                         // trading days in a quarter
   const MIDDLE_DAY = 31;
@@ -293,5 +294,5 @@
   };
 
   Object.assign(closingSequence, { partedPieces, partedTop });
-  closingSequence.addScene({ section, length: STORY_LENGTH, restsAt: RESTS_AT, draw, clear });
+  closingSequence.addScene({ section, length: STORY_LENGTH, startsAt: LINE_DRAWS[0], restsAt: RESTS_AT, spoken: captions.map((words, i) => ({ words, at: CAPTIONS_SPOKEN[i] })), draw, clear });
 })();

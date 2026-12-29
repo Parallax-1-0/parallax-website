@@ -5,7 +5,7 @@
    these classes to all three together:
 
      is-pinned    each picture holds still on screen while scrolling moves it forward
-     is-still     three finished pictures, one under the other, because of reduced motion or a short screen
+     is-still     three pictures, one under the other: finished ones with reduced motion; on a short screen each draws itself
 
    and, while pinned:
 
