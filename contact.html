@@ -3,20 +3,100 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Contact Parallax Fund</title>
-  <!-- The contact page is now a section of the front page. This line sends old links
-       there at once and needs no script. The link below is for the rare browser that
-       ignores it. -->
-  <meta http-equiv="refresh" content="0; url=index.html#contact">
-  <link rel="canonical" href="https://parallaxfundai.com/">
-  <meta name="theme-color" content="#0d0c11">
+  <title>Contact — Parallax Fund</title>
+  <meta name="description" content="Interested in Parallax Fund? Get in touch.">
+  <meta name="theme-color" content="#fbfafc">
   <link rel="icon" type="image/svg+xml" href="assets/parallax-fund-mark-flat.svg">
-  <style>
-    body { margin: 0; padding: 48px 20px; background: #0d0c11; color: #eeedf2; font: 400 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
-    a { color: #b9a4ff; }
-  </style>
+  <link rel="apple-touch-icon" href="assets/parallax-fund-icon-3d-on-black.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Set before first paint: the colour theme (a saved choice, else the device's setting).
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem("theme"); } catch (e) {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-theme", theme);
+      // Headings start in the ink colour and turn violet as they come on screen
+      // (js/site.js); it is withdrawn if that script never starts.
+      if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("ink-anim");
+        window.addEventListener("load", function () {
+          if (!window.__inkReady) document.documentElement.classList.remove("ink-anim");
+        });
+      }
+    })();
+  </script>
 </head>
-<body>
-  <p>Our contact details have moved. <a href="index.html#contact">Go to the contact section</a></p>
+<body class="page-contact">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap site-header__row">
+      <a class="brand" href="index.html" aria-label="Parallax Fund — home">
+        <img class="brand__mark" src="assets/parallax-fund-mark.svg" alt="" width="71" height="92">
+        <span class="brand__word"><img src="assets/parallax-fund-wordmark.svg" alt="" width="780" height="104"></span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="index.html">Home</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2Z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="contact">
+      <div class="wrap">
+        <div class="measure">
+          <h1>Interested? Get in touch.</h1>
+          <p class="lead">Leave a note and we’ll get back to you.</p>
+          <p class="contact__direct" id="contact-direct" hidden>
+            Or email us directly at <a class="link" id="contact-direct-link" href="#"></a>
+          </p>
+
+          <form class="form" id="contact-form">
+            <div class="field">
+              <label for="f-name">Name</label>
+              <input id="f-name" name="name" type="text" autocomplete="name" required>
+            </div>
+            <div class="field">
+              <label for="f-email">Email</label>
+              <input id="f-email" name="email" type="email" autocomplete="email" required>
+            </div>
+            <div class="field">
+              <label for="f-org">Organization <span class="field__opt">(optional)</span></label>
+              <input id="f-org" name="organization" type="text" autocomplete="organization">
+            </div>
+            <div class="field">
+              <label for="f-msg">Message</label>
+              <textarea id="f-msg" name="message" rows="5" required></textarea>
+            </div>
+            <div class="form__foot">
+              <button class="btn" type="submit">Send message</button>
+              <p class="form__status" id="form-status" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="site-footer__row">
+        <span>© 2026 Parallax Fund</span>
+        <a href="index.html">Home</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/site.js" defer></script>
 </body>
 </html>
