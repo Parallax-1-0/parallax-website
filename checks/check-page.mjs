@@ -1813,7 +1813,6 @@ const checkTouchGlide = async (browser, home) => {
   await browser.visit(home);
   const { lags, steps, screen } = await browser.inPage(`(async () => {
     const travel = [], lags = [];
-
     const stop = Parallax.onFrame(document.querySelector('main'), ({ scrollLag }) => { travel.push(scrollY - scrollLag); lags.push(scrollLag); });
     const started = performance.now();
     for (let share = 0; share < 1;) {

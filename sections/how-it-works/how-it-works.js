@@ -1170,7 +1170,7 @@
   const DRAWN_ON_ARRIVAL = .56;           // of step 1, before the section is pinned
 
   /* How much scrolling each step gets, compared with the first. The three with the most to read get more. The last
-     one ends with the section, a little past its middle. */
+     one ends with the section, a little past its middle, so it gets more too: its picture has to finish before that. */
   const STEP_LENGTHS = [1, 1, 1.8, 2, 1.8, 1.3];
   const stepStarts = STEPS.map((_, step) => STEP_LENGTHS.slice(0, step).reduce((sum, length) => sum + length, 0));
   const scrollLengthAt = (story) => {
@@ -1419,6 +1419,7 @@
 
   const useMode = (pinned) => {
     isPinned = pinned;
+    storyNow = null;       // the reader may have gone on while the pictures were still
     section.classList.remove('has-changed');
     section.classList.toggle('is-pinned', pinned);
     section.classList.toggle('is-still', !pinned);

@@ -1145,7 +1145,7 @@
      far down the screen that card is, in screens. */
   let place = { card: cards.length - 1, story: null, cardTop: null };
   const QUICKEST_CARD = .7;   // seconds
-  /** On a quick flick a card goes on drawing for a moment, so its picture never just appears. @param {object} card
+  /** On a quick flick a card goes on drawing for a moment, so its picture never just appears. @param {Card} card
       @param {number} wanted 0 to 1 @param {number} deltaSeconds 0 to go there at once @returns {number} 0 to 1 */
   const paceCard = (card, wanted, deltaSeconds) => {
     const longest = deltaSeconds > 0 && card.time !== null ? deltaSeconds / QUICKEST_CARD : 1;
