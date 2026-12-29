@@ -29,7 +29,7 @@
 |---|---|---|
 | 0 | Save the approved mockup and this plan | Done |
 | 1 | Build the page frame: header, footer and shared code | Done |
-| 2 | Opening: logo to signal and back | Planned |
+| 2 | Opening: logo to signal and back | Built, in review |
 | 3 | How it works: six steps on a sideways track | Planned |
 | 4 | What we build: three cards that draw themselves | Planned |
 | 5 | Closing sequence: candlesticks, three pods, logo ending with the NVIDIA badge | Planned |
@@ -105,7 +105,11 @@ A section joins this branch only when all of these are true:
 - **Needs first:** nothing.
 - **Depends on:** Phase 1.
 - **Risks:** this is the heaviest drawing on the page. Older phones may need fewer points. It is also a long scroll before "How it works", so watch whether early readers leave.
-- **Status:** Planned.
+- **Status:** Built, 2026-12-28. It joins this branch through a pull request that Codex reviews, after Moulik has looked at it.
+  - **Matches the mockup:** every number sent to the graphics card is the same, scrolling down and up, at the four sizes. The header differs on purpose: it links only to Contact.
+  - **Smooth:** the largest steps are 1.6% for the logo breaking apart and 3.1% for any other stage. Our own code takes about 1 millisecond a frame.
+  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator. Run the 197 checks with `node checks/check-page.mjs`. Firefox and real phones are untested.
+  - **Added after testing in Safari:** the points return if the browser takes WebGL away for a moment, iPhone Safari's own bars stay dark, the layout no longer switches while a small iPhone's toolbar shrinks, and the logo no longer covers a button on small iPhones.
 
 ### 3. How it works
 ![Six steps: read the market, map the connections, write the thesis, challenge it, execute, manage the position](stills/how-it-works.jpg)

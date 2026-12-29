@@ -1,7 +1,141 @@
-/* Opening: this section's own styles. Phase 2 fills this file. Start every rule with #opening. */
+/* Opening: this section's own styles. Start every rule with #opening.
 
-/* How far the opening scrolls. When phase 2 pins the opening, set the taller height
-   here (the mockup uses 500vh, and 472vh on narrow screens) and use the same value
-   for the section's height. The header reads it to know when to leave. */
+   Without its script, or without WebGL (fast point drawing in the browser), the
+   section is two ordinary screens: the words over a still picture, then the violet
+   statement. The script adds these classes:
+
+     has-points   the points can be drawn, so the canvas replaces the still picture
+     is-pinned    the section holds still on screen while scrolling moves its drawing
+     is-reduced   the points are drawn as two still pictures, because of reduced motion
+
+   It also adds opening-is-pinned to the page itself, for the length below. */
+
+/* How far the opening scrolls. The header reads this to know when to leave.
+   opening.js holds the same two lengths in STORY_LENGTH: change both together. */
 :root { --opening-length: 100vh; }
 @supports (height: 100svh) { :root { --opening-length: 100svh; } }
+:root.opening-is-pinned { --opening-length: 500vh; }
+@media (max-width: 900px) { :root.opening-is-pinned { --opening-length: 472vh; } }
+
+/* ---------- First screen: words over the drawing ---------- */
+#opening { position: relative; }
+#opening .first-screen { position: relative; height: 100vh; height: 100svh; min-height: 620px; overflow: hidden; }
+#opening :is(canvas, .still-picture) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#opening canvas { display: none; }
+#opening.has-points canvas { display: block; }
+#opening.has-points .still-picture { display: none; }
+
+/* The window that clears the noise: two edges and two plain words. */
+#opening .window-marks { display: none; }
+#opening.has-points .window-marks { display: block; }
+#opening .window-marks > * { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
+#opening .window-edge { width: 1px; margin-left: -.5px; background: #b9a4ff; }
+#opening .window-marks span { font: 400 15px/1 var(--font-body); white-space: nowrap; }
+#opening .noise-label { color: #a996ea; }
+#opening .signal-label { color: #fff; }
+
+#opening .words { position: absolute; z-index: 1; top: 128px; left: var(--page-margin); right: var(--page-margin); pointer-events: none; }
+#opening .words a { pointer-events: auto; }
+#opening h1 {
+  margin-left: -.07em;
+  font-weight: 500; font-size: min(128px, calc((100vw - 2 * var(--page-margin)) / 15.5)); line-height: 1; letter-spacing: -.045em;
+  white-space: nowrap;
+}
+#opening .headline { display: inline-block; }
+#opening .intro { width: max-content; max-width: 100%; margin-top: 28px; }
+#opening .intro-text { max-width: 27em; color: var(--text-soft); font: 400 19px/1.45 var(--font-body); }
+#opening .intro-buttons { display: flex; gap: 10px; margin-top: 24px; }
+
+#opening :is(.picture-note, .scroll-hint) {
+  position: absolute; left: var(--page-margin); right: var(--page-margin); bottom: 26px;
+  color: #9a96a6; font: 400 13px/1.45 var(--font-body);
+  pointer-events: none; text-wrap: balance;
+}
+#opening .scroll-hint { display: none; }
+#opening.is-pinned .scroll-hint { display: flex; align-items: flex-end; gap: 12px; color: #c9c6d3; font-size: 15px; line-height: 1.2; }
+/* One point falling down a short rule. */
+#opening .scroll-hint i { position: relative; width: 1px; height: 44px; background: #4a4755; }
+#opening .scroll-hint i::after {
+  content: ""; position: absolute; left: -1.5px; top: 0; width: 4px; height: 4px;
+  border-radius: 50%; background: #c9b8f9;
+  animation: opening-fall 2.6s cubic-bezier(.5, 0, .6, 1) infinite;
+}
+@keyframes opening-fall {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(40px); opacity: 0; }
+}
+
+/* ---------- The violet statement ---------- */
+#opening .statement {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: 100vh; min-height: 100svh; padding: 120px var(--page-margin) 76px;
+  background: var(--violet); color: #fff;
+}
+#opening h2 { margin-left: -.06em; font-weight: 500; font-size: min(7vw, 12.4vh, 124px); line-height: .98; letter-spacing: -.045em; white-space: nowrap; }
+#opening h2 span { display: block; }
+#opening .statement p { max-width: min(31em, 46vw); margin-top: 28px; font: 400 19px/1.5 var(--font-body); }
+#opening .statement-logo { position: absolute; left: 74%; top: 52%; translate: -50% -50%; width: auto; height: 64%; }
+
+/* ---------- Pinned: both screens share one place, and the canvas lies over them ---------- */
+#opening.is-pinned { height: var(--opening-length); }
+#opening.is-pinned .pinned-area {
+  position: sticky; top: 0; overflow: hidden;
+  height: 100vh; height: 100svh;
+  /* Safari on iPhone colors its own bars from this. Without it they turn violet at the end
+     and stay violet when the visitor scrolls back up. */
+  background: var(--background);
+  touch-action: pan-y pinch-zoom;
+}
+#opening.is-pinned .first-screen { position: absolute; inset: 0; height: auto; min-height: 0; }
+#opening.is-pinned .statement { position: absolute; inset: 0; min-height: 0; clip-path: inset(100% 0 0 0); }
+#opening.is-pinned canvas { z-index: 1; }
+#opening.is-pinned :is(.words, .window-marks) { z-index: 2; }
+#opening.is-pinned .statement-text { will-change: transform; }
+
+/* Reduced motion: the logo, and the market in a second picture under it.
+   opening.js holds the same 1.6 in REDUCED_SCREENS. */
+#opening.is-reduced .first-screen { height: 160vh; height: 160svh; min-height: 992px; }
+
+/* ---------- Smaller screens ---------- */
+@media (max-height: 759px) {
+  #opening .words { top: 112px; }
+  #opening .intro { margin-top: 20px; }
+  #opening .intro-buttons { margin-top: 18px; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  #opening .intro-text, #opening .statement p { font-size: 17px; }
+}
+@media (max-width: 900px) {
+  #opening .words { top: 112px; }
+  #opening h1 { font-size: min(76px, calc((100vw - 2 * var(--page-margin)) / 8.3)); line-height: .98; }
+  #opening .headline, #opening .headline span { display: block; }
+  #opening .intro { margin-top: 20px; }
+  #opening .intro-text { font-size: 17px; }
+  #opening .intro-buttons { margin-top: 18px; }
+}
+@media (max-width: 600px) {
+  #opening .button { padding: 0 22px; }
+  #opening .window-marks span { font-size: 14px; }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  #opening .statement { padding-bottom: 44px; }
+  #opening h2 { font-size: min(12.6vw, 7.6vh, 84px); }
+  #opening .statement p { max-width: 31em; margin-top: 18px; font-size: 17px; }
+  #opening .statement-logo { left: 50%; top: auto; bottom: calc(100% - 46vh); translate: -50% 0; height: 34vh; }
+}
+/* Too short to pin: the words, then the drawing in its own space, then the violet screen. */
+@media (max-height: 559px) {
+  #opening .first-screen { height: auto; min-height: 0; padding-bottom: min(340px, 86vh); }
+  #opening .words { position: relative; top: 0; left: 0; right: 0; padding: 104px var(--page-margin) 0; }
+  #opening h1 { font-size: min(54px, 6.4vw); }
+  #opening .headline, #opening .headline span { display: block; }
+  #opening .intro-text { font-size: min(17px, 3vw); }
+  #opening .still-picture { top: auto; height: 340px; }
+  #opening .picture-note { bottom: 16px; }
+  #opening .statement { padding: 56px var(--page-margin); }
+  #opening h2 { font-size: min(7vw, 64px); }
+  #opening .statement p { margin-top: 18px; font-size: 17px; }
+}
