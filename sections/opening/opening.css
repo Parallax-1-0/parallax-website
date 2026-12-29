@@ -11,11 +11,11 @@
    It also adds opening-is-pinned to the page itself, for the length below. */
 
 /* How far the opening scrolls. The header reads this to know when to leave.
-   opening.js holds the same two lengths in STORY_LENGTH: change both together. */
+   opening.js plays its story over the whole length, whatever it is. */
 :root { --opening-length: 100vh; }
 @supports (height: 100svh) { :root { --opening-length: 100svh; } }
 :root.opening-is-pinned { --opening-length: 500vh; }
-@media (max-width: 900px) { :root.opening-is-pinned { --opening-length: 472vh; } }
+@media (max-width: 900px) { :root.opening-is-pinned { --opening-length: 572vh; } }
 
 /* ---------- First screen: words over the drawing ---------- */
 #opening { position: relative; }

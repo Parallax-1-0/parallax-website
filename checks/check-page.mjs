@@ -4,7 +4,7 @@
 //   node checks/check-page.mjs --pictures FOLDER  also save a picture of each section at each size
 //   node checks/check-page.mjs --only NAME        run one group: sizes, reduced-motion, links, loop,
 //                                                 violet-statement, opening-fallbacks, how-labels,
-//                                                 how-still, how-buttons, build-lines,
+//                                                 how-still, how-buttons, how-pace, how-pace-phone, build-lines,
 //                                                 build-lines-2, build-still,
 //                                                 build-changes, closing-words, closing-words-2,
 //                                                 closing-still, closing-changes, cursor,
@@ -36,12 +36,13 @@ const MAX_FRAME_MS = 4;           // our own code's share of a frame, from the b
 const NARROW_WIDTH = 900;         // the opening is shorter up to here, as in sections/opening/opening.css
 // The opening's length, and where its violet screen is halfway up, in screens of scrolling. From the approved mockup.
 const OPENING_WIDE = { length: 4, violetHalfway: 3.52 };
-const OPENING_NARROW = { length: 3.72, violetHalfway: 3.09 };
-// "How it works": its length in screens of scrolling, and up to which width the shorter one applies. From the approved mockup.
-const HOW_WIDE = 6.6;
-const HOW_NARROW = 5.6;
+const OPENING_NARROW = { length: 4.72, violetHalfway: 3.92 };   // longer than the mockup's 3.72, for flicks of the finger
+// "How it works": its length in screens of scrolling, and up to which width the shorter one applies. Longer than the mockup's 6.6 and 5.6.
+const HOW_WIDE = 12.3;
+const HOW_NARROW = 10.55;
 const HOW_NARROW_WIDTH = 860;
 const HOW_STORY = 5.6;            // STORY_LENGTH in sections/how-it-works/how-it-works.js: the same distance, counted in steps
+const HOW_STEP_LENGTHS = [1, 1, 1.8, 2, 1.8, 1.3];   // STEP_LENGTHS in how-it-works.js: how much scrolling each step gets
 const HOW_FINISHED = 0.5;         // by this place in a step its picture is finished
 // Each step's heading, and labels that its finished picture must show.
 const HOW_STEPS = [
@@ -78,12 +79,13 @@ const SMALLEST_ARM = 50;          // and the robotic arm there
 const ENOUGH_INK = 40;            // of 38,400 pixels in a small copy of a picture: it is not empty
 const FAST_SCROLL = 0.11;         // screens in one frame, a hard flick of the wheel
 const JOIN_CHANGES_AT_MOST = 0.0012;   // of the picture's pixels, where one section takes over from the last
+const JOIN_MOVES_WITHIN = 0.15;        // screens before and after that place, where the picture must already look different
 const ARM_CYCLE_SECONDS = 38.4;   // six moves of 6.4 seconds, as in sections/pods/pods.js
 const RESTORE_WAIT_MS = 2000;     // how long the opening waits for WebGL to come back
 const SETTLE_MS = 200;            // for the first drawing, after the page has loaded; the fonts are waited for as long as they take
 const BROWSERS_AT_ONCE = 8;       // with many more, pages load too slowly and the checks time out
 const ANSWER_LIMIT_MS = 15_000;
-const TIME_LIMIT_MS = 90_000;
+const TIME_LIMIT_MS = 120_000;
 const FILE_TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 
 const pictureFlag = process.argv.indexOf('--pictures');
@@ -407,8 +409,12 @@ const READ_OPENING = `new Promise((done) => {
 /** Wait until a section's drawing has caught up with the scroll position. */
 const waitForDrawing = (browser, id) => browser.inPage(`new Promise((done) => {
   let settled = 0;
+  let lastShare = '';
   const stop = Parallax.onFrame(document.getElementById('${id}'), (frame) => {
-    settled = frame.scrollLag === 0 ? settled + 1 : 0;
+    // The story of "How it works" goes on for a moment after the page has stopped. Its step button shows how far it is.
+    const share = document.querySelector('.step-buttons [aria-current]')?.style.getPropertyValue('--share') ?? '';
+    settled = frame.scrollLag === 0 && share === lastShare ? settled + 1 : 0;
+    lastShare = share;
     if (settled === 3) { stop(); done(); }
   });
 })`);
@@ -610,6 +616,11 @@ const READ_HOW = `(() => {
     ...canvas.painted,
   };
 })()`;
+/** How far through the section's scrolling a place in the story is. @param {number} story in steps @returns {number} 0 to 1 */
+const howShareAt = (story) => {
+  const lengthAt = (place) => HOW_STEP_LENGTHS.reduce((sum, length, step) => sum + length * Math.min(1, Math.max(0, place - step)), 0);
+  return lengthAt(story) / lengthAt(HOW_STORY);
+};
 /** Go to a place in the section, counted in steps, and read what it shows. Below 0 is before it is pinned, in screens.
     It comes from the top or the foot of the page in one jump, because the drawing would glide for a second from closer by. */
 const scrollHow = async (browser, story, from = 'top') => {
@@ -619,7 +630,7 @@ const scrollHow = async (browser, story, from = 'top') => {
     const section = document.getElementById('how-it-works');
     const top = section.getBoundingClientRect().top + scrollY;
     const distance = section.offsetHeight - section.querySelector('.pinned-area').clientHeight;
-    scrollTo({ top: ${story} < 0 ? top + innerHeight * ${story} : top + distance * ${story} / ${HOW_STORY}, behavior: 'instant' });
+    scrollTo({ top: ${story} < 0 ? top + innerHeight * ${story} : top + distance * ${howShareAt(story)}, behavior: 'instant' });
   })()`);
   await waitForDrawing(browser, 'how-it-works');
   return browser.inPage(READ_HOW);
@@ -792,7 +803,7 @@ const checkHowButtons = async (browser, home) => {
     const section = document.getElementById('how-it-works');
     const { top, bottom, height } = section.getBoundingClientRect();
     if (top > 0) return -top / innerHeight;
-    return bottom >= innerHeight ? -top / (height - innerHeight) * ${HOW_STORY} : ${HOW_STORY} + 1 - bottom / innerHeight;
+    return bottom >= innerHeight ? -top / (height - innerHeight) : 2 - bottom / innerHeight;
   })()`);
   for (const [place, sizes] of [[-0.3, [[1440, 760]]], [1.5, [[1440, 760], [1440, 700], [1000, 700], [800, 900]]], [3.5, [[1440, 760], [1300, 1000]]], [5.5, [[1440, 760], [1440, 700]]], [HOW_STORY + 0.3, [[1440, 760]]]]) {
     await browser.setScreen(1440, 860);
@@ -804,7 +815,7 @@ const checkHowButtons = async (browser, home) => {
       await browser.setScreen(width, height);
       await sleep(200);
       const now = await readPlace();
-      check(`how it works: a window of ${width}x${height} keeps the reader at ${place.toFixed(1)}`, Math.abs(now - place) < 0.02, now);
+      check(`how it works: a window of ${width}x${height} keeps the reader at ${place.toFixed(1)}`, Math.abs(now - (place < 0 ? place : place > HOW_STORY ? 1 + place - HOW_STORY : howShareAt(place))) < 0.004, now);
     }
   }
   // Only someone who has the section at the middle of the screen is reading it. Others are not pulled into it.
@@ -872,7 +883,7 @@ const buildStops = async (browser) => {
   const isStacked = seen.cards[1].top > seen.cards[0].top;
   if (!isStacked) return [[-1, 'www'], ['end', 'fff']];
   const at = (card, share) => (seen.cards[card].top - seen.section.top) / height - share;   // its top this far down the screen
-  return [[at(0, 0.97), 'www'], [at(0, 0.75), 'd'], [at(0, 0.48), 'f'], [at(1, 0.75), 'fd'], [at(1, 0.48), 'ff'], [at(2, 0.75), 'ffd'], [at(2, 0.48), 'fff'], [at(2, 0), 'fff']];
+  return [[at(0, 0.97), 'www'], [at(0, 0.75), 'd'], [at(0, 0.38), 'f'], [at(1, 0.75), 'fd'], [at(1, 0.38), 'ff'], [at(2, 0.75), 'ffd'], [at(2, 0.38), 'fff'], [at(2, 0), 'fff']];
 };
 
 /** The whole story, down and back up, at one size. */
@@ -1245,11 +1256,20 @@ const checkClosingJoins = async (browser, name) => {
       };
       const one = await read('${before}', top - 2);
       const other = await read('${after}', top + 2);
-      let changed = 0;
-      for (let i = 3; i < one.data.length; i += 4) if (Math.abs(one.data[i] - other.data[i]) > 60) changed += 1;
-      return { from: one.live, to: other.live, share: changed / (one.data.length / 4) };
+      const changeBetween = (first, second) => {
+        let changed = 0;
+        for (let i = 3; i < first.data.length; i += 4) if (Math.abs(first.data[i] - second.data[i]) > 60) changed += 1;
+        return changed / (first.data.length / 4);
+      };
+      const away = Math.round(innerHeight * ${JOIN_MOVES_WITHIN});
+      return {
+        from: one.live, to: other.live, share: changeBetween(one, other),
+        before: changeBetween(await read('${before}', top - away), one), after: changeBetween(other, await read('${after}', top + away)),
+      };
     })()`);
     check(`${name}: nothing jumps from ${before} to ${after}`, seen.from === before && seen.to === after && seen.share <= JOIN_CHANGES_AT_MOST, JSON.stringify(seen));
+    // Once nothing moved here for almost half a screen, which looked like a freeze to a reader who turned around.
+    if (after === 'pods') check(`${name}: the picture keeps moving from ${before} to ${after}`, Math.min(seen.before, seen.after) > JOIN_CHANGES_AT_MOST * 3, JSON.stringify(seen));
   }
 };
 
@@ -1786,6 +1806,125 @@ const checkGlide = async (browser, home) => {
   check('the glide never overshoots and arrives', steps.every((step) => step >= 0) && travel.at(-1) === target, `ended at ${travel.at(-1)} of ${target}`);
 };
 
+/** A flick of the finger must reach the drawings as a glide too, stay within a screen of the page, and arrive. */
+const checkTouchGlide = async (browser, home) => {
+  const FLICK_SPEED = 6000;   // pixels a second, a very fast one
+  await browser.setScreen(390, 844);
+  await browser.visit(home);
+  const { lags, steps, screen } = await browser.inPage(`(async () => {
+    const travel = [], lags = [];
+
+    const stop = Parallax.onFrame(document.querySelector('main'), ({ scrollLag }) => { travel.push(scrollY - scrollLag); lags.push(scrollLag); });
+    const started = performance.now();
+    for (let share = 0; share < 1;) {
+      await new Promise(requestAnimationFrame);
+      share = Math.min(1, (performance.now() - started) / 1500);
+      scrollTo({ top: ${FLICK_SPEED} * .5 * (1 - Math.exp(-share * 3)), behavior: 'instant' });
+    }
+    await new Promise((done) => setTimeout(done, 1500));
+    stop();
+    return { lags, steps: travel.slice(1).map((position, index) => position - travel[index]), screen: innerHeight };
+  })()`);
+  check('a flick glides: the drawings trail the page', Math.max(...lags) > 50, Math.max(...lags));
+  check('a flick glides: the drawings stay within a screen of the page', Math.max(...lags) <= screen, Math.max(...lags));
+  check('a flick glides: the drawings never go back, and arrive', steps.every((step) => step >= -0.01) && lags.at(-1) === 0, `${Math.min(...steps)}, ${lags.at(-1)}`);
+  await browser.setScreen(1440, 860);
+};
+
+/** When the page turns around, the drawings turn too, at once. They used to carry on the old way for 0.15 seconds. */
+const checkTurningBack = async (browser, home) => {
+  const TURN_AT_MOST_MS = 100;
+  for (const [width, height] of [[1440, 860], [390, 844]]) {
+    await browser.setScreen(width, height);
+    await browser.visit(home);
+    const late = await browser.inPage(`(async () => {
+      const seen = [];
+      const stop = Parallax.onFrame(document.querySelector('main'), ({ scrollLag }) => seen.push([performance.now(), scrollY, scrollY - scrollLag]));
+      const started = performance.now();
+      const speed = 1.5;   // pixels a millisecond
+      for (let passed = 0; passed < 1200;) {
+        await new Promise(requestAnimationFrame);
+        passed = performance.now() - started;
+        scrollTo({ top: speed * (passed < 600 ? passed : 1200 - passed), behavior: 'instant' });
+      }
+      stop();
+      const turnOf = (column) => seen.reduce((highest, moment) => (moment[column] > highest[column] ? moment : highest))[0];
+      return turnOf(2) - turnOf(1);
+    })()`);
+    check(`turning back at ${width}x${height}: the drawings turn with the page`, late <= TURN_AT_MOST_MS, `${Math.round(late)} ms late`);
+  }
+  await browser.setScreen(1440, 860);
+};
+
+/** One flick from step to step must not rush its picture, and a reader who turns around must see the story turn too. */
+const checkHowPace = async (browser, home, width, height) => {
+  const SHORTEST_CHANGE_MS = 1500;   // from one finished picture to the next, after a flick of 0.4 seconds
+  const TURN_AT_MOST_MS = 120;
+  await browser.addEarlyScript(RECORD_HOW);
+  await browser.setScreen(width, height);
+  await browser.visit(home);
+  for (const step of [2, 3, 4]) {
+    await scrollHow(browser, step - 1 + HOW_FINISHED);
+    const seen = await browser.inPage(`(async () => {
+      const section = document.getElementById('how-it-works');
+      const buttons = [...section.querySelectorAll('.step-buttons button')];
+      const readStory = () => { const now = buttons.findIndex((button) => button.hasAttribute('aria-current')); return now + Number(buttons[now].style.getPropertyValue('--share')); };
+      const from = scrollY;
+      const distance = (section.offsetHeight - section.querySelector('.pinned-area').clientHeight) * ${howShareAt(step + HOW_FINISHED) - howShareAt(step - 1 + HOW_FINISHED)};
+      const moments = [];
+      const play = async (duration, placeAt) => {
+        const started = performance.now();
+        for (let passed = 0; passed < duration;) {
+          await new Promise(requestAnimationFrame);
+          passed = performance.now() - started;
+          scrollTo({ top: from + distance * placeAt(passed), behavior: 'instant' });
+          await new Promise((done) => setTimeout(done));   // after the drawing
+          moments.push([passed, readStory(), scrollY]);
+        }
+      };
+      await play(3600, (passed) => Math.min(1, passed / 400));
+      const last = moments.at(-1)[1];
+      const settledAfter = moments.find(([, story]) => story >= last - .01)[0];
+      moments.length = 0;
+      await play(900, (passed) => 1 - (passed < 450 ? passed : 900 - passed) / 1200);
+      const lowest = (column) => moments.reduce((low, moment) => (moment[column] < low[column] ? moment : low))[0];
+      return { settledAfter: Math.round(settledAfter), turnsAfter: Math.round(lowest(1) - lowest(2)) };
+    })()`);
+    check(`how it works ${width}x${height}: a flick to step ${step + 1} does not rush its picture`, seen.settledAfter >= SHORTEST_CHANGE_MS, JSON.stringify(seen));
+    check(`how it works ${width}x${height}: step ${step + 1} turns around with the page`, seen.turnsAfter <= TURN_AT_MOST_MS, JSON.stringify(seen));
+  }
+  // Back and forth at the very start, where the story must not turn back to before its beginning.
+  await scrollHow(browser, 0);
+  await browser.inPage(`(async () => {
+    const from = scrollY;
+    for (const screens of [1, 0, 1, 0]) {
+      scrollTo({ top: from + innerHeight * screens, behavior: 'instant' });
+      for (let frames = 0; frames < (screens ? 10 : 60); frames += 1) await new Promise(requestAnimationFrame);
+    }
+  })()`);
+  const seen = await scrollHow(browser, HOW_FINISHED);
+  check(`how it works ${width}x${height}: still draws after quick turns at its start`, howMissing(seen, 0).length === 0 && browser.problems.length === 0, browser.problems.join(' | ') || summary(seen));
+};
+
+/** The clear window follows the scroll even while the mouse rests on the market, and follows the mouse once it moves. */
+const checkRestingMouse = async (browser, home) => {
+  const readWindow = `document.querySelector('#opening .window-edge').getBoundingClientRect().left`;
+  await browser.setScreen(1440, 860);
+  await browser.visit(home);
+  await browser.moveMouse(700, 600);
+  const seen = [];
+  for (const screens of [1.3, 1.4, 1.5, 1.6]) {   // here only the window moves
+    await browser.inPage(`scrollTo({ top: innerHeight * ${screens}, behavior: 'instant' })`);
+    await sleep(1100);
+    seen.push(await browser.inPage(readWindow));
+  }
+  check('opening: a resting mouse does not stop the clear window', seen.slice(1).every((left, index) => left - seen[index] > 30), seen.map(Math.round).join());
+  await browser.moveMouse(300, 600);
+  await sleep(1500);
+  const led = await browser.inPage(readWindow);
+  check('opening: a moving mouse leads the clear window', led < seen.at(-1) - 200, `${Math.round(led)} from ${Math.round(seen.at(-1))}`);
+};
+
 const checkStillDrawing = async (browser, home) => {
   await browser.visit(home);
   const drawn = await browser.inPage(`(async () => {
@@ -1904,10 +2043,21 @@ const run = async () => {
   const contact = `${home}contact.html`;
   const groups = {
     // The groups that take longest start first.
+    'how-pace': (browser) => checkHowPace(browser, home, 1440, 860),
+    'how-pace-phone': (browser) => checkHowPace(browser, home, 390, 844),
     'how-buttons': (browser) => checkHowButtons(browser, home),
     ...Object.fromEntries([...SIZES].sort((a, b) => b[0] * b[1] - a[0] * a[1]).map(([width, height]) => (
       [`opening-${width}x${height}`, (browser) => checkOpening(browser, home, width, height)]
     ))),
+    loop: async (browser) => {
+      await checkHeaderTrack(browser, home);
+      await checkDrawingLoop(browser, home);
+      await checkGlide(browser, home);
+      await checkTouchGlide(browser, home);
+      await checkTurningBack(browser, home);
+      await checkRestingMouse(browser, home);
+      await checkScriptsOff(browser, home, contact);
+    },
     'build-lines': (browser) => checkBuildLines(browser, home, BUILD_LINE_SCREENS.filter((_, index) => index % 2 === 0)),
     'build-lines-2': (browser) => checkBuildLines(browser, home, BUILD_LINE_SCREENS.filter((_, index) => index % 2 === 1)),
     ...Object.fromEntries(SIZES.map(([width, height]) => [`how-${width}x${height}`, (browser) => checkHow(browser, home, width, height)])),
@@ -1936,12 +2086,6 @@ const run = async () => {
       await checkKeyboard(browser, home);
       await checkOldContactLink(browser, contact, '');
       await checkLateGrowth(browser, contact);
-    },
-    loop: async (browser) => {
-      await checkHeaderTrack(browser, home);
-      await checkDrawingLoop(browser, home);
-      await checkGlide(browser, home);
-      await checkScriptsOff(browser, home, contact);
     },
     'violet-statement': (browser) => checkStatementLogo(browser, home),
     'opening-fallbacks': async (browser) => {

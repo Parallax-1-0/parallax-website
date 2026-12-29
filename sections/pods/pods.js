@@ -161,11 +161,12 @@
   const RESTS_AT = 1.36;
   const HEADING_FROM = .22;
   const WORDS_LEAVE = 1.46;        // the pictures stay, for the contact section to pick up
-  const FIRST_POD = .16;           // when the first group starts to change
+  const FIRST_POD = 0;             // when the first group starts to change: at once, because a wait here looks like a freeze
+  const POD_CHANGES = .52;         // how long each piece takes
   /** The groups change one after the other. On phones they have to pass each other to reach their rows, so there
       they go nearly together and the words wait. @param {number} pod @param {boolean} isNarrow @returns {number} */
   const podStarts = (pod, isNarrow) => FIRST_POD + pod * (isNarrow ? .05 : .26);
-  const wordsStart = (pod, isNarrow) => (isNarrow ? .62 + pod * .16 : podStarts(pod, isNarrow) + .24);
+  const wordsStart = (pod, isNarrow) => (isNarrow ? .62 + pod * .16 : podStarts(pod, isNarrow) + .40);
 
   const TALLEST_GAP = .22;         // of the screen, between the heading and the pictures
 
@@ -293,11 +294,11 @@
     const candles = isPinned ? closingSequence.partedPieces(width, height, seconds, layout) : null;
     pods.forEach((_, pod) => {
       const start = podStarts(pod, isNarrow);
-      drawLine(context, pod, isPinned ? glide((story - start - .22) / .32) : 1);
+      drawLine(context, pod, isPinned ? glide((story - start - .36) / .32) : 1);
       for (let i = 0; i < EACH; i += 1) {
         const piece = pieces[pod * EACH + i];
         const candle = candles?.[pod * EACH + (pod ? i : CANDLE_FOR_PART[i])];
-        drawPiece(context, candle ? blendPieces(candle, piece, glide((story - start - i * .006) / .42)) : piece);
+        drawPiece(context, candle ? blendPieces(candle, piece, glide((story - start - i * .006) / POD_CHANGES)) : piece);
       }
     });
   };

@@ -49,9 +49,10 @@
   const POINTS = Parallax.isSmallScreen() ? 14000 : 21000;
   const RESTORE_WAIT_MS = 2000;  // how long to wait for lost WebGL before showing the still picture
 
-  /* The story, in hundredths of a screen of scrolling: [start, end]. Each stage lasts several
+  /* The story, in hundredths of a screen of scrolling on a wide screen: [start, end]. Narrow screens scroll a
+     quarter further for the same story, because a flick of the finger is much faster than a wheel. Each stage lasts several
      clicks of a mouse wheel. Shorter than about half a screen, and it jumps instead of moving. */
-  const STORY_LENGTH = { wide: 400, narrow: 372 };   // must match the 500vh and 472vh in opening.css
+  const STORY_LENGTH = { wide: 400, narrow: 372 };   // played over the 500vh and 572vh in opening.css
   const UNPINNED_LENGTH = 118;                       // the same story, up to the clear window
   const STAGES = {
     loosen: [0, 40],               // the first touch of scroll shakes the points
@@ -468,6 +469,7 @@ void main() {
   let tilt = [0, 0];
   let windowX = null;       // where the visitor's pointer has taken the window
   let windowHeld = 0;       // 0 when the window follows the scroll, 1 when it follows the pointer
+  let scrolledAt = { story: 0, x: 0, y: 0 };   // where the pointer rested when the page last scrolled
 
   /* `frame` is the Frame that shared/animation.js describes. `story` is how far the story has gone,
      `time` is in seconds, and `visitor` is what findVisitor returns. */
@@ -498,7 +500,17 @@ void main() {
     tilt = [tilt[0] + (tiltX - tilt[0]) * frame.ease(4), tilt[1] + (tiltY - tilt[1]) * frame.ease(4)];
   };
 
-  /** The clear window: it crosses the market as you scroll, or goes where the pointer is.
+  const POINTER_LEADS_AFTER = 4;   // pixels
+  /** Whether the visitor moved the pointer since the page last scrolled. A pointer that only rests on the market must not
+      hold the window: then scrolling would move nothing for almost half a screen.
+      @param {object | null} visitor @param {number} story @returns {boolean} */
+  const isPointerLeading = (visitor, story) => {
+    if (!visitor) return false;
+    if (story !== scrolledAt.story) scrolledAt = { story, x: visitor.screenX, y: visitor.screenY };
+    return Math.hypot(visitor.screenX - scrolledAt.x, visitor.screenY - scrolledAt.y) > POINTER_LEADS_AFTER;
+  };
+
+  /** The clear window: it crosses the market as you scroll, or goes where the visitor moves the pointer.
       @param {Frame} frame @param {object | null} visitor @param {number} story @param {number} time @param {number} width
       @returns {number[]} its left side, right side and softness, in pixels */
   const moveWindow = (frame, visitor, story, time, width) => {
@@ -510,9 +522,10 @@ void main() {
     const byScroll = frame.still
       ? .62 * width
       : clamp(width * mix(.30, .68, softShareOf(story, STAGES.windowDrifts)) + .012 * width * Math.sin(time * .6), lowest, highest);
+    const isLed = isPointerLeading(visitor, story);
     windowX ??= byScroll;
-    windowX += ((visitor ? clamp(visitor.x, lowest, highest) : byScroll) - windowX) * frame.ease(visitor ? 7 : 2.2);
-    windowHeld = clamp(windowHeld + (visitor ? 1 : -1) * frame.deltaSeconds / .7);
+    windowX += ((isLed ? clamp(visitor.x, lowest, highest) : byScroll) - windowX) * frame.ease(isLed ? 7 : 2.2);
+    windowHeld = clamp(windowHeld + (isLed ? 1 : -1) * frame.deltaSeconds / .7);
 
     const center = mix(byScroll, windowX, smoothStep(0, 1, windowHeld));
     const half = halfWindow * appeared;

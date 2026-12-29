@@ -768,7 +768,7 @@
   /** @type {Card[]} */
   const cards = [...section.querySelectorAll('.card')].map((item) => ({
     item, picture: item.querySelector('.card-drawing'), title: item.querySelector('h3'), text: item.querySelector('p'), number: item.querySelector('.card-number'),
-    state: '', drawnAt: '', replayStarted: 0,
+    state: '', drawnAt: '', replayStarted: 0, time: null,
   }));
   const [research, pipelines, record] = cards;
   /**
@@ -1144,10 +1144,22 @@
   /* Where the reader is, for a change of screen: the card being read, the story while pinned, and otherwise how
      far down the screen that card is, in screens. */
   let place = { card: cards.length - 1, story: null, cardTop: null };
-  /** @param {number} scrollLag how many pixels the drawings trail the page */
-  const update = (scrollLag) => {
+  const QUICKEST_CARD = .7;   // seconds
+  /** On a quick flick a card goes on drawing for a moment, so its picture never just appears. @param {object} card
+      @param {number} wanted 0 to 1 @param {number} deltaSeconds 0 to go there at once @returns {number} 0 to 1 */
+  const paceCard = (card, wanted, deltaSeconds) => {
+    const longest = deltaSeconds > 0 && card.time !== null ? deltaSeconds / QUICKEST_CARD : 1;
+    card.time = (card.time ?? wanted) + clamp(wanted - (card.time ?? wanted), -longest, longest);
+    return card.time;
+  };
+  let lastTop = 0;
+  /** @param {number} scrollLag how many pixels the drawings trail the page
+      @param {number} [deltaSeconds] since the last frame; without it, everything goes to its place at once */
+  const update = (scrollLag, deltaSeconds = 0) => {
     const { isPinned, screenHeight, drop: fullDrop, columns, inset } = layout;
     const { top } = section.getBoundingClientRect();
+    const hasJumped = Math.abs(top - lastTop) > screenHeight;   // a menu link
+    lastTop = top;
     // The drawings glide after the page, except while the row closes: there it must keep pace with the page itself.
     const lag = isPinned ? scrollLag * (1 - smoothStep(ROW_CLOSES - .35, ROW_CLOSES - .02, -top / screenHeight)) : 0;
     const story = -(top + lag) / screenHeight;
@@ -1174,10 +1186,11 @@
         time = clamp((story - start) / ((end ?? layout.storyEnd) - start));
         corner = [card.left + inset[0], card.top + drop + inset[1]];
       } else {
-        // A card builds while its top climbs from near the foot of the screen to a little past the middle. Cards side by side take turns.
-        const climb = columns > 1 ? Math.max(screenHeight * .3, 180) : Math.max(screenHeight * .44, 240);
+        // A card builds while its top climbs from near the foot of the screen to past the middle, further when each card has
+        // the whole width; a card in the middle of the screen is finished. Cards side by side take turns.
+        const climb = columns > 1 ? Math.max(screenHeight * .3, 180) : Math.max(screenHeight * .56, 240);
         const start = screenHeight * .95 - (columns > 1 ? i * .35 * climb : 0);
-        time = clamp((start - top - card.top) / climb);
+        time = paceCard(card, clamp((start - top - card.top) / climb), hasJumped ? 0 : deltaSeconds);
       }
       if (card.replayStarted && time >= 1) {
         drawReplay(card);
@@ -1206,7 +1219,7 @@
     for (const card of cards) {
       clearStyles(card);
       card.item.classList.remove('is-waiting', 'is-drawing', 'is-finished', 'is-settled');
-      Object.assign(card, { state: '', drawnAt: '', replayStarted: 0 });
+      Object.assign(card, { state: '', drawnAt: '', replayStarted: 0, time: null });
     }
   };
 
@@ -1257,8 +1270,8 @@
 
   createParts();
   if (!reducedMotion.matches) start();
-  Parallax.onFrame(section, ({ scrollLag }) => {
-    if (isMoving) orShowFinished(() => update(scrollLag));
+  Parallax.onFrame(section, ({ scrollLag, deltaSeconds, cameBack }) => {
+    if (isMoving) orShowFinished(() => update(scrollLag, cameBack ? 0 : deltaSeconds));
   });
   window.addEventListener('resize', onResize);
   reducedMotion.addEventListener('change', () => {

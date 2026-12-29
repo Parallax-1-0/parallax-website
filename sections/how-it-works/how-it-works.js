@@ -1158,16 +1158,60 @@
     { draw: readTheMarket, holdUntil: .6, drawn: [0, .38], lineLeaves: [.56, .8] },   // its first half is drawn as the section comes up
     { draw: mapTheConnections, holdUntil: .5, drawn: [.8, 1.36], lineLeaves: [1.56, 1.8] },
     { draw: writeTheThesis, holdUntil: .6, drawn: [1.95, 2.47], lineLeaves: [2.56, 2.8] },
-    { draw: challengeIt, holdUntil: .64, drawn: [2.8, 3.42], lineLeaves: [3.6, 3.93] },
+    { draw: challengeIt, holdUntil: .56, drawn: [2.8, 3.38], lineLeaves: [3.52, 3.93] },
     { draw: execute, holdUntil: .6, drawn: [3.98, 4.5], lineLeaves: [4.56, 4.8] },
     { draw: manageThePosition, holdUntil: 1, drawn: [4.8, 5.36], lineLeaves: null },
   ];
   const LAST = STEPS.length - 1;
   const LINE_DRAINS = [.02, .3];          // the drop from the violet screen runs out at its top end
-  const DECLINED_LEAVES = [3.63, 3.69];   // the declined part of the idea fades
-  const BLOCK_TRAVELS = [3.68, 3.97];     // the approved block moves from step 4 to step 5
+  const DECLINED_LEAVES = [3.54, 3.66];   // the declined part of the idea fades
+  const BLOCK_TRAVELS = [3.62, 3.97];     // the approved block moves from step 4 to step 5
   const BUTTON_LANDS = .48;               // a step button goes to this place in its step, where the picture is finished
   const DRAWN_ON_ARRIVAL = .56;           // of step 1, before the section is pinned
+
+  /* How much scrolling each step gets, compared with the first. The three with the most to read get more. The last
+     one ends with the section, a little past its middle. */
+  const STEP_LENGTHS = [1, 1, 1.8, 2, 1.8, 1.3];
+  const stepStarts = STEPS.map((_, step) => STEP_LENGTHS.slice(0, step).reduce((sum, length) => sum + length, 0));
+  const scrollLengthAt = (story) => {
+    const step = Math.min(LAST, Math.floor(story));
+    return stepStarts[step] + (story - step) * STEP_LENGTHS[step];
+  };
+  const WHOLE_LENGTH = scrollLengthAt(STORY_LENGTH);
+  /** From the scroll to the story. @param {number} share 0 to 1, of the pinned scrolling @returns {number} */
+  const storyAtShare = (share) => {
+    const scrolled = share * WHOLE_LENGTH;
+    const step = Math.max(0, stepStarts.findLastIndex((start) => scrolled >= start));
+    return step + (scrolled - stepStarts[step]) / STEP_LENGTHS[step];
+  };
+  /** And back. @param {number} story @returns {number} 0 to 1, of the pinned scrolling */
+  const shareAtStory = (story) => scrollLengthAt(story) / WHOLE_LENGTH;
+
+  /* The story has a top speed of its own, because one flick of the finger or the trackpad covers a whole step in less than
+     a second. It then goes on for a moment after the page has stopped. */
+  const DRAWING_PACES = [.36, .36, .23, .23, .23, .42];   // steps a second, while a step's picture is drawn
+  const SLIDING_PACE = .42;        // and between two pictures
+  const LAG_ALLOWED = .35;         // in steps; further behind than this, the story speeds up
+  const CATCH_UP = .45;            // of that extra distance, each second
+  const TURNS_BACK = .5;           // of the page's speed, when the page turns around before the story has caught up
+  const LONGEST_STRIDE = 1.4;      // screens in one frame; longer is a jump, such as a step button, and the story goes along
+  let storyNow = null;
+  let lastWanted = 0;
+  let lastTop = 0;
+  /** The story to draw now. @param {number} wanted where the page is in the story @param {number} top the section's, in screens
+      @param {Frame} frame @returns {number} */
+  const paceStory = (wanted, top, { deltaSeconds, cameBack }) => {
+    const moved = wanted - lastWanted;
+    if (storyNow === null || cameBack || Math.abs(top - lastTop) > LONGEST_STRIDE) storyNow = wanted;
+    const lag = wanted - storyNow;
+    const drawing = STEPS.findIndex(({ drawn: [start, end] }) => storyNow >= start && storyNow < end);
+    const pace = (drawing < 0 ? SLIDING_PACE : DRAWING_PACES[drawing]) + CATCH_UP * Math.max(0, Math.abs(lag) - LAG_ALLOWED);
+    const farthest = pace * deltaSeconds;
+    storyNow = clamp(storyNow + clamp(moved * lag < 0 ? moved * TURNS_BACK : lag, -farthest, farthest), 0, STORY_LENGTH);
+    lastWanted = wanted;
+    lastTop = top;
+    return storyNow;
+  };
 
   /** @param {number} story @param {number[]} span @returns {number} 0 to 1, at a steady pace */
   const shareOf = (story, [start, end]) => clamp((story - start) / (end - start));
@@ -1265,7 +1309,7 @@
     const height = pinnedArea.clientHeight;
     const box = section.getBoundingClientRect();
     const top = box.top + frame.scrollLag;
-    const story = clamp(-top / Math.max(1, box.height - height)) * STORY_LENGTH;
+    const story = paceStory(storyAtShare(clamp(-top / Math.max(1, box.height - height))), box.top / height, frame);
     lastPlace = readPlace();
     const cameUp = clamp(1 - top / height);   // 0 as the section enters from below, 1 when it is pinned
 
@@ -1371,7 +1415,7 @@
     return !reducedMotion.matches && screenRuler.clientHeight >= shortest;
   };
   /** Where the page has to be for a step's finished picture. @param {number} step @returns {number} pixels from the top of the page */
-  const scrollTopOf = (step) => scrollTopAt((step + BUTTON_LANDS) / STORY_LENGTH);
+  const scrollTopOf = (step) => scrollTopAt(shareAtStory(step + BUTTON_LANDS));
 
   const useMode = (pinned) => {
     isPinned = pinned;

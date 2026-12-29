@@ -18,8 +18,8 @@
   const LINE_DRAWS = [-.55, .22];
   const LINE_FOLDS = [.26, .66];
   const VIEW_PULLS_BACK = [.68, 1.26];
-  const QUARTER_PARTS = [1.44, 1.90];
   const STORY_LENGTH = 2.05;
+  const QUARTER_PARTS = [1.44, STORY_LENGTH];  // to the very end, where the pods start: a wait here looks like a freeze
   const RESTS_AT = 1.35;                       // the whole quarter, before it parts
   const CAPTIONS_FROM = [-Infinity, .5, .94];  // when each caption takes over from the last
   const CAPTIONS_LEAVE = 1.64;
