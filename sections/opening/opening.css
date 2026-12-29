@@ -1,0 +1,7 @@
+/* Opening: this section's own styles. Phase 2 fills this file. Start every rule with #opening. */
+
+/* How far the opening scrolls. When phase 2 pins the opening, set the taller height
+   here (the mockup uses 500vh, and 472vh on narrow screens) and use the same value
+   for the section's height. The header reads it to know when to leave. */
+:root { --opening-length: 100vh; }
+@supports (height: 100svh) { :root { --opening-length: 100svh; } }
