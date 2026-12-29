@@ -29,8 +29,8 @@
 |---|---|---|
 | 0 | Save the approved mockup and this plan | Done |
 | 1 | Build the page frame: header, footer and shared code | Done |
-| 2 | Opening: logo to signal and back | Built, in review |
-| 3 | How it works: six steps on a sideways track | Planned |
+| 2 | Opening: logo to signal and back | Done |
+| 3 | How it works: six steps on a sideways track | Built, in review |
 | 4 | What we build: three cards that draw themselves | Planned |
 | 5 | Closing sequence: candlesticks, three pods, logo ending with the NVIDIA badge | Planned |
 | 6 | Solid arrow cursor | Planned |
@@ -105,10 +105,10 @@ A section joins this branch only when all of these are true:
 - **Needs first:** nothing.
 - **Depends on:** Phase 1.
 - **Risks:** this is the heaviest drawing on the page. Older phones may need fewer points. It is also a long scroll before "How it works", so watch whether early readers leave.
-- **Status:** Built, 2026-12-28. It joins this branch through a pull request that Codex reviews, after Moulik has looked at it.
+- **Status:** Done, merged 2026-12-28.
   - **Matches the mockup:** every number sent to the graphics card is the same, scrolling down and up, at the four sizes. The header differs on purpose: it links only to Contact.
   - **Smooth:** the largest steps are 1.6% for the logo breaking apart and 3.1% for any other stage. Our own code takes about 1 millisecond a frame.
-  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator. Run the 197 checks with `node checks/check-page.mjs`. Firefox and real phones are untested.
+  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator. All 215 checks passed at the merge; run them with `node checks/check-page.mjs`. Firefox and real phones are untested.
   - **Added after testing in Safari:** the points return if the browser takes WebGL away for a moment, iPhone Safari's own bars stay dark, the layout no longer switches while a small iPhone's toolbar shrinks, and the logo no longer covers a button on small iPhones.
 
 ### 3. How it works
@@ -122,7 +122,11 @@ A section joins this branch only when all of these are true:
 - **Needs first:** nothing.
 - **Depends on:** Phase 1.
 - **Risks:** it is the longest section. If early readers skip it, shorten the scroll before cutting a step.
-- **Status:** Planned.
+- **Status:** Built, 2026-12-28. It joins this branch through a pull request that Codex reviews, after Moulik has looked at it.
+  - **Matches the mockup:** every painting instruction is the same, scrolling down, scrolling up and jumping, at the four sizes and with reduced motion.
+  - **Smooth:** the line reverses direction once between "Map the connections" and "Write the thesis", like the mockup. Our own code takes about 2 milliseconds a frame.
+  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. Run the 488 checks for the whole page with `node checks/check-page.mjs`. Firefox and real phones are untested.
+  - **Different from the mockup on purpose:** in small windows where labels ran into each other or were cut off, the drawings use the stacked arrangement made for tall phones. On screens under 360 pixels wide, the headings shrink to fit, and under 350 the labels in steps 4 and 6 are slightly smaller. When a phone is turned sideways and back, the reader stays at the same step.
 
 ### 4. What we build
 ![Large drawings above three cards that fill in one by one](stills/what-we-build.jpg)

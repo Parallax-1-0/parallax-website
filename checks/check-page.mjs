@@ -3,8 +3,9 @@
 //   node checks/check-page.mjs                    run every check
 //   node checks/check-page.mjs --pictures FOLDER  also save a picture of each section at each size
 //   node checks/check-page.mjs --only NAME        run one group: sizes, reduced-motion, links, loop,
-//                                                 violet-statement, opening-fallbacks, opening-1440x860
-//                                                 (or another size) or timing
+//                                                 violet-statement, opening-fallbacks, how-labels,
+//                                                 how-still, how-buttons, timing, or opening-1440x860
+//                                                 and how-1440x860 (or another size)
 //
 // It ends with "All checks passed", or lists what failed and returns an error code.
 import { spawn } from 'node:child_process';
@@ -24,12 +25,28 @@ const SHORT_SCREENS = [[844, 390], [375, 553]];   // a phone on its side and a s
 const SIDEWAYS_SCREENS = [[900, 560], [610, 600]];   // narrow, but wider than tall, and just tall enough to pin the opening
 const SIZES = [[1440, 860], [1920, 1080], [1024, 700], [390, 844]];
 const PHONE_WIDTH = 700;          // narrower than this is treated as a touch phone
-const TIMED_SCROLL_MS = 2500;     // how long the timing check takes to scroll through the opening
+const TIMED_SCROLL_MS = 2500;     // how long the timing check takes to scroll through a section
 const MAX_FRAME_MS = 4;           // our own code's share of a frame, from the build plan
 const NARROW_WIDTH = 900;         // the opening is shorter up to here, as in sections/opening/opening.css
 // The opening's length, and where its violet screen is halfway up, in screens of scrolling. From the approved mockup.
 const OPENING_WIDE = { length: 4, violetHalfway: 3.52 };
 const OPENING_NARROW = { length: 3.72, violetHalfway: 3.09 };
+// "How it works": its length in screens of scrolling, and up to which width the shorter one applies. From the approved mockup.
+const HOW_WIDE = 6.6;
+const HOW_NARROW = 5.6;
+const HOW_NARROW_WIDTH = 860;
+const HOW_STORY = 5.6;            // STORY_LENGTH in sections/how-it-works/how-it-works.js: the same distance, counted in steps
+const HOW_FINISHED = 0.5;         // by this place in a step its picture is finished
+// Each step's heading, and labels that its finished picture must show.
+const HOW_STEPS = [
+  { heading: 'Read the market', labels: ['Filing published', 'News report', 'Something changed'] },
+  { heading: 'Map the connections', labels: ['Data center operator', 'Utility', 'Grid builder', 'Transformer maker', 'Steel supplier', 'Mine'] },
+  { heading: 'Write the thesis', labels: ['Transformer maker', 'Data centers need more power.', 'Utilities are ordering more transformers.', 'Few plants can make them.', 'Contract, March', 'Company filing, April', 'Trade report, May'] },
+  { heading: 'Challenge it', labels: ['What if demand slows?', 'What if orders are canceled?', 'What if new plants open?', 'Is it already in the price?', 'Holds', 'Weakest point', 'Demand', 'Orders', 'Supply', 'Price', 'Size requested', 'Approved', 'Declined'] },
+  { heading: 'Execute', labels: ['Price', 'The order, in parts', 'Everyone else’s trades', 'Sent in parts'] },
+  { heading: 'Manage the position', labels: ['The position', 'Few plants can make them', 'Demand is rising', 'Orders are growing', 'Prices have barely reacted', 'Still true'] },
+];
+const HOW_LABEL_SCREENS = [...SIZES, ...SIDEWAYS_SCREENS, [610, 640], [700, 700], [800, 640], [860, 700], [360, 640], [340, 640], [320, 620]];   // the approved mockup's labels ran into each other on some of these
 const RESTORE_WAIT_MS = 2000;     // how long the opening waits for WebGL to come back
 const SETTLE_MS = 400;            // for fonts and the first drawing, after the page has loaded
 const BROWSERS_AT_ONCE = 4;       // with many more, pages load too slowly and the checks time out
@@ -170,7 +187,7 @@ const openBrowser = async () => {
         last = position;
         await sleep(40);
       }
-      return inPage(`Math.round(document.getElementById('${id}').getBoundingClientRect().top)`);
+      return inPage(`Math.round(document.getElementById('${id}').getBoundingClientRect().top) + 0`);   // + 0 because Chrome cannot send back a -0
     },
   });
   for (const domain of ['Runtime', 'Page', 'Log']) await send(`${domain}.enable`);
@@ -262,7 +279,8 @@ const checkOldContactLink = async (browser, contact, mode) => {
   await sleep(300);
   const address = await browser.inPage('location.pathname + location.hash');
   check(`old contact link reaches the contact section${mode}`, address === '/index.html#contact', address);
-  check(`old contact link lands on the section${mode}`, Math.abs(await browser.topOf('contact')) <= 1);
+  const top = await browser.topOf('contact');
+  check(`old contact link lands on the section${mode}`, Math.abs(top) <= 1, `${top}px away`);
 };
 
 /** Later sections get much taller when their scripts start. The old contact link must still land right. */
@@ -328,16 +346,18 @@ const READ_OPENING = `new Promise((done) => {
     });
   });
 })`;
+/** Wait until a section's drawing has caught up with the scroll position. */
+const waitForDrawing = (browser, id) => browser.inPage(`new Promise((done) => {
+  let settled = 0;
+  const stop = Parallax.onFrame(document.getElementById('${id}'), (frame) => {
+    settled = frame.scrollLag === 0 ? settled + 1 : 0;
+    if (settled === 3) { stop(); done(); }
+  });
+})`);
 /** Jump to a place in the opening, in screens of scrolling, and wait until the drawing has caught up. */
 const scrollOpening = async (browser, screens) => {
   await browser.inPage(`scrollTo({ top: innerHeight * ${screens}, behavior: 'instant' })`);
-  await browser.inPage(`new Promise((done) => {
-    let settled = 0;
-    const stop = Parallax.onFrame(document.getElementById('opening'), (frame) => {
-      settled = frame.scrollLag === 0 ? settled + 1 : 0;
-      if (settled === 3) { stop(); done(); }
-    });
-  })`);
+  await waitForDrawing(browser, 'opening');
   return browser.inPage(READ_OPENING);
 };
 const looksLikeStart = (seen) => seen.points > 1000 && seen.behindHeader === 0 && seen.overButtons === 0 && seen.wordsShow && !seen.overViolet && seen.colorCut === 'inset(0px)' && seen.headerTop === 0;
@@ -415,6 +435,7 @@ const checkNoWebGL = async (browser, home) => {
     await browser.setScreen(width, height);
     await browser.visit(home);
     await checkUnpinned(browser, name, 'still');
+    await checkHowWords(browser, name.replace('WebGL', 'canvas'), { withPictures: false });   // the same switch takes this section's canvas away
     check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
     await browser.takePicture(name);
   }
@@ -473,6 +494,256 @@ const checkStatementLogo = async (browser, home) => {
     check(`${name}: its logo is clear of the words and the header, and on the screen`, logo.bottom - logo.top > 100 && overWords === 0 && logo.top >= headerFoot && logo.bottom <= height && logo.left >= 0 && logo.right <= width, JSON.stringify(seen));
     check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
   }
+};
+
+/* ---- How it works ---- */
+/** Runs before the page's own code and notes what each picture of this section paints: the labels a visitor
+    can read, where they are, where the line starts, and how many painting calls there were. */
+const RECORD_HOW = `(() => {
+  const paint = CanvasRenderingContext2D.prototype;
+  const READABLE = 0.35;
+  const isOurs = (context) => context.canvas.closest('#how-it-works');
+  const wrap = (name, note) => {
+    const original = paint[name];
+    paint[name] = function (...args) {
+      if (isOurs(this)) note(this, ...args);
+      return original.apply(this, args);
+    };
+  };
+  wrap('clearRect', (context) => { context.canvas.painted = { labels: [], calls: 0, lineFromTop: false }; });
+  wrap('moveTo', (context, x, y) => { if (y === 0 && context.canvas.painted) context.canvas.painted.lineFromTop = true; });
+  for (const name of ['stroke', 'fill', 'fillRect', 'strokeRect']) wrap(name, (context) => { if (context.canvas.painted) context.canvas.painted.calls += 1; });
+  wrap('fillText', (context, words, x, y) => {
+    if (!context.canvas.painted || context.globalAlpha < READABLE) return;
+    const size = context.measureText(words);
+    const { a: ratio, e: moved } = context.getTransform();
+    const left = x + moved / ratio;
+    context.canvas.painted.labels.push({
+      words, left: left - size.actualBoundingBoxLeft, right: left + size.actualBoundingBoxRight,
+      top: y - size.actualBoundingBoxAscent, bottom: y + size.actualBoundingBoxDescent,
+    });
+  });
+})()`;
+/** Labels that run into each other or off the picture. */
+const findClashes = ({ labels, width }) => labels.flatMap((one, index) => [
+  ...(one.left < -1 || one.right > width + 1 ? [`"${one.words}" is cut off`] : []),
+  ...labels.slice(index + 1)
+    .filter((other) => other.words !== one.words && one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom)
+    .map((other) => `"${one.words}" runs into "${other.words}"`),
+]);
+const howMissing = (seen, step) => HOW_STEPS[step].labels.filter((label) => !seen.labels.some(({ words }) => words === label));
+
+const READ_HOW = `(() => {
+  const section = document.getElementById('how-it-works');
+  for (const change of section.getAnimations({ subtree: true })) change.finish();
+  const items = [...section.querySelectorAll('.steps > li')];
+  const canvas = section.querySelector('.moving-picture');
+  const pinned = section.querySelector('.pinned-area').getBoundingClientRect();
+  const inside = (item) => { const words = document.createRange(); words.selectNodeContents(item); const box = words.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth && box.top >= pinned.top && box.bottom <= pinned.bottom; };
+  return {
+    pinnedTop: Math.round(pinned.top),
+    headings: items.filter((item) => getComputedStyle(item).opacity === '1').map((item) => item.querySelector('h3').textContent),
+    wordsFit: items.every((item) => [...item.querySelectorAll('h3, .step-text')].every(inside)),
+    current: [...section.querySelectorAll('button')].flatMap((button, index) => (button.getAttribute('aria-current') === 'step' ? [index] : [])),
+    note: section.querySelector('.picture-note').innerText,
+    width: canvas.clientWidth,
+    ...canvas.painted,
+  };
+})()`;
+/** Go to a place in the section, counted in steps, and read what it shows. Below 0 is before it is pinned, in screens.
+    It comes from the top or the foot of the page in one jump, because the drawing would glide for a second from closer by. */
+const scrollHow = async (browser, story, from = 'top') => {
+  await browser.inPage(`(async () => {
+    scrollTo({ top: ${from === 'top' ? 0 : 'document.documentElement.scrollHeight'}, behavior: 'instant' });
+    for (let frames = 0; frames < 2; frames += 1) await new Promise(requestAnimationFrame);
+    const section = document.getElementById('how-it-works');
+    const top = section.getBoundingClientRect().top + scrollY;
+    const distance = section.offsetHeight - section.querySelector('.pinned-area').clientHeight;
+    scrollTo({ top: ${story} < 0 ? top + innerHeight * ${story} : top + distance * ${story} / ${HOW_STORY}, behavior: 'instant' });
+  })()`);
+  await waitForDrawing(browser, 'how-it-works');
+  return browser.inPage(READ_HOW);
+};
+const summary = (seen) => JSON.stringify({ ...seen, labels: seen.labels?.map(({ words }) => words) });
+
+/** All six steps, down and back up, at one size. */
+const checkHow = async (browser, home, width, height) => {
+  const name = `how it works ${width}x${height}`;
+  await browser.addEarlyScript(RECORD_HOW);
+  await browser.setScreen(width, height);
+  await browser.visit(home);
+  const length = width > HOW_NARROW_WIDTH ? HOW_WIDE : HOW_NARROW;
+  const scrolled = await browser.inPage(`(document.getElementById('how-it-works').offsetHeight - innerHeight) / innerHeight`);
+  check(`${name}: scrolls for ${length} screens`, Math.abs(scrolled - length) < 0.01, scrolled);
+  const barColor = await browser.inPage(`getComputedStyle(document.querySelector('#how-it-works .pinned-area')).backgroundColor`);
+  check(`${name}: gives Safari's bars the dark color`, barColor === 'rgb(13, 12, 17)', barColor);
+
+  /** The violet screen must touch this section, with the line coming down out of it. */
+  const checkHandOver = async (direction, from) => {
+    const seen = await scrollHow(browser, -0.5, from);
+    const gap = await browser.inPage(`document.getElementById('how-it-works').getBoundingClientRect().top - document.querySelector('#opening .statement').getBoundingClientRect().bottom`);
+    check(`${name}: the line comes out of the violet screen, coming from ${direction}`, Math.abs(gap) < 1 && seen.lineFromTop && seen.pinnedTop === Math.round(height / 2), `gap ${gap}, ${summary(seen)}`);
+    return seen;
+  };
+  const arriving = await checkHandOver('above', 'top');
+  await browser.takePicture(`${name}-hand-over`);
+  const down = [];
+  for (let step = 0; step < HOW_STEPS.length; step += 1) {
+    const { heading } = HOW_STEPS[step];
+    const seen = await scrollHow(browser, step + HOW_FINISHED);
+    down.push(seen);
+    check(`${name}: step ${step + 1} shows only its own words, inside the screen`, seen.headings.join() === heading && seen.wordsFit && seen.pinnedTop === 0, summary(seen));
+    check(`${name}: step ${step + 1} marks its button`, seen.current.join() === `${step}`, seen.current.join());
+    check(`${name}: step ${step + 1} has finished its picture`, howMissing(seen, step).length === 0, `missing ${howMissing(seen, step).join(', ')}`);
+    check(`${name}: step ${step + 1} says it is an illustration`, seen.note === 'Illustration only, not market data', seen.note);
+    await browser.takePicture(`${name}-step-${step + 1}`);
+  }
+  const end = await scrollHow(browser, HOW_STORY);
+  check(`${name}: ends with the position reviewed`, end.labels.some(({ words }) => words === 'Position reviewed') && end.labels.some(({ words }) => words === 'No longer true'), summary(end));
+  await browser.takePicture(`${name}-end`);
+
+  for (let step = HOW_STEPS.length - 1; step >= 0; step -= 1) {
+    const seen = await scrollHow(browser, step + HOW_FINISHED, 'foot');
+    const isSame = seen.calls === down[step].calls && summary({ ...seen, calls: 0 }) === summary({ ...down[step], calls: 0 });
+    check(`${name}: step ${step + 1} is the same when scrolling back up`, isSame, `${summary(down[step])} became ${summary(seen)}`);
+  }
+  const leaving = await checkHandOver('below', 'foot');
+  check(`${name}: the hand-over is the same in both directions`, leaving.calls === arriving.calls, `${arriving.calls} and ${leaving.calls} painting calls`);
+  check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
+};
+
+/** Labels must not run into each other, at ordinary sizes and in windows of an unusual shape. */
+const checkHowLabels = async (browser, home) => {
+  await browser.addEarlyScript(RECORD_HOW);
+  await browser.visit(home);
+  for (const [width, height] of HOW_LABEL_SCREENS) {   // one visit, so this also checks that a new window size is measured again
+    const name = `how it works labels ${width}x${height}`;
+    await browser.setScreen(width, height);
+    await sleep(100);
+    const isPinned = await browser.inPage(`document.getElementById('how-it-works').classList.contains('is-pinned')`);
+    const pictures = [];
+    if (isPinned) for (let step = 0; step < HOW_STEPS.length; step += 1) pictures.push(await scrollHow(browser, step + HOW_FINISHED));
+    else pictures.push(...await readStillPictures(browser));
+    const clashes = pictures.flatMap((picture, step) => findClashes(picture).map((clash) => `step ${step + 1}: ${clash}`));
+    if (isPinned) check(`${name}: every heading and text is inside the screen`, pictures.every(({ wordsFit }) => wordsFit));
+    check(`${name}: no label is cut off or runs into another`, pictures.every(({ labels }) => labels.length > 0) && clashes.length === 0, clashes.join(' | '));
+    check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
+  }
+};
+
+/** What the six still pictures show. */
+const readStillPictures = async (browser) => {
+  await browser.inPage(`document.getElementById('how-it-works').scrollIntoView({ behavior: 'instant' })`);
+  await sleep(100);   // with reduced motion the page draws once, so there is no motion to wait for
+  return browser.inPage(`[...document.querySelectorAll('#how-it-works .still-picture canvas')].map((canvas) => ({ labels: [], calls: 0, ...canvas.painted, width: canvas.clientWidth }))`);
+};
+/** Every heading and paragraph, one under the other, with nothing pinned. */
+const READ_HOW_WORDS = `(() => {
+  const section = document.getElementById('how-it-works');
+  const shows = (item) => { const box = item.getBoundingClientRect(); const style = getComputedStyle(item); return box.width > 0 && box.height > 0 && box.left >= 0 && box.right <= innerWidth && style.visibility === 'visible' && getComputedStyle(item.closest('li')).opacity === '1'; };
+  const words = [...section.querySelectorAll('h3, .step-text')];
+  const tops = words.map((item) => item.getBoundingClientRect().top);
+  return {
+    count: words.filter(shows).length,
+    inOrder: tops.every((top, index) => index === 0 || top > tops[index - 1]),
+    pinned: getComputedStyle(section.querySelector('.pinned-area')).position === 'sticky',
+    described: [...section.querySelectorAll('.picture-description')].filter((item) => item.textContent.length > 40 && getComputedStyle(item).display !== 'none').length,
+    pictures: [...section.querySelectorAll('canvas')].filter((canvas) => canvas.getBoundingClientRect().height > 0).length,
+    buttons: [...section.querySelectorAll('button')].filter((button) => button.getBoundingClientRect().height > 0).length,
+  };
+})()`;
+const checkHowWords = async (browser, name, { withPictures }) => {
+  const seen = await browser.inPage(READ_HOW_WORDS);
+  const shown = withPictures ? HOW_STEPS.length : 0;
+  check(`${name}: all the words of "How it works" show, one step under the other`, seen.count === HOW_STEPS.length * 2 && seen.inOrder && !seen.pinned, JSON.stringify(seen));
+  check(`${name}: "How it works" describes its pictures for screen readers`, seen.described === HOW_STEPS.length, seen.described);
+  check(`${name}: "How it works" shows ${withPictures ? 'six still pictures and its buttons' : 'no empty pictures or dead buttons'}`, seen.pictures === shown && seen.buttons === shown, JSON.stringify(seen));
+};
+
+/** Finished pictures for reduced motion, and for screens too short to pin. */
+const checkHowStill = async (browser, home) => {
+  await browser.addEarlyScript(RECORD_HOW);
+  for (const [width, height, isReduced] of [...SIZES.map((size) => [...size, true]), ...SHORT_SCREENS]) {
+    const name = `how it works still ${width}x${height}`;
+    await browser.setReducedMotion(Boolean(isReduced));
+    await browser.setScreen(width, height);
+    await browser.visit(home);
+    const pictures = await readStillPictures(browser);
+    await checkHowWords(browser, name, { withPictures: true });
+    const missing = pictures.flatMap((picture, step) => howMissing(picture, step).map((label) => `step ${step + 1}: ${label}`));
+    check(`${name}: every picture is finished`, missing.length === 0 && pictures.at(-1).labels.some(({ words }) => words === 'Position reviewed'), missing.join(', '));
+    const clashes = pictures.flatMap(findClashes);
+    check(`${name}: no label is cut off or runs into another`, clashes.length === 0, clashes.join(' | '));
+    await browser.inPage(`document.querySelectorAll('#how-it-works button')[3].click()`);
+    await sleep(100);
+    const top = await browser.inPage(`Math.round(document.querySelectorAll('#how-it-works .steps > li')[3].getBoundingClientRect().top)`);
+    check(`${name}: a step button goes to its picture`, top >= 0 && top <= 20, `${top}px from the top`);
+    await browser.takePicture(name);
+    check(`${name}: no errors and no sideways scrolling`, browser.problems.length === 0 && await browser.inPage('document.documentElement.scrollWidth') <= width, browser.problems.join(' | '));
+  }
+  await browser.setReducedMotion(false);
+};
+
+/** The step buttons, with the mouse and with the keyboard, and a change of screen size part way. */
+const checkHowButtons = async (browser, home) => {
+  await browser.addEarlyScript(RECORD_HOW);
+  await browser.visit(home);
+  await scrollHow(browser, HOW_FINISHED);
+  const settle = async () => {
+    await sleep(150);          // a jump first fades the picture out
+    await browser.topOf('how-it-works');
+    await waitForDrawing(browser, 'how-it-works');
+    return browser.inPage(READ_HOW);
+  };
+  for (const step of [5, 0, 1, 2, 3, 4, 2, 5, 4]) {   // far jumps, neighbors, and backwards
+    await browser.inPage(`document.querySelectorAll('#how-it-works button')[${step}].click()`);
+    const seen = await settle();
+    check(`how it works: button ${step + 1} lands on its finished picture`, seen.pinnedTop === 0 && seen.headings.join() === HOW_STEPS[step].heading && howMissing(seen, step).length === 0, summary(seen));
+    check(`how it works: button ${step + 1} leaves the picture visible`, await browser.inPage(`!document.querySelector('#how-it-works .is-jumping')`));
+  }
+
+  // Tab from the opening's last link reaches button 1 and brings its picture into place.
+  await browser.visit(home);
+  await browser.inPage(`document.querySelector('#opening .button-outline').focus()`);
+  await browser.pressKey('Tab', 9);
+  const first = await settle();
+  check('how it works: Tab reaches the first button and shows its step', await browser.inPage(`document.activeElement === document.querySelector('#how-it-works button')`) && first.pinnedTop === 0 && first.headings.join() === HOW_STEPS[0].heading, summary(first));
+  check('how it works: the focused button has a visible outline', await browser.inPage('getComputedStyle(document.activeElement).outlineStyle === "solid"'));
+  await browser.takePicture('how-it-works-keyboard');
+  for (let press = 0; press < 3; press += 1) await browser.pressKey('Tab', 9);
+  await browser.pressKey('Enter', 13);
+  const fourth = await settle();
+  check('how it works: Enter on button 4 shows step 4', fourth.headings.join() === HOW_STEPS[3].heading && fourth.pinnedTop === 0, summary(fourth));
+
+  // Someone reading step 4 stays at step 4 when the window becomes too short to pin.
+  await browser.setScreen(1440, 500);
+  await sleep(300);
+  const top = await browser.inPage(`Math.round(document.querySelectorAll('#how-it-works .steps > li')[3].getBoundingClientRect().top)`);
+  check('how it works: a shorter window keeps the reader at the same step', top >= 0 && top <= 20, `${top}px from the top`);
+  // Someone who then reads on to step 5 is at step 5 when the window is tall enough to pin again.
+  await browser.inPage(`document.querySelectorAll('#how-it-works .steps > li')[4].scrollIntoView({ behavior: 'instant' })`);
+  await sleep(300);
+  await browser.setScreen(1440, 860);
+  await sleep(300);
+  const taller = await settle();
+  check('how it works: a taller window keeps the reader at the same step', taller.pinnedTop === 0 && taller.headings.join() === HOW_STEPS[4].heading, summary(taller));
+  // Only someone who has the section at the middle of the screen is reading it. Others are not pulled into it.
+  for (const [place, isReading] of [[0.6, false], [0.4, true]]) {
+    await browser.setScreen(390, 844);
+    await browser.visit(home);
+    await browser.inPage(`(() => {
+      window.pulls = 0;
+      const original = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (...args) { if (this.closest('#how-it-works')) window.pulls += 1; return original.apply(this, args); };
+      scrollTo({ top: document.getElementById('how-it-works').getBoundingClientRect().top + scrollY - innerHeight * ${place}, behavior: 'instant' });
+    })()`);
+    await waitForDrawing(browser, 'how-it-works');
+    await browser.setScreen(390, 600);
+    await sleep(300);
+    const seen = await browser.inPage(`({ pulls: window.pulls, isStill: document.getElementById('how-it-works').classList.contains('is-still') })`);
+    check(`how it works: a shorter window ${isReading ? 'keeps' : 'does not pull in'} someone with the section ${isReading ? 'above' : 'below'} the middle`, seen.isStill && seen.pulls === (isReading ? 1 : 0), JSON.stringify(seen));
+  }
+  check('how it works buttons: no errors', browser.problems.length === 0, browser.problems.join(' | '));
 };
 
 const checkReducedOpening = async (browser, home) => {
@@ -560,20 +831,26 @@ const checkFrameTime = async (browser, home) => {
   for (const [width, height] of SIZES) {
     await browser.setScreen(width, height);
     await browser.visit(home);
-    // Scroll through the whole opening, the heaviest drawing on the page, while the frames are timed.
-    await browser.inPage(`new Promise((done) => {
-      Parallax.frameTimes.length = 0;
-      const started = performance.now(), end = document.getElementById('opening').offsetHeight - innerHeight;
-      const scroll = () => {
-        const share = Math.min(1, (performance.now() - started) / ${TIMED_SCROLL_MS});
-        scrollTo({ top: end * share, behavior: 'instant' });
-        if (share < 1) requestAnimationFrame(scroll); else done();
-      };
-      scroll();
-    })`);
-    const times = await browser.inPage('[...Parallax.frameTimes].sort((a, b) => a - b)');
-    const slowest = times[Math.floor(times.length * 0.95)];   // all but the slowest 1 in 20
-    check(`${width}x${height}: own code under ${MAX_FRAME_MS} ms a frame`, slowest < MAX_FRAME_MS, `${slowest} ms over ${times.length} frames`);
+    // Scroll through each pinned section while the frames are timed.
+    for (const id of ['opening', 'how-it-works']) {
+      await browser.inPage(`new Promise((done) => {
+        const section = document.getElementById('${id}');
+        const start = section.getBoundingClientRect().top + scrollY, length = section.offsetHeight - innerHeight;
+        scrollTo({ top: start, behavior: 'instant' });
+        Parallax.frameTimes.length = 0;
+        const started = performance.now();
+        const scroll = () => {
+          const share = Math.min(1, (performance.now() - started) / ${TIMED_SCROLL_MS});
+          scrollTo({ top: start + length * share, behavior: 'instant' });
+          if (share < 1) requestAnimationFrame(scroll); else done();
+        };
+        scroll();
+      })`);
+      const times = await browser.inPage('[...Parallax.frameTimes].sort((a, b) => a - b)');
+      const slowest = times[Math.floor(times.length * 0.95)];   // all but the slowest 1 in 20
+      check(`${id} ${width}x${height}: own code under ${MAX_FRAME_MS} ms a frame`, slowest < MAX_FRAME_MS, `${slowest} ms over ${times.length} frames`);
+      if (onlyGroup === 'timing') console.log(`${id} ${width}x${height}: ${slowest.toFixed(1)} ms a frame, all but the slowest 1 in 20 of ${times.length}`);
+    }
   }
 };
 
@@ -583,6 +860,7 @@ const checkScriptsOff = async (browser, home, contact) => {
   const words = await browser.inPage(`[...document.querySelectorAll('main > section')].filter((section) => section.innerText.trim() && getComputedStyle(section).visibility === 'visible').length`);
   check('scripts off: every section shows its words', words === SECTIONS.length, words);
   await checkUnpinned(browser, 'scripts off', 'still');
+  await checkHowWords(browser, 'scripts off', { withPictures: false });
   await browser.takePicture('scripts-off');
   await checkOldContactLink(browser, contact, ' with scripts off');
 };
@@ -600,6 +878,10 @@ const run = async () => {
     ...Object.fromEntries([...SIZES].sort((a, b) => b[0] * b[1] - a[0] * a[1]).map(([width, height]) => (
       [`opening-${width}x${height}`, (browser) => checkOpening(browser, home, width, height)]
     ))),
+    ...Object.fromEntries(SIZES.map(([width, height]) => [`how-${width}x${height}`, (browser) => checkHow(browser, home, width, height)])),
+    'how-labels': (browser) => checkHowLabels(browser, home),
+    'how-still': (browser) => checkHowStill(browser, home),
+    'how-buttons': (browser) => checkHowButtons(browser, home),
     sizes: (browser) => checkSizes(browser, home, ''),
     'reduced-motion': async (browser) => {
       await browser.setReducedMotion(true);
