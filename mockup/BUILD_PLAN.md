@@ -6,12 +6,12 @@
 
 - **What we are building:** a new landing page that explains Parallax as you scroll. A logo breaks into a noisy market signal, the signal becomes a clear line, and that line leads through how we work, what we build and our three pods. It ends with the logo rebuilt beside "Interested? Let's talk."
 - **Why:** the live page is one short screen. It says what Parallax does but does not show it. The new page is written for technology investors.
-- **Where it stands (2026-12-28):** the full mockup is approved in design and saved on this branch. The live site has not changed.
+- **Where it stands (2026-12-28):** every section of the page is built, checked and joined on this branch (phases 0 to 5). The arrow cursor, the tests on real devices and the launch are left. The live site has not changed.
 - **How we keep the live site safe:** each section gets its own small branch, is tested there, and only then joins this branch. This branch reaches `main` once, at launch.
 - **Not finished:**
-  - The mockup has only been tested in Chrome. Safari, Firefox and real phones are untested.
-  - The mockup is one large file for review. It still has to be moved into proper site files, and its code is dense and uses short names.
-  - There are no automatic tests for each section yet, only the checks in this folder.
+  - The solid arrow cursor (phase 6).
+  - Firefox, real phones, screen readers and slow connections are untested. So far the page has been tested in Chrome and Safari on one Mac, and in Safari in an iPhone simulator.
+  - The mockup folder and the old site's unused files are still on this branch. Phase 8 deletes them.
 - **What you need to decide or do:** see the next section.
 
 ## Decisions for the founders
@@ -20,7 +20,8 @@
 |---|---|---|
 | May the pod names and their one-line descriptions be public? | **Decided 2026-12-28:** yes. Both founders approved these words. Frontier: "New technology while it is still early, from AI to robotics." Value macro: "Prices that have moved away from what the economy says they are worth." Social arbitrage: "Changes in what people talk about and buy, before results show them." | Phase 5 |
 | Are the three candlestick captions right? | **Decided 2026-12-28:** Moulik kept the first and replaced the other two, because they did not lead into the next section. They now read "Up close, it is one day.", "On its own, it says little." and "A quarter holds many kinds of opportunity." | Phase 5 |
-| Keep the separate contact page? | No. Its form only opens the visitor's email app, which the new button does too. Send the old address to the new contact section. | Phase 1 |
+| Keep the separate contact page? | **Decided 2026-12-28:** no. Its form only opened the visitor's email app, which the new button does too. The old address leads to the new contact section. | Phase 1 |
+| Which Android phone do we test on? | Borrow one. If nobody has one, use a paid service that lends real phones over the internet. | Phase 7 |
 | Who gives the final approval of the wording and the launch? | Both founders. | Phase 8 |
 
 ## Phases at a glance
@@ -32,12 +33,12 @@
 | 2 | Opening: logo to signal and back | Done |
 | 3 | How it works: six steps on a sideways track | Done |
 | 4 | What we build: three cards that draw themselves | Done |
-| 5 | Closing sequence: candlesticks, three pods, logo ending with the NVIDIA badge | Built, in review |
+| 5 | Closing sequence: candlesticks, three pods, logo ending with the NVIDIA badge | Done |
 | 6 | Solid arrow cursor | Planned |
 | 7 | Test on Safari, Firefox and real phones | Planned |
 | 8 | Launch | Planned |
 
-- **Order:** Phase 1 comes first. Phases 2 to 6 can then be built in any order. Phases 7 and 8 come last.
+- **Order:** Phase 6 is next. Phase 7 needs the whole page, and Phase 8 comes last.
 - **Review as you go:** each section is shown to Moulik before it joins this branch.
 
 ## Words used here
@@ -92,7 +93,7 @@ A section joins this branch only when all of these are true:
 - **Needs first:** the decision on the contact page.
 - **Depends on:** Phase 0.
 - **Risks:** old links to the contact page could break. The forwarding page prevents that.
-- **Status:** Done, 2026-12-28. Moulik approved it, and it joins this branch through a pull request that Codex reviews. At Moulik's request the header links only to Contact; the mockup also linked to "What we build" and "How it works". All 84 checks pass in Chrome on a Mac; run them with `node checks/check-page.mjs`. Safari, Firefox and phones are untested. Dropping the contact page was approved on 2026-12-28.
+- **Status:** Done, 2026-12-28. Moulik approved it, and it was merged as 11f5ba8 after Codex reviewed it. At Moulik's request the header links only to Contact; the mockup also linked to "What we build" and "How it works". All 84 checks pass in Chrome on a Mac; run them with `node checks/check-page.mjs`. Safari, Firefox and phones are untested. Dropping the contact page was approved on 2026-12-28.
 
 ### 2. Opening
 ![The logo made of points, the noisy signal with a clear window, the line forming the logo, and the violet screen](stills/opening.jpg)
@@ -157,13 +158,14 @@ A section joins this branch only when all of these are true:
 - **Needs first:** the decisions on the pod wording and the captions.
 - **Depends on:** Phase 1.
 - **Risks:** a change to one section can break the next. They are always tested together.
-- **Status:** Built, 2026-12-28. It joins this branch through a pull request that Codex reviews, after Moulik has looked at it.
+- **Status:** Done, merged 2026-12-28 as 42c7105.
   - **Matches the mockup:** the drawings and words are the same, scrolling down and up, at the common laptop and phone sizes, apart from the changes below.
   - **Smooth:** the picture is the same on both sides of each hand-over, and the arm runs a full cycle without a jump. Our own code takes about 1 millisecond a frame. Safari on a Mac and in the iPhone simulator kept 60 frames a second.
-  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. Run the 1,154 checks for the whole page with `node checks/check-page.mjs`. Firefox and real phones are untested.
+  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. All 1,154 checks for the whole page passed before the merge; run them with `node checks/check-page.mjs`. Firefox and real phones are untested.
   - **Different from the mockup on purpose, approved by Moulik:** on tall screens the "Three pods" heading sits lower, closer to its pictures. Short screens show still pictures. The still version shows all three captions together. During a very fast scroll the picture holds until the drawing catches up.
   - **Changed at Moulik's request:** on phones the three pictures are centered, and the robotic arm is about 40% larger. In the mockup they stood at the left. On touch screens, which have no pointer, Value macro and Social arbitrage move by themselves; with a mouse they move while pointed at.
   - **Small corrections:** on short screens the three groups of candlesticks shrink a little to stay clear of the heading, the logo is smaller on a phone on its side, and outlines no longer shift by a pixel where the pods hand over to the logo.
+  - **Fixed after Codex's review:** someone using the Tab key could land on a contact link that was not visible yet. The page now brings the finished logo and its words into view.
 
 ### 6. Solid arrow cursor
 - **What:** a small solid arrow with depth, in place of the normal pointer.
@@ -181,17 +183,17 @@ A section joins this branch only when all of these are true:
 
 - **What:** the complete page in Safari, Firefox and Chrome, on a Mac, an iPhone and an Android phone.
 - **How:** go through the page on each device in both directions, and record what fails. Then fix it and test again.
-- **Why:** everything so far was tested only in Chrome on one Mac. Safari on iPhone handles pinned sections and WebGL differently.
+- **Why:** so far the page has been tested in Chrome and Safari on one Mac, and in Safari in an iPhone simulator. A simulator does not show how fast a real phone draws, and nothing has been tested in Firefox or on Android.
 - **Tests:** the shared checks on each device, plus loading on a slow connection and reading the page with a screen reader.
 - **Done when:** every device passes, or a founder accepts a named exception.
 - **Needs first:** an Android phone to borrow, or a testing service.
 - **Depends on:** Phases 2 to 6.
-- **Risks:** Safari may need changes to the pinned sections. Trying the opening in Safari during Phase 2 would show this early.
+- **Risks:** older phones may draw the opening slowly and need fewer points. Firefox may need changes to the pinned sections.
 - **Status:** Planned.
 
 ### 8. Launch
 - **What:** the new page replaces the live site.
-- **How:** delete the mockup folder, old scripts and unused styles from this branch. Open one pull request to `main`. A founder merges it, and GitHub Pages puts it live. If something is wrong, undo that one merge.
+- **How:** delete the mockup folder, old scripts and unused styles from this branch. Open one pull request to `main`. A founder merges it with a merge commit, which keeps the credit for every commit, and GitHub Pages puts it live. If something is wrong, undo that one merge.
 - **Why:** a single merge means visitors never see a half-built page, and going back takes one step.
 - **Tests:** both founders read every word on the page. After the merge, check the live address, the padlock, the old contact link, the email links and how a shared link looks.
 - **Done when:** the live site passes those checks on a laptop and a phone.
@@ -202,5 +204,6 @@ A section joins this branch only when all of these are true:
 
 ## History
 
+- **2026-12-28, third version:** phases 1 to 5 are done, so the summary, the decisions and phases 7 and 8 now describe the built page instead of the mockup. Two fixes outside the phases also joined: resizing the window keeps the reader's place in "How it works" (14187f0), and the fonts are kept in the site so a slow Google Fonts cannot freeze the page (763a900).
 - **2026-12-28, second version:** three changes from Moulik. The NVIDIA badge moved from its own strip to the contact section. Frontier's picture became a moving robotic arm, because the old bars looked too much like Value macro's. The opening was retimed because it felt choppy: some stages finished in two or three clicks of a mouse wheel. The largest step in one frame fell from 10.1% to 3.4%.
 - **2026-12-28:** first version. The approved drawings are kept and moved over, not rewritten, because their timing was already corrected several times. The frame around them is rebuilt.
