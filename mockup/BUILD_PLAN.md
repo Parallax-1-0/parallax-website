@@ -92,7 +92,7 @@ A section joins this branch only when all of these are true:
 - **Needs first:** the decision on the contact page.
 - **Depends on:** Phase 0.
 - **Risks:** old links to the contact page could break. The forwarding page prevents that.
-- **Status:** Built on 2026-12-28, waiting for Moulik's review before it joins this branch. All 90 checks pass in Chrome on a Mac; run them with `node checks/check-page.mjs`. Safari, Firefox and phones are untested. Dropping the contact page was approved on 2026-12-28.
+- **Status:** Built on 2026-12-28, waiting for Moulik's review before it joins this branch. At Moulik's request the header links only to Contact; the mockup also linked to "What we build" and "How it works". All 84 checks pass in Chrome on a Mac; run them with `node checks/check-page.mjs`. Safari, Firefox and phones are untested. Dropping the contact page was approved on 2026-12-28.
 
 ### 2. Opening
 ![The logo made of points, the noisy signal with a clear window, the line forming the logo, and the violet screen](stills/opening.jpg)

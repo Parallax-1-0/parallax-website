@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const SECTIONS = ['opening', 'how-it-works', 'what-we-build', 'candlesticks', 'pods', 'contact'];   // page order
+const MENU = ['contact'];          // the sections the header links to, in order
 const SIZES = [[1440, 860], [1920, 1080], [1024, 700], [390, 844]];
 const PHONE_WIDTH = 700;          // narrower than this is treated as a touch phone
 const MAX_FRAME_MS = 4;           // our own code's share of a frame, from the build plan
@@ -187,7 +188,7 @@ const checkLayout = async (browser, home, width, height, mode) => {
   check(`${name}: one main heading`, page.titles === 1, page.titles);
   check(`${name}: no sideways scrolling`, page.contentWidth <= width, page.contentWidth);
   check(`${name}: NVIDIA trademark line in the footer`, page.trademark);
-  check(`${name}: menu fits and is easy to tap`, page.menu.length === 3 && page.menu.every(Boolean), page.menu.join());
+  check(`${name}: menu fits and is easy to tap`, page.menu.length === MENU.length && page.menu.every(Boolean), page.menu.join());
 
   for (const id of SECTIONS) {
     await browser.inPage(`document.getElementById('${id}').scrollIntoView({ behavior: 'instant' })`);
@@ -201,7 +202,7 @@ const checkLayout = async (browser, home, width, height, mode) => {
 
 const checkMenuLinks = async (browser, home) => {
   await browser.visit(home);
-  for (const id of ['what-we-build', 'how-it-works', 'contact']) {
+  for (const id of MENU) {
     await browser.inPage(`document.querySelector('header a[href="#${id}"]').click()`);
     const top = await browser.topOf(id);
     check(`menu link lands on ${id}`, Math.abs(top) <= 1, `${top}px away`);
@@ -212,7 +213,8 @@ const checkMenuLinks = async (browser, home) => {
 const checkKeyboard = async (browser, home) => {
   await browser.visit(home);
   const stops = [];
-  for (let press = 0; press < 5; press += 1) {
+  const expected = ['#main', '#opening', ...MENU.map((id) => `#${id}`)];
+  for (let press = 0; press < expected.length; press += 1) {
     await browser.pressKey('Tab', 9);
     stops.push(await browser.inPage('document.activeElement.getAttribute("href")'));
     if (press === 0) {
@@ -221,7 +223,7 @@ const checkKeyboard = async (browser, home) => {
     }
     check(`Tab stop ${press + 1} has a visible outline`, await browser.inPage('getComputedStyle(document.activeElement).outlineStyle === "solid"'));
   }
-  check('Tab order', stops.join(' ') === '#main #opening #what-we-build #how-it-works #contact', stops.join(' '));
+  check('Tab order', stops.join(' ') === expected.join(' '), stops.join(' '));
   await browser.pressKey('Enter', 13);
   check('Enter on Contact lands on contact', Math.abs(await browser.topOf('contact')) <= 1);
   await browser.visit(home);

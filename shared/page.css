@@ -131,16 +131,9 @@ main:focus { outline: none; }   /* "Skip to content" lands here; it is not a con
 .site-logo img { display: block; flex: none; width: auto; }
 .site-logo-mark { height: 44px; }
 .site-logo-name { height: 17px; }
-.site-menu { display: flex; gap: 34px; }
+.site-menu { display: flex; }
 .site-menu a { display: flex; align-items: center; min-height: 44px; font: 400 15px/1 var(--font-body); }
 .site-menu a:hover { text-decoration: underline; text-underline-offset: 6px; }
-
-@media (max-width: 600px) {
-  .site-header { display: block; padding-top: 4px; }
-  .site-logo { display: inline-flex; }
-  .site-menu { gap: 20px; }
-  .site-menu a { font-size: 14px; }
-}
 
 /* ---------- Footer ---------- */
 .site-footer {
