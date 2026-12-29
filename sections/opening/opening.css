@@ -84,6 +84,9 @@
 #opening.is-pinned .pinned-area {
   position: sticky; top: 0; overflow: hidden;
   height: 100vh; height: 100svh;
+  /* Safari on iPhone colors its own bars from this. Without it they turn violet at the end
+     and stay violet when the visitor scrolls back up. */
+  background: var(--background);
   touch-action: pan-y pinch-zoom;
 }
 #opening.is-pinned .first-screen { position: absolute; inset: 0; height: auto; min-height: 0; }

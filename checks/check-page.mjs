@@ -2,6 +2,8 @@
 //
 //   node checks/check-page.mjs                    run every check
 //   node checks/check-page.mjs --pictures FOLDER  also save a picture of each section at each size
+//   node checks/check-page.mjs --only NAME        run one group: sizes, reduced-motion, links, loop,
+//                                                 opening-fallbacks, opening-1440x860 (or another size) or timing
 //
 // It ends with "All checks passed", or lists what failed and returns an error code.
 import { spawn } from 'node:child_process';
@@ -16,16 +18,27 @@ const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const SECTIONS = ['opening', 'how-it-works', 'what-we-build', 'candlesticks', 'pods', 'contact'];   // page order
 const MENU = ['contact'];          // the sections the header links to, in order
+const OPENING_LINKS = ['contact', 'how-it-works'];   // the two buttons under the headline
+const SHORT_SCREEN = [844, 390];   // a phone on its side: too short to pin the opening
 const SIZES = [[1440, 860], [1920, 1080], [1024, 700], [390, 844]];
 const PHONE_WIDTH = 700;          // narrower than this is treated as a touch phone
+const TIMED_SCROLL_MS = 2500;     // how long the timing check takes to scroll through the opening
 const MAX_FRAME_MS = 4;           // our own code's share of a frame, from the build plan
+const NARROW_WIDTH = 900;         // the opening is shorter up to here, as in sections/opening/opening.css
+// The opening's length, and where its violet screen is halfway up, in screens of scrolling. From the approved mockup.
+const OPENING_WIDE = { length: 4, violetHalfway: 3.52 };
+const OPENING_NARROW = { length: 3.72, violetHalfway: 3.09 };
+const RESTORE_WAIT_MS = 2000;     // how long the opening waits for WebGL to come back
 const SETTLE_MS = 400;            // for fonts and the first drawing, after the page has loaded
+const BROWSERS_AT_ONCE = 4;       // with many more, pages load too slowly and the checks time out
 const ANSWER_LIMIT_MS = 15_000;
 const TIME_LIMIT_MS = 90_000;
 const FILE_TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 const pictureFlag = process.argv.indexOf('--pictures');
 const pictureFolder = pictureFlag > 0 ? resolve(process.argv[pictureFlag + 1] ?? 'pictures') : null;
+const onlyFlag = process.argv.indexOf('--only');
+const onlyGroup = onlyFlag > 0 ? process.argv[onlyFlag + 1] : null;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /* ---- Results ---- */
@@ -113,6 +126,7 @@ const openBrowser = async () => {
   };
 
   Object.assign(browser, {
+    close: () => chrome.kill(),
     send,
     inPage,
     setScreen: async (width, height) => {
@@ -121,6 +135,11 @@ const openBrowser = async () => {
       await send('Emulation.setTouchEmulationEnabled', { enabled: phone });
     },
     setReducedMotion: (on) => send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: on ? 'reduce' : 'no-preference' }] }),
+    /** Run code before the page's own on every visit. Returns a function that stops it. */
+    addEarlyScript: async (source) => {
+      const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', { source });
+      return () => send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    },
     setScripts: (on) => send('Emulation.setScriptExecutionDisabled', { value: !on }),
     visit: async (address) => {
       await open('about:blank');      // so an address that differs only by #name still loads
@@ -213,7 +232,7 @@ const checkMenuLinks = async (browser, home) => {
 const checkKeyboard = async (browser, home) => {
   await browser.visit(home);
   const stops = [];
-  const expected = ['#main', '#opening', ...MENU.map((id) => `#${id}`)];
+  const expected = ['#main', '#opening', ...[...MENU, ...OPENING_LINKS].map((id) => `#${id}`)];
   for (let press = 0; press < expected.length; press += 1) {
     await browser.pressKey('Tab', 9);
     stops.push(await browser.inPage('document.activeElement.getAttribute("href")'));
@@ -224,6 +243,10 @@ const checkKeyboard = async (browser, home) => {
     check(`Tab stop ${press + 1} has a visible outline`, await browser.inPage('getComputedStyle(document.activeElement).outlineStyle === "solid"'));
   }
   check('Tab order', stops.join(' ') === expected.join(' '), stops.join(' '));
+  await browser.pressKey('Enter', 13);
+  check('Enter on "How it works" lands on how-it-works', Math.abs(await browser.topOf('how-it-works')) <= 1);
+  await browser.visit(home);
+  for (let press = 0; press <= expected.indexOf('#contact'); press += 1) await browser.pressKey('Tab', 9);
   await browser.pressKey('Enter', 13);
   check('Enter on Contact lands on contact', Math.abs(await browser.topOf('contact')) <= 1);
   await browser.visit(home);
@@ -242,28 +265,168 @@ const checkOldContactLink = async (browser, contact, mode) => {
 
 /** Later sections get much taller when their scripts start. The old contact link must still land right. */
 const checkLateGrowth = async (browser, contact) => {
-  const { identifier } = await browser.send('Page.addScriptToEvaluateOnNewDocument', { source: `addEventListener('DOMContentLoaded', () => { const opening = document.getElementById('opening'); if (opening) opening.style.height = '500vh'; })` });
+  const stop = await browser.addEarlyScript(`addEventListener('DOMContentLoaded', () => { const opening = document.getElementById('opening'); if (opening) opening.style.height = '900vh'; })`);
   await browser.visit(contact);
   const top = await browser.topOf('contact');
   check('old contact link still lands when sections grow while loading', Math.abs(top) <= 1, `${top}px away`);
-  await browser.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  await stop();
 };
 
-/** The header must stay while the opening is pinned and leave with it. */
-const checkHeaderTrack = async (browser, home) => {
+/* ---- The opening ---- */
+/** What the opening shows right now. `points` counts the pixels its points cover, read straight
+    after a drawing, because the browser clears the canvas once it has been shown. */
+const READ_OPENING = `new Promise((done) => {
+  const stop = Parallax.onFrame(document.getElementById('opening'), () => {
+    stop();
+    const find = (selector) => document.querySelector(selector);
+    const canvas = find('#opening canvas');
+    const gl = canvas.getContext('webgl2');
+    const seen = new Uint32Array(canvas.width * canvas.height);   // one number for each pixel; 0 is empty
+    if (gl && !gl.isContextLost()) gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(seen.buffer));
+    const headerStart = seen.length - Math.floor(find('header').offsetHeight * Parallax.clamp(devicePixelRatio, 1, 2)) * canvas.width;   // rows run from the foot up
+    let points = 0, behindHeader = 0;
+    for (let index = 0; index < seen.length; index += 1) if (seen[index]) { points += 1; if (index >= headerStart) behindHeader += 1; }
+    const words = getComputedStyle(find('#opening .words'));
+    const cut = (selector) => getComputedStyle(find(selector)).clipPath;
+    done({
+      points, behindHeader,
+      wordsShow: words.visibility === 'visible' && Number(words.opacity) === 1,
+      wordsHidden: words.visibility === 'hidden',
+      statementTop: Math.round(parseFloat(cut('.statement').slice(6)) || 0),   // of the violet screen, in pixels
+      whiteCut: Math.round(parseFloat(cut('.site-logo-white').slice(6)) || 0),
+      colorCut: cut('.site-logo-color'),
+      overViolet: find('header').classList.contains('is-over-violet'),
+      menuColor: getComputedStyle(find('.site-menu a')).color,
+      headerTop: Math.round(find('header').getBoundingClientRect().top),
+    });
+  });
+})`;
+/** Jump to a place in the opening, in screens of scrolling, and wait until the drawing has caught up. */
+const scrollOpening = async (browser, screens) => {
+  await browser.inPage(`scrollTo({ top: innerHeight * ${screens}, behavior: 'instant' })`);
+  await browser.inPage(`new Promise((done) => {
+    let settled = 0;
+    const stop = Parallax.onFrame(document.getElementById('opening'), (frame) => {
+      settled = frame.scrollLag === 0 ? settled + 1 : 0;
+      if (settled === 3) { stop(); done(); }
+    });
+  })`);
+  return browser.inPage(READ_OPENING);
+};
+const looksLikeStart = (seen) => seen.points > 1000 && seen.behindHeader === 0 && seen.wordsShow && !seen.overViolet && seen.colorCut === 'inset(0px)' && seen.headerTop === 0;
+
+/** Both words of the opening, and which picture it shows, without the pinned version. */
+const READ_UNPINNED = `(() => {
+  const find = (selector) => document.querySelector(selector);
+  const shows = (selector) => { const box = find(selector).getBoundingClientRect(); const style = getComputedStyle(find(selector)); return box.width > 0 && box.height > 0 && style.visibility === 'visible' && Number(style.opacity) > 0 && style.clipPath === 'none'; };
+  const first = find('.first-screen').getBoundingClientRect(), statement = find('.statement').getBoundingClientRect();
+  return {
+    words: ['#opening h1', '.intro-text', '.intro-buttons', '.picture-note', '.statement', '.statement-text'].every(shows),
+    apart: Math.round(statement.top) >= Math.round(first.bottom),
+    stillPicture: shows('.still-picture'),
+    canvas: shows('#opening canvas'),
+    pinned: getComputedStyle(find('.pinned-area')).position === 'sticky',
+    headerStays: find('.site-header-track').offsetHeight > find('header').offsetHeight,
+  };
+})()`;
+const checkUnpinned = async (browser, name, picture) => {
+  const seen = await browser.inPage(READ_UNPINNED);
+  check(`${name}: all the opening's words show, one screen under the other`, seen.words && seen.apart, JSON.stringify(seen));
+  check(`${name}: the opening shows ${picture === 'still' ? 'its still picture' : 'the points'}`, seen.stillPicture === (picture === 'still') && seen.canvas === (picture === 'points'), JSON.stringify(seen));
+  check(`${name}: the opening is not pinned`, !seen.pinned && !seen.headerStays, JSON.stringify(seen));
+};
+
+/** The whole story, down and back up, at one size. */
+const checkOpening = async (browser, home, width, height) => {
+  const name = `opening ${width}x${height}`;
+  const { length, violetHalfway } = width > NARROW_WIDTH ? OPENING_WIDE : OPENING_NARROW;
+  await browser.setScreen(width, height);
   await browser.visit(home);
-  const tops = await browser.inPage(`(async () => {
-    document.documentElement.style.setProperty('--opening-length', '500vh');
-    document.getElementById('opening').style.height = '500vh';
-    const found = [];
-    for (const screens of [0, 2, 4, 4.05, 5]) {
-      scrollTo({ top: innerHeight * screens, behavior: 'instant' });
-      await new Promise(requestAnimationFrame);
-      found.push(Math.round(document.querySelector('header').getBoundingClientRect().top / innerHeight * 100));
-    }
-    return found;
-  })()`);
-  check('header stays for a pinned opening, then leaves with it', tops.join() === '0,0,0,-5,-100', tops.join());
+  const scrolled = await browser.inPage(`(document.getElementById('opening').offsetHeight - innerHeight) / innerHeight`);
+  check(`${name}: scrolls for ${length} screens`, Math.abs(scrolled - length) < 0.01, scrolled);
+
+  // Safari on iPhone colors its own bars from the pinned area, so it needs the dark color itself.
+  const barColor = await browser.inPage(`getComputedStyle(document.querySelector('#opening .pinned-area')).backgroundColor`);
+  check(`${name}: gives Safari's bars the dark color`, barColor === 'rgb(13, 12, 17)', barColor);
+  const start = await scrollOpening(browser, 0);
+  check(`${name}: starts with the logo and the words`, looksLikeStart(start), JSON.stringify(start));
+  await browser.takePicture(`${name}-0`);
+  for (const screens of [0.5, 1, 1.5, 2.25, 2.6]) {
+    const seen = await scrollOpening(browser, screens);
+    check(`${name}: draws its points at ${screens} screens, clear of the header`, seen.points > 1000 && seen.behindHeader === 0 && seen.headerTop === 0, JSON.stringify(seen));
+    await browser.takePicture(`${name}-${screens}`);
+  }
+  const halfway = await scrollOpening(browser, violetHalfway);
+  check(`${name}: the violet screen is halfway up at ${violetHalfway} screens`, Math.abs(halfway.statementTop - height / 2) <= 2, `${halfway.statementTop} of ${height}`);
+  await browser.takePicture(`${name}-violet-halfway`);
+  const end = await scrollOpening(browser, length);
+  check(`${name}: ends on the violet statement`, end.statementTop === 0 && end.wordsHidden, JSON.stringify(end));
+  check(`${name}: the header is white over violet`, end.whiteCut === 0 && end.overViolet && end.menuColor === 'rgb(255, 255, 255)' && end.headerTop === 0, JSON.stringify(end));
+  await browser.takePicture(`${name}-end`);
+  const leaving = await scrollOpening(browser, length + 0.05);
+  check(`${name}: the header leaves with the opening`, Math.abs(leaving.headerTop + height * 0.05) <= 1, leaving.headerTop);
+
+  const back = await scrollOpening(browser, violetHalfway);
+  check(`${name}: scrolling up takes the violet screen back down`, Math.abs(back.statementTop - height / 2) <= 2 && !back.overViolet, JSON.stringify(back));
+  const again = await scrollOpening(browser, 0);
+  check(`${name}: scrolling up rebuilds the logo`, looksLikeStart(again) && Math.abs(again.points / start.points - 1) < 0.05, JSON.stringify(again));
+  check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
+};
+
+/** Hidden buttons must not take the keyboard's focus. */
+const checkHiddenButtons = async (browser, home) => {
+  await browser.visit(home);
+  await scrollOpening(browser, OPENING_WIDE.length);
+  const reachable = await browser.inPage(`[...document.querySelectorAll('#opening a')].filter((link) => { link.focus({ preventScroll: true }); return document.activeElement === link; }).length`);
+  check('opening: its hidden buttons cannot be reached with Tab', reachable === 0, reachable);
+};
+
+const checkNoWebGL = async (browser, home) => {
+  const stop = await browser.addEarlyScript(`HTMLCanvasElement.prototype.getContext = () => null`);
+  for (const [width, height] of SIZES) {
+    const name = `no WebGL ${width}x${height}`;
+    await browser.setScreen(width, height);
+    await browser.visit(home);
+    await checkUnpinned(browser, name, 'still');
+    check(`${name}: no errors`, browser.problems.length === 0, browser.problems.join(' | '));
+    await browser.takePicture(name);
+  }
+  await stop();
+};
+
+/** A phone can take WebGL away while its tab is in the background. */
+const checkLostWebGL = async (browser, home) => {
+  await browser.setScreen(1440, 860);
+  await browser.visit(home);
+  const keepLoser = `window.loser = document.querySelector('#opening canvas').getContext('webgl2').getExtension('WEBGL_lose_context')`;
+  await browser.inPage(`${keepLoser}; loser.loseContext()`);
+  await sleep(300);
+  await browser.inPage('loser.restoreContext()');
+  const restored = await scrollOpening(browser, 0);
+  check('lost WebGL: the points come back when the browser gives it back', looksLikeStart(restored), JSON.stringify(restored));
+  await browser.inPage('loser.loseContext()');
+  await sleep(RESTORE_WAIT_MS + 500);
+  await checkUnpinned(browser, 'lost WebGL for good', 'still');
+};
+
+const checkShortScreen = async (browser, home) => {
+  const [width, height] = SHORT_SCREEN;
+  await browser.setScreen(width, height);
+  await browser.visit(home);
+  await checkUnpinned(browser, `short screen ${width}x${height}`, 'points');
+  check('short screen: no errors and no sideways scrolling', browser.problems.length === 0 && await browser.inPage('document.documentElement.scrollWidth') <= width, browser.problems.join(' | '));
+  await browser.takePicture('short-screen');
+};
+
+const checkReducedOpening = async (browser, home) => {
+  for (const [width, height] of SIZES) {
+    const name = `reduced motion ${width}x${height}`;
+    await browser.setScreen(width, height);
+    await browser.visit(home);
+    await checkUnpinned(browser, name, 'points');
+    const seen = await browser.inPage(READ_OPENING);
+    check(`${name}: the opening draws its still points`, seen.points > 1000 && seen.behindHeader === 0, JSON.stringify(seen));
+  }
 };
 
 const checkDrawingLoop = async (browser, home) => {
@@ -340,8 +503,17 @@ const checkFrameTime = async (browser, home) => {
   for (const [width, height] of SIZES) {
     await browser.setScreen(width, height);
     await browser.visit(home);
-    await browser.inPage('Parallax.frameTimes.length = 0');
-    await sleep(700);
+    // Scroll through the whole opening, the heaviest drawing on the page, while the frames are timed.
+    await browser.inPage(`new Promise((done) => {
+      Parallax.frameTimes.length = 0;
+      const started = performance.now(), end = document.getElementById('opening').offsetHeight - innerHeight;
+      const scroll = () => {
+        const share = Math.min(1, (performance.now() - started) / ${TIMED_SCROLL_MS});
+        scrollTo({ top: end * share, behavior: 'instant' });
+        if (share < 1) requestAnimationFrame(scroll); else done();
+      };
+      scroll();
+    })`);
     const times = await browser.inPage('[...Parallax.frameTimes].sort((a, b) => a - b)');
     const slowest = times[Math.floor(times.length * 0.95)];   // all but the slowest 1 in 20
     check(`${width}x${height}: own code under ${MAX_FRAME_MS} ms a frame`, slowest < MAX_FRAME_MS, `${slowest} ms over ${times.length} frames`);
@@ -353,6 +525,7 @@ const checkScriptsOff = async (browser, home, contact) => {
   await browser.visit(home);
   const words = await browser.inPage(`[...document.querySelectorAll('main > section')].filter((section) => section.innerText.trim() && getComputedStyle(section).visibility === 'visible').length`);
   check('scripts off: every section shows its words', words === SECTIONS.length, words);
+  await checkUnpinned(browser, 'scripts off', 'still');
   await browser.takePicture('scripts-off');
   await checkOldContactLink(browser, contact, ' with scripts off');
 };
@@ -365,30 +538,50 @@ const run = async () => {
   await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
   const home = `http://127.0.0.1:${server.address().port}/`;
   const contact = `${home}contact.html`;
-  const groups = [
-    (browser) => checkSizes(browser, home, ''),
-    async (browser) => {
+  const groups = {
+    // The largest screens take longest, so they start first.
+    ...Object.fromEntries([...SIZES].sort((a, b) => b[0] * b[1] - a[0] * a[1]).map(([width, height]) => (
+      [`opening-${width}x${height}`, (browser) => checkOpening(browser, home, width, height)]
+    ))),
+    sizes: (browser) => checkSizes(browser, home, ''),
+    'reduced-motion': async (browser) => {
       await browser.setReducedMotion(true);
       await checkSizes(browser, home, '-reduced-motion');
       await browser.setScreen(1440, 860);
       await checkStillDrawing(browser, home);
+      await checkReducedOpening(browser, home);
     },
-    async (browser) => {
+    links: async (browser) => {
       await checkMenuLinks(browser, home);
       await checkKeyboard(browser, home);
       await checkOldContactLink(browser, contact, '');
       await checkLateGrowth(browser, contact);
     },
-    async (browser) => {
-      await checkHeaderTrack(browser, home);
+    loop: async (browser) => {
       await checkDrawingLoop(browser, home);
       await checkGlide(browser, home);
       await checkScriptsOff(browser, home, contact);
     },
-  ];
-  await Promise.all(groups.map(async (group) => group(await openBrowser())));
-  for (const { chrome } of browsers) chrome.kill();
-  await checkFrameTime(await openBrowser(), home);
+    'opening-fallbacks': async (browser) => {
+      await checkHiddenButtons(browser, home);
+      await checkNoWebGL(browser, home);
+      await checkShortScreen(browser, home);
+      await checkLostWebGL(browser, home);
+    },
+  };
+  const names = [...Object.keys(groups), 'timing'];
+  if (onlyFlag > 0 && !names.includes(onlyGroup)) throw new Error(`--only needs one of: ${names.join(', ')}`);
+  const isWanted = (name) => onlyFlag < 0 || name === onlyGroup;
+  const waiting = Object.entries(groups).filter(([name]) => isWanted(name)).map(([, group]) => group);
+  await Promise.all(Array.from({ length: BROWSERS_AT_ONCE }, async () => {
+    while (waiting.length) {
+      const group = waiting.shift();
+      const browser = await openBrowser();
+      await group(browser);
+      browser.close();
+    }
+  }));
+  if (isWanted('timing')) await checkFrameTime(await openBrowser(), home);
 };
 
 setTimeout(() => { console.log('FAIL  timed out'); finish(1); }, TIME_LIMIT_MS).unref();
