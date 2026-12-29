@@ -217,6 +217,7 @@
 
   /* A fresh line is violet, and cools behind the pen. */
   const TRAIL_PIECES = 12;
+  /** @param {Element} parent @returns {Shape[]} */
   const createTrail = (parent) => several(TRAIL_PIECES, () => new Shape('path', parent));
   /** @param {Shape[]} trail @param {{ line: number[][], moments: number[], pen: number }[]} lines `pen` is the moment the pen has reached
       @param {number} length in moments @param {number} width in pixels */
@@ -696,7 +697,9 @@
       topLeft: corner(left + radius, top + radius, 180), topRight: corner(right - radius, top + radius, 270),
       footRight: corner(right - radius, bottom - radius, 0), footLeft: corner(left + radius, bottom - radius, 90),
     };
-    const line = [...corners.topLeft, ...corners.topRight, [right, height / 2], ...corners.footRight, ...corners.footLeft, [left, height / 2], corners.topLeft[0]];
+    const rightMiddle = [right, height / 2];
+    const leftMiddle = [left, height / 2];
+    const line = [...corners.topLeft, ...corners.topRight, rightMiddle, ...corners.footRight, ...corners.footLeft, leftMiddle, corners.topLeft[0]];
     const lengths = lengthsAlong(line);
     const total = lengths.at(-1);
     const lengthAt = (point) => lengths[line.indexOf(point)];
@@ -723,7 +726,7 @@
       return [from, ...stops, to].map(at);
     };
     // The same six runs as in `createLoop`, so each point of the loop knows where on the edge it ends.
-    const runStarts = [middleOf(corners.topLeft), middleOf(corners.topRight), lengthAt(line[26]), middleOf(corners.footRight), middleOf(corners.footLeft), lengthAt(line[53])];
+    const runStarts = [middleOf(corners.topLeft), middleOf(corners.topRight), lengthAt(rightMiddle), middleOf(corners.footRight), middleOf(corners.footLeft), lengthAt(leftMiddle)];
     const loop = runStarts.flatMap((start, i) => {
       const end = i < 5 ? runStarts[i + 1] : runStarts[0] + total;
       return Array.from({ length: SIDE_POINTS }, (_, k) => at(mix(start, end, k / SIDE_POINTS)));
@@ -780,7 +783,9 @@
   /** @type {Layout | null} */
   let layout = null;
 
+  /** How far the row of cards has moved down, and back up again, 0 to 1. @param {number} story @returns {number} */
   const rowOpened = (story) => (layout.isPinned ? glide(...ROW_OPENS, story) : 1);
+  /** @param {number} story @returns {number} */
   const rowClosed = (story) => (layout.isPinned ? glide(ROW_CLOSES, layout.storyEnd, story) : 0);
   /** How far the second drawing is folded into its card, across and down. @param {number} time @returns {number[]} */
   const pipelinesFold = (time) => [smoothStep(.7, .9, time), smoothStep(.74, .95, time)];
@@ -1191,13 +1196,6 @@
   let hasFailed = false;
   let measuredFor = '';      // the size of the screen
   const screenSize = () => `${screenRuler.clientWidth}x${screenRuler.clientHeight}`;
-  const start = () => {
-    isMoving = true;
-    section.classList.add('is-moving');
-    measuredFor = screenSize();
-    measure();
-    update(0);
-  };
   /** Back to the plain section, with all three cards finished. */
   const showFinished = () => {
     isMoving = false;
@@ -1209,6 +1207,27 @@
       card.item.classList.remove('is-waiting', 'is-drawing', 'is-finished', 'is-settled');
       Object.assign(card, { state: '', drawnAt: '', replayStarted: 0 });
     }
+  };
+
+  /** Do some of the work. If it fails, show the finished cards: cards that wait forever would hide their words. @param {() => void} work */
+  const orShowFinished = (work) => {
+    try {
+      work();
+    } catch (error) {
+      hasFailed = true;
+      showFinished();
+      throw error;
+    }
+  };
+  const measureAndDraw = () => {
+    measure();
+    update(0);
+  };
+  const start = () => {
+    isMoving = true;
+    section.classList.add('is-moving');
+    measuredFor = screenSize();
+    orShowFinished(measureAndDraw);
   };
 
   /* Whether the section is at the middle of the screen. During a resize it still says where the visitor was
@@ -1228,23 +1247,17 @@
     if (!isMoving || screenSize() === measuredFor) return;
     measuredFor = screenSize();
     const before = place;
-    measure();
-    if (isReading) keepPlace(before);
-    update(0);
+    orShowFinished(() => {
+      measure();
+      if (isReading) keepPlace(before);
+      update(0);
+    });
   };
 
   createParts();
   if (!reducedMotion.matches) start();
-  const stopDrawing = Parallax.onFrame(section, ({ scrollLag }) => {
-    if (!isMoving) return;
-    try {
-      update(scrollLag);
-    } catch (error) {   // cards that wait forever would hide their words
-      hasFailed = true;
-      stopDrawing();
-      showFinished();
-      throw error;
-    }
+  Parallax.onFrame(section, ({ scrollLag }) => {
+    if (isMoving) orShowFinished(() => update(scrollLag));
   });
   window.addEventListener('resize', onResize);
   reducedMotion.addEventListener('change', () => {
@@ -1254,9 +1267,7 @@
   // changed too, onResize is about to run, after the sections above have taken their new heights.
   if (document.fonts) {
     document.fonts.addEventListener('loadingdone', () => {
-      if (!isMoving || screenSize() !== measuredFor) return;
-      measure();
-      update(0);
+      if (isMoving && screenSize() === measuredFor) orShowFinished(measureAndDraw);
     });
   }
 })();

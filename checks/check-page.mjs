@@ -1005,15 +1005,21 @@ const checkBuildStill = async (browser, home) => {
   await checkBuildFinished(browser, 'what we build, reduced motion turned on', 1440);
   await browser.setReducedMotion(false);
 
-  await browser.visit(home);
-  await browser.inPage(`(() => {
-    const original = Element.prototype.setAttribute;
-    Element.prototype.setAttribute = function (...args) { if (this.closest('#what-we-build .moving-drawing')) throw new Error('made to fail by the check'); return original.apply(this, args); };
-    scrollTo({ top: document.getElementById('what-we-build').getBoundingClientRect().top + scrollY + innerHeight * .6, behavior: 'instant' });
-  })()`);
-  await sleep(500);
-  await checkBuildFinished(browser, 'what we build, after a drawing fails', 1440);
-  check('what we build: a failing drawing is reported once', browser.problems.length === 1 && browser.problems[0].includes('made to fail by the check'), browser.problems.join(' | '));
+  // An error must never leave the cards waiting, because waiting cards hide their words.
+  for (const [moment, part, place] of [['drawing', '.moving-drawing', 0.6], ['measuring a new window size', '.card-outline', -2]]) {
+    await browser.setScreen(1440, 860);
+    await browser.visit(home);
+    await browser.inPage(`(() => {
+      const original = Element.prototype.setAttribute;
+      Element.prototype.setAttribute = function (...args) { if (this.closest('#what-we-build ${part}')) throw new Error('made to fail by the check'); return original.apply(this, args); };
+      scrollTo({ top: document.getElementById('what-we-build').getBoundingClientRect().top + scrollY + innerHeight * ${place}, behavior: 'instant' });
+    })()`);
+    await sleep(300);
+    await browser.setScreen(1300, 860);
+    await sleep(300);
+    await checkBuildFinished(browser, `what we build, after an error while ${moment}`, 1300);
+    check(`what we build: an error while ${moment} is reported once`, browser.problems.length === 1 && browser.problems[0].includes('made to fail by the check'), browser.problems.join(' | '));
+  }
 };
 
 /** A reader stays at the same card when the window changes size or a phone is turned. */
