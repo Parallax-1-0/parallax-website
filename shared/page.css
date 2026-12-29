@@ -2,6 +2,21 @@
    the footer and the "Skip to content" link. Each section's own styles are in
    sections/<name>/<name>.css. */
 
+/* The fonts are part of the site, so the page never waits for another server. The files hold Latin letters
+   and common signs; other letters use the visitor's own fonts. Licenses are beside them, in assets/fonts/. */
+@font-face {
+  font-family: "Geist"; font-weight: 400 500; font-display: swap;
+  src: url("../assets/fonts/geist.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Geist Mono"; font-weight: 400; font-display: swap;
+  src: url("../assets/fonts/geist-mono.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter"; font-weight: 400 500; font-display: swap;
+  src: url("../assets/fonts/inter.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light;
   --violet: #6c4fd6;     /* the logo's violet, used for the full violet screen */

@@ -84,7 +84,7 @@ A section joins this branch only when all of these are true:
 - **Status:** Done, 2026-12-28.
 
 ### 1. Build the page frame
-- **What:** the parts every section shares: header and menu, footer, colors, fonts and the shared drawing loop.
+- **What:** the parts every section shares: header and menu, footer, colors, fonts (kept in `assets/fonts/`, so the page asks no other server for anything) and the shared drawing loop.
 - **How:** plain web files with no build step, as the live site uses today. Each section gets its own style file and script. Add a title, description and preview picture for shared links. Remove the light and dark switch, because the page itself moves from dark to light. Keep the live site's "Skip to content" link, which the mockup does not have.
 - **Why:** with the frame in place, each section can be added and checked alone.
 - **Tests:** the shared checks, plus the old contact address leads to the new contact section.
@@ -142,7 +142,7 @@ A section joins this branch only when all of these are true:
 - **Status:** Built, 2026-12-28. It joins this branch through a pull request that Codex reviews, after Moulik has looked at it.
   - **Matches the mockup:** every line, shape and color is the same, scrolling down, scrolling up and jumping, at 11 screen sizes and with reduced motion.
   - **Smooth:** our own code takes about 1 millisecond a frame. Safari on a Mac and in the iPhone simulator kept 60 frames a second.
-  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. Run the 760 checks for the whole page with `node checks/check-page.mjs`. Firefox and real phones are untested.
+  - **Tested in:** Chrome and Safari on a Mac, and Safari in an iPhone simulator, upright and sideways. Run the 768 checks for the whole page with `node checks/check-page.mjs`. Firefox and real phones are untested.
   - **Different from the mockup on purpose:** on very large and very tall screens the big drawings grow, because about a quarter of the screen stayed empty under the cards. When the window changes size or a phone is turned, the reader stays at the same card.
   - **Changed in the shared code:** turning reduced motion on or off while the page is open now works in Chrome, for all sections. Before, Chrome never told the page about the change.
 
