@@ -1,5 +1,5 @@
 /* Pods: the three groups of candlesticks become three pictures, one for each pod. Every picture is made of 21
-   pieces, and all three keep moving on their own while they are on screen.
+   pieces. The arm always moves; the other two move while pointed at, and on touch screens by themselves.
 
      1. Robotic arm    for Frontier: it sorts blocks
      2. Price gaps     for Value macro: how far a price is from what it is worth
@@ -228,7 +228,8 @@
     });
   };
 
-  /* Pointing at a pod makes its picture livelier. */
+  /* Pointing at a pod makes its picture livelier. A touch screen has no pointer to do that with. */
+  const cannotPoint = window.matchMedia('(hover: none)');
   let pointedAt = -1;
   const interest = [0, 0, 0];
   section.addEventListener('pointermove', (event) => {
@@ -284,7 +285,10 @@
     heading.classList.toggle('is-shown', story > HEADING_FROM && wordsStay);
     pods.forEach((pod, i) => pod.classList.toggle('is-shown', story > wordsStart(i, isNarrow) && wordsStay));
 
-    interest.forEach((now, pod) => { interest[pod] += ((isPinned && pointedAt === pod ? 1 : 0) - now) * ease(5); });
+    interest.forEach((now, pod) => {
+      if (cannotPoint.matches) interest[pod] = isPinned && pod > 0 ? 1 : 0;   // the arm keeps its own calm pace
+      else interest[pod] += ((isPinned && pointedAt === pod ? 1 : 0) - now) * ease(5);
+    });
     const pieces = podPieces(seconds);
     const candles = isPinned ? closingSequence.partedPieces(width, height, seconds, layout) : null;
     pods.forEach((_, pod) => {

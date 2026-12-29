@@ -80,7 +80,7 @@ const JOIN_CHANGES_AT_MOST = 0.0012;   // of the picture's pixels, where one sec
 const ARM_CYCLE_SECONDS = 38.4;   // six moves of 6.4 seconds, as in sections/pods/pods.js
 const RESTORE_WAIT_MS = 2000;     // how long the opening waits for WebGL to come back
 const SETTLE_MS = 400;            // for fonts and the first drawing, after the page has loaded
-const BROWSERS_AT_ONCE = 6;       // with many more, pages load too slowly and the checks time out
+const BROWSERS_AT_ONCE = 8;       // with many more, pages load too slowly and the checks time out
 const ANSWER_LIMIT_MS = 15_000;
 const TIME_LIMIT_MS = 90_000;
 const FILE_TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -1428,6 +1428,27 @@ const checkClosingChanges = async (browser, home) => {
   await browser.setScreen(1440, 500);
   await sleep(250);
   check('closing: someone above the candlesticks is not pulled into them', await browser.inPage(`document.getElementById('candlesticks').getBoundingClientRect().top > innerHeight / 2`));
+
+  // On touch screens all three pictures move by themselves. With a mouse, the second and third wait to be pointed at.
+  const readMovement = () => browser.inPage(`(() => {
+    const [one, other] = [100001, 100003].map((seconds) => Parallax.closingSequence.podPieces(seconds));
+    return [[0, 21], [21, 42], [42, 63]].map(([from, to]) => one.slice(from, to).some((piece, i) => { const now = other[from + i]; return Math.hypot(now.x - piece.x, now.top - piece.top) > 2 || Math.abs(now.violet - piece.violet) > 0.2; }));
+  })()`);
+  await browser.setScreen(390, 844);
+  await browser.visit(home);
+  await scrollClosing(browser, 'pods', 1.36);
+  const onTouch = await readMovement();
+  check('pods: on a touch screen all three pictures move by themselves', onTouch.every(Boolean), onTouch.join());
+  await browser.setScreen(1440, 860);
+  await browser.visit(home);
+  await scrollClosing(browser, 'pods', 1.36);
+  const atRest = await readMovement();
+  check('pods: with a mouse, only the arm moves by itself', atRest.join() === 'true,false,false', atRest.join());
+  for (const pod of [1, 2]) {
+    await browser.inPage(`(async () => { const { left, top, width } = document.querySelectorAll('#pods li')[${pod}].getBoundingClientRect(); document.querySelector('#pods .pinned-area').dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: left + width / 2, clientY: top - 60 })); await new Promise((done) => setTimeout(done, 700)); })()`);
+    const pointed = await readMovement();
+    check(`pods: picture ${pod + 1} moves while the mouse points at it`, pointed[pod], pointed.join());
+  }
 
   // Tab from the last step button reaches the first contact link, and brings the finished logo with it.
   await browser.setScreen(1440, 860);
