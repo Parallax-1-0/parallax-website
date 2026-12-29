@@ -1226,6 +1226,24 @@
   let turn = 0;            // the map in step 2 turns a little with the pointer, in degrees
   const POINTER_RESTS_MS = 900;
 
+  /* A place in the pinned section, as one number that means the same in a window of any size: 0 to 1 from the first step to
+     the last, below 0 while the section is still coming up, and above 1 while it is leaving. Outside 0 to 1 it counts screens. */
+  /** @returns {number} */
+  const readPlace = () => {
+    const { top, height } = section.getBoundingClientRect();
+    const screenHeight = pinnedArea.clientHeight;
+    const distance = Math.max(1, height - screenHeight);
+    if (top > 0) return -top / screenHeight;
+    return -top <= distance ? -top / distance : 1 + (-top - distance) / screenHeight;
+  };
+  /** Where the page has to be for a place. @param {number} place @returns {number} pixels from the top of the page */
+  const scrollTopAt = (place) => {
+    const { top, height } = section.getBoundingClientRect();
+    const screenHeight = pinnedArea.clientHeight;
+    return top + window.scrollY + clamp(place) * (height - screenHeight) + (place - clamp(place)) * screenHeight;
+  };
+  let lastPlace = 0;       // where the reader was at the last drawing
+
   /** Exactly one step's words show at any time. @param {number} step */
   const showWords = (step) => {
     if (step === currentStep) return;
@@ -1248,6 +1266,7 @@
     const box = section.getBoundingClientRect();
     const top = box.top + frame.scrollLag;
     const story = clamp(-top / Math.max(1, box.height - height)) * STORY_LENGTH;
+    lastPlace = readPlace();
     const cameUp = clamp(1 - top / height);   // 0 as the section enters from below, 1 when it is pinned
 
     Parallax.fitCanvas(movingPicture, pixelRatio);
@@ -1352,10 +1371,7 @@
     return !reducedMotion.matches && screenRuler.clientHeight >= shortest;
   };
   /** Where the page has to be for a step's finished picture. @param {number} step @returns {number} pixels from the top of the page */
-  const scrollTopOf = (step) => {
-    const box = section.getBoundingClientRect();
-    return box.top + window.scrollY + (box.height - pinnedArea.clientHeight) * (step + BUTTON_LANDS) / STORY_LENGTH;
-  };
+  const scrollTopOf = (step) => scrollTopAt((step + BUTTON_LANDS) / STORY_LENGTH);
 
   const useMode = (pinned) => {
     isPinned = pinned;
@@ -1376,10 +1392,18 @@
      Browsers take the 50% of the screen's height here, although the standard says width; how-buttons checks it. */
   let isReading = false;
   new IntersectionObserver((entries) => { isReading = entries.at(-1).isIntersecting; }, { rootMargin: '-50% 0px' }).observe(section);
+  const screenSize = () => `${screenRuler.clientWidth}x${screenRuler.clientHeight}`;
+  let chosenFor = screenSize();
   /** Pick the version that suits the screen and the visitor. Runs again when either changes. */
   const chooseMode = () => {
     const pinned = canPin();
-    if (pinned === isPinned) return;
+    const isNewScreen = screenSize() !== chosenFor;   // a phone's toolbar that shrinks is not a new screen
+    chosenFor = screenSize();
+    if (pinned === isPinned) {
+      // The section's length follows the window's height, so the same scroll position is now another place in it.
+      if (pinned && isNewScreen && isReading && currentStep >= 0) window.scrollTo({ top: scrollTopAt(lastPlace), behavior: 'instant' });
+      return;
+    }
     // Someone reading a step stays at that step.
     const step = currentStep;
     useMode(pinned);

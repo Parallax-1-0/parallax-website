@@ -727,6 +727,26 @@ const checkHowButtons = async (browser, home) => {
   await sleep(300);
   const taller = await settle();
   check('how it works: a taller window keeps the reader at the same step', taller.pinnedTop === 0 && taller.headings.join() === HOW_STEPS[4].heading, summary(taller));
+  // While pinned, every place in the story stays the same place, and so does the edge of the section.
+  const readPlace = () => browser.inPage(`(() => {
+    const section = document.getElementById('how-it-works');
+    const { top, bottom, height } = section.getBoundingClientRect();
+    if (top > 0) return -top / innerHeight;
+    return bottom >= innerHeight ? -top / (height - innerHeight) * ${HOW_STORY} : ${HOW_STORY} + 1 - bottom / innerHeight;
+  })()`);
+  for (const [place, sizes] of [[-0.3, [[1440, 760]]], [1.5, [[1440, 760], [1440, 700], [1000, 700], [800, 900]]], [3.5, [[1440, 760], [1300, 1000]]], [5.5, [[1440, 760], [1440, 700]]], [HOW_STORY + 0.3, [[1440, 760]]]]) {
+    await browser.setScreen(1440, 860);
+    await sleep(200);
+    await scrollHow(browser, Math.min(place, HOW_STORY));
+    if (place > HOW_STORY) await browser.inPage(`scrollBy({ top: innerHeight * ${place - HOW_STORY}, behavior: 'instant' })`);
+    await waitForDrawing(browser, 'how-it-works');
+    for (const [width, height] of [...sizes, [1440, 860]]) {
+      await browser.setScreen(width, height);
+      await sleep(200);
+      const now = await readPlace();
+      check(`how it works: a window of ${width}x${height} keeps the reader at ${place.toFixed(1)}`, Math.abs(now - place) < 0.02, now);
+    }
+  }
   // Only someone who has the section at the middle of the screen is reading it. Others are not pulled into it.
   for (const [place, isReading] of [[0.6, false], [0.4, true]]) {
     await browser.setScreen(390, 844);
